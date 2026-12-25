@@ -30,8 +30,8 @@ export interface FolderMeta {
 }
 
 interface Named {
-  fileId: string
-  name: string
+  fileId?: string
+  name?: string
 }
 
 export function emptyMeta(): FolderMeta {
@@ -57,12 +57,15 @@ export function parseMeta(raw: unknown): FolderMeta {
 export function sortByOrder<T extends Named>(items: T[], order: string[]): T[] {
   const rank = new Map(order.map((id, i) => [id, i]))
   return [...items].sort((a, b) => {
-    const ra = rank.get(a.fileId) ?? Infinity
-    const rb = rank.get(b.fileId) ?? Infinity
+    const ra = rank.get(a.fileId || '') ?? Infinity
+    const rb = rank.get(b.fileId || '') ?? Infinity
     if (ra !== rb) {
       return ra - rb
     }
-    return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })
+    return (a.name || '').localeCompare(b.name || '', undefined, {
+      numeric: true,
+      sensitivity: 'base'
+    })
   })
 }
 

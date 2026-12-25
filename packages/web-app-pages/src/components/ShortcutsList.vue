@@ -19,6 +19,9 @@
 
 <script setup lang="ts">
 import { useGettext } from 'vue3-gettext'
+import type { Modal } from '@opencloud-eu/web-pkg'
+
+defineProps<{ modal: Modal }>()
 
 const { $gettext } = useGettext()
 const mod = navigator.platform.startsWith('Mac') ? '⌘' : 'Ctrl'

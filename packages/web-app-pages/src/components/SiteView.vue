@@ -119,7 +119,7 @@ async function render() {
     contentType.value = contentTypeFor(self.isFolder ? path : self.name)
     const [text, info] = await Promise.all([
       site.text(self.isFolder ? path : '/'),
-      site.list(self.isFolder ? path : '/').catch(() => null)
+      site.list(self.isFolder ? path : '/').catch((): null => null)
     ])
     content.value = text
     modified.value = info?.self.modified ? new Date(info.self.modified).toLocaleDateString() : ''

@@ -33,7 +33,7 @@ function title(p: Resource) {
 watch(
   () => props.resource.fileId,
   async () => {
-    pages.value = await find(props.space, props.resource).catch(() => [])
+    pages.value = await find(props.space, props.resource).catch((): Resource[] => [])
   },
   { immediate: true }
 )

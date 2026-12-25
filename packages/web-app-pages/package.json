@@ -11,12 +11,20 @@
   "peerDependencies": {
     "@opencloud-eu/web-client": "workspace:*",
     "@opencloud-eu/web-pkg": "workspace:*",
-    "vue3-gettext": "^4.0.0-beta.1"
+    "@tiptap/core": "catalog:tiptap",
+    "@tiptap/vue-3": "catalog:tiptap",
+    "vue3-gettext": "^4.0.0-beta.1",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.0"
   },
   "devDependencies": {
     "@opencloud-eu/extension-sdk": "workspace:*",
     "@opencloud-eu/web-client": "workspace:*",
     "@opencloud-eu/web-pkg": "workspace:*",
-    "vue3-gettext": "^4.0.0-beta.1"
+    "@tiptap/core": "catalog:tiptap",
+    "@tiptap/vue-3": "catalog:tiptap",
+    "vue3-gettext": "^4.0.0-beta.1",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.0"
   }
 }
