@@ -1,4 +1,4 @@
-import { computed, markRaw } from 'vue'
+import { computed, defineAsyncComponent, markRaw } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import {
   AppMenuItemExtension,
@@ -6,9 +6,12 @@ import {
   FloatingActionButtonExtension,
   defineWebApplication
 } from '@opencloud-eu/web-pkg'
-import NewMenu from './components/NewMenu.vue'
-import PagesNav from './components/PagesNav.vue'
+import translations from 'virtual:l10n'
 import { PAGE_EXTS } from './composables/pageTree'
+
+// the entry only registers the app; everything else loads on first use
+const NewMenu = defineAsyncComponent(() => import('./components/NewMenu.vue'))
+const PagesNav = defineAsyncComponent(() => import('./components/PagesNav.vue'))
 
 export default defineWebApplication({
   setup() {
@@ -55,6 +58,7 @@ export default defineWebApplication({
 
     return {
       appInfo,
+      translations,
       routes: [
         {
           path: '/site/:token/:item(.*)?',
