@@ -1,0 +1,141 @@
+import type { Editor } from '@tiptap/vue-3'
+import type { SpaceResource } from '@opencloud-eu/web-client'
+import { formatFileSize, useClientService, usePreviewService } from '@opencloud-eu/web-pkg'
+
+type PmNode = Parameters<NonNullable<Editor['view']['props']['nodeViews']>[string]>[0]
+
+/** Files Pages can show inline; anything else gets a thumbnail from the preview service. */
+export function previewKind(mimeType: string, name: string) {
+  const ext = name.split('.').pop()?.toLowerCase() || ''
+  if (mimeType === 'application/pdf' || ext === 'pdf') return 'pdf'
+  if (mimeType.startsWith('video/')) return 'video'
+  if (mimeType.startsWith('audio/')) return 'audio'
+  if (mimeType.startsWith('image/')) return 'image'
+  return 'thumbnail'
+}
+// TODO: inline previews load the whole file as a blob; stream via a signed URL for big media
+const MAX_INLINE = 150 * 1024 * 1024
+
+/**
+ * Node view for the editor's `fileCard`: a card with the file name and size, and an inline
+ * preview (PDF, video, audio, image, Office thumbnail) when the card is switched to preview.
+ * The editor itself only knows the plain card; previews need the authenticated client.
+ */
+export function useFileCardView(space: SpaceResource, t: (s: string) => string, language: string) {
+  const { webdav } = useClientService()
+  const previewService = usePreviewService()
+
+  async function blobUrl(fileId: string, mimeType: string) {
+    const { body } = await webdav.getFileContents(space, { fileId }, { responseType: 'blob' })
+    return URL.createObjectURL(new Blob([body], { type: mimeType || undefined }))
+  }
+
+  async function fillPreview(box: HTMLElement, node: PmNode, urls: string[]) {
+    const { fileId, mimeType, name, size } = node.attrs
+    const kind = previewKind(mimeType, name)
+    try {
+      if (kind !== 'thumbnail' && size > MAX_INLINE) {
+        throw new Error('too big')
+      }
+      let el: HTMLElement
+      if (kind === 'thumbnail') {
+        const resource = await webdav.getFileInfo(space, { fileId })
+        const src = await previewService.loadPreview({
+          space,
+          resource,
+          dimensions: [960, 960],
+          processor: 'fit'
+        })
+        if (!src) {
+          throw new Error('no preview')
+        }
+        el = Object.assign(document.createElement('img'), { src, alt: name })
+      } else {
+        const src = await blobUrl(fileId, mimeType)
+        urls.push(src)
+        el =
+          kind === 'pdf'
+            ? Object.assign(document.createElement('iframe'), { src, title: name })
+            : kind === 'image'
+              ? Object.assign(document.createElement('img'), { src, alt: name })
+              : Object.assign(document.createElement(kind), { src, controls: true })
+      }
+      box.replaceChildren(el)
+    } catch {
+      box.textContent = t('No preview available for this file')
+    }
+  }
+
+  return (editor: () => Editor | null) =>
+    (initial: PmNode, view: Editor['view'], getPos: () => number | undefined) => {
+      let node = initial
+      const urls: string[] = []
+      const dom = document.createElement('div')
+      dom.className = 'oc-file-card pages-file-card'
+      dom.contentEditable = 'false'
+
+      const row = document.createElement('div')
+      row.className = 'pages-file-card-row'
+      const badge = document.createElement('span')
+      badge.className = 'pages-file-card-badge'
+      badge.textContent = (node.attrs.name.split('.').pop() || 'file').slice(0, 4).toUpperCase()
+      badge.setAttribute('aria-hidden', 'true')
+      const link = Object.assign(document.createElement('a'), {
+        href: node.attrs.href,
+        target: '_blank',
+        rel: 'noopener'
+      })
+      link.className = 'pages-file-card-name'
+      link.textContent = node.attrs.name
+      const meta = document.createElement('span')
+      meta.className = 'pages-file-card-meta'
+      meta.textContent = node.attrs.size ? formatFileSize(node.attrs.size, language) : ''
+      row.append(badge, link, meta)
+
+      const showPreview = node.attrs.display === 'preview'
+      if (view.editable) {
+        const toggle = document.createElement('button')
+        toggle.type = 'button'
+        toggle.className = 'pages-file-card-toggle'
+        toggle.textContent = showPreview ? t('Show as card') : t('Show preview')
+        toggle.addEventListener('click', () => {
+          const pos = getPos()
+          if (pos !== undefined) {
+            view.dispatch(
+              view.state.tr.setNodeMarkup(pos, undefined, {
+                ...node.attrs,
+                display: showPreview ? 'card' : 'preview'
+              })
+            )
+            editor()?.commands.focus()
+          }
+        })
+        row.append(toggle)
+      }
+      dom.append(row)
+
+      if (showPreview) {
+        const box = document.createElement('div')
+        box.className = 'pages-file-card-preview'
+        box.textContent = t('Loading preview …')
+        dom.append(box)
+        fillPreview(box, node, urls)
+      }
+
+      return {
+        dom,
+        update(next: PmNode) {
+          // a changed display mode rebuilds the view
+          if (next.type !== node.type || next.attrs.display !== node.attrs.display) {
+            return false
+          }
+          node = next
+          return true
+        },
+        stopEvent: (e: Event) =>
+          !!(e.target as HTMLElement).closest('button, a, video, audio, iframe'),
+        ignoreMutation: () => true,
+        destroy: () => urls.forEach((u) => URL.revokeObjectURL(u))
+      }
+    }
+}

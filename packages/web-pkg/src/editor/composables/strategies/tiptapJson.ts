@@ -18,13 +18,16 @@ import {
   TextStyle
 } from '@tiptap/extension-text-style'
 import { useGettext } from 'vue3-gettext'
-import { EditorActionGroup, useEditorActions } from '../useEditorActions'
+import { EditorAction, EditorActionGroup, useEditorActions } from '../useEditorActions'
 import { TextEditorState } from '../../types'
 import {
   createCodeBlockLowlight,
   createLinkExtension,
   createTableOfContentsExtension,
-  imageFileHandlerExtension
+  imageFileHandlerExtension,
+  LayoutBlocks,
+  MediaBlocks,
+  type CalloutVariant
 } from '../../extensions'
 import { ContentTypeStrategy, ExtensionsOptions } from './types'
 
@@ -81,9 +84,53 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
       FontSize,
       LineHeight,
       FindAndReplace,
-      createTableOfContentsExtension(editorState)
+      createTableOfContentsExtension(editorState),
+      ...LayoutBlocks,
+      ...MediaBlocks
     ]
   }
+
+  const callout = (variant: CalloutVariant, title: string, icon: string): EditorAction => ({
+    id: `callout-${variant}`,
+    title,
+    description: $gettext('Highlighted box'),
+    icon,
+    keywords: ['callout', 'box', 'note', variant],
+    toolbarAction: (editor) => editor.chain().focus().setCallout(variant).run(),
+    slashCommandAction: ({ editor, range }) => {
+      editor.chain().focus().deleteRange(range).setCallout(variant).run()
+    },
+    showInToolbar: false
+  })
+  const layoutActions = (): EditorAction[] => [
+    callout('info', $gettext('Info box'), 'information-line'),
+    callout('warning', $gettext('Warning box'), 'error-warning-line'),
+    callout('success', $gettext('Success box'), 'checkbox-circle-line'),
+    {
+      id: 'details',
+      title: $gettext('Collapsible section'),
+      description: $gettext('Title with content that folds away'),
+      icon: 'arrow-right-s-line',
+      keywords: ['toggle', 'details', 'collapse', 'accordion'],
+      toolbarAction: (editor) => editor.chain().focus().insertDetails().run(),
+      slashCommandAction: ({ editor, range }) => {
+        editor.chain().focus().deleteRange(range).insertDetails().run()
+      },
+      showInToolbar: false
+    },
+    ...[2, 3].map((count): EditorAction => ({
+      id: `columns-${count}`,
+      title: $gettext('%{count} columns', { count: String(count) }),
+      description: $gettext('Side by side blocks'),
+      icon: 'layout-column-line',
+      keywords: ['columns', 'layout', 'grid'],
+      toolbarAction: (editor) => editor.chain().focus().insertColumns(count).run(),
+      slashCommandAction: ({ editor, range }) => {
+        editor.chain().focus().deleteRange(range).insertColumns(count).run()
+      },
+      showInToolbar: false
+    }))
+  ]
 
   const {
     undo,
@@ -197,6 +244,11 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
           horizontalRule(),
           menuEmoji()
         ]
+      },
+      {
+        id: 'layout',
+        title: $gettext('Layout'),
+        actions: layoutActions()
       },
       {
         id: 'table-tools',

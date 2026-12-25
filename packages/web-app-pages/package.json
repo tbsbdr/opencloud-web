@@ -1,0 +1,22 @@
+{
+  "name": "pages",
+  "version": "0.0.1",
+  "private": true,
+  "description": "OpenCloud Pages POC: folders and notes as a page tree",
+  "license": "AGPL-3.0",
+  "type": "module",
+  "scripts": {
+    "build": "OPENCLOUD_EXTENSION_DIST_DIR=../../dev/docker/apps/pages vite build --mode development --emptyOutDir"
+  },
+  "peerDependencies": {
+    "@opencloud-eu/web-client": "workspace:*",
+    "@opencloud-eu/web-pkg": "workspace:*",
+    "vue3-gettext": "^4.0.0-beta.1"
+  },
+  "devDependencies": {
+    "@opencloud-eu/extension-sdk": "workspace:*",
+    "@opencloud-eu/web-client": "workspace:*",
+    "@opencloud-eu/web-pkg": "workspace:*",
+    "vue3-gettext": "^4.0.0-beta.1"
+  }
+}

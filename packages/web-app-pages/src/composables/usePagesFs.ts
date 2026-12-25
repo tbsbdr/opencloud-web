@@ -1,0 +1,390 @@
+import { ref } from 'vue'
+import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
+import { useClientService } from '@opencloud-eu/web-pkg'
+import {
+  ASSETS_FOLDER,
+  FolderMeta,
+  INDEX_FILE,
+  META_FILE,
+  PAGE_EXT,
+  isPageName,
+  PageMeta,
+  dirname,
+  emptyMeta,
+  join,
+  parseMeta,
+  placeInOrder,
+  safeFileName,
+  sortByOrder
+} from './pageTree'
+
+/** Bumped after every change, tree nodes reload on it. */
+export const treeVersion = ref(0)
+
+/** The tree row being dragged; shared because nested tree levels are separate components. */
+export const dragState: { node: Resource | null } = { node: null }
+
+/**
+ * Glue between tree and open editor: `flush` saves the open page before its file moves,
+ * `relocate` lets the layout follow a moved page.
+ */
+export const pageHooks = {
+  flush: async () => {},
+  relocate: (() => {}) as (from: string, to: string) => void
+}
+
+/** Where a node's icon/cover lives: the `.pages.json` of its parent folder, keyed by its id. */
+export interface MetaRef {
+  metaFolder: string
+  id: string
+}
+
+export function isPage(r: Resource) {
+  return !r.isFolder && isPageName(r.name)
+}
+
+export function usePagesFs() {
+  const { webdav } = useClientService()
+
+  async function readMeta(space: SpaceResource, folder: string) {
+    try {
+      const { body, headers } = await webdav.getFileContents(space, {
+        path: join(folder, META_FILE)
+      })
+      return { meta: parseMeta(body), etag: headers.ETag as string }
+    } catch {
+      return { meta: emptyMeta(), etag: '' }
+    }
+  }
+
+  /** Read-modify-write with If-Match, retried when someone else wrote in between. */
+  async function updateMeta(space: SpaceResource, folder: string, change: (m: FolderMeta) => void) {
+    for (let attempt = 0; ; attempt++) {
+      const { meta, etag } = await readMeta(space, folder)
+      change(meta)
+      try {
+        await webdav.putFileContents(space, {
+          path: join(folder, META_FILE),
+          content: JSON.stringify(meta, null, 1),
+          previousEntityTag: etag || undefined
+        })
+        return
+      } catch (e) {
+        if (attempt >= 3) {
+          throw e
+        }
+      }
+    }
+  }
+
+  async function listFolder(space: SpaceResource, folder: string) {
+    const [{ resource, children }, { meta }] = await Promise.all([
+      webdav.listFiles(space, { path: folder }),
+      readMeta(space, folder)
+    ])
+    const visible = children.filter((r) => !r.name.startsWith('.') && r.name !== INDEX_FILE)
+    const ids = new Set(visible.map((r) => r.fileId))
+    return {
+      folder: resource,
+      index: children.find((r) => r.name === INDEX_FILE),
+      items: sortByOrder(visible, meta.order),
+      meta,
+      // dropped ids are cleaned up on the next write
+      staleIds: meta.order.filter((id) => !ids.has(id))
+    }
+  }
+
+  async function metaRefFor(space: SpaceResource, r: Resource): Promise<MetaRef> {
+    if (r.name !== INDEX_FILE) {
+      return { metaFolder: dirname(r.path), id: r.fileId }
+    }
+    const folder = dirname(r.path)
+    if (folder === '/') {
+      return { metaFolder: '/', id: r.fileId }
+    }
+    const info = await webdav.getFileInfo(space, { path: folder })
+    return { metaFolder: dirname(folder), id: info.fileId }
+  }
+
+  async function readPageMeta(space: SpaceResource, ref: MetaRef): Promise<PageMeta> {
+    const { meta } = await readMeta(space, ref.metaFolder)
+    return meta.pages[ref.id] || {}
+  }
+
+  async function setPageMeta(space: SpaceResource, ref: MetaRef, patch: PageMeta) {
+    await updateMeta(space, ref.metaFolder, (m) => {
+      const next = { ...m.pages[ref.id], ...patch }
+      Object.keys(next).forEach(
+        (k) => next[k as keyof PageMeta] || delete next[k as keyof PageMeta]
+      )
+      m.pages[ref.id] = next
+    })
+    treeVersion.value++
+  }
+
+  /** Writes the file under a free name: "Title", "Title 2", … */
+  async function putNew(
+    space: SpaceResource,
+    folder: string,
+    base: string,
+    ext: string,
+    content: string | ArrayBuffer = ''
+  ) {
+    for (let n = 1; n < 50; n++) {
+      const name = `${base}${n > 1 ? ` ${n}` : ''}.${ext}`
+      const path = join(folder, name)
+      try {
+        await webdav.getFileInfo(space, { path })
+      } catch {
+        return webdav.putFileContents(space, { path, content })
+      }
+    }
+    throw new Error('No free file name')
+  }
+
+  async function placeInFolder(
+    space: SpaceResource,
+    folder: string,
+    id: string,
+    targetId: string | null,
+    position: 'before' | 'after'
+  ) {
+    const { items, staleIds } = await listFolder(space, folder)
+    const current = items.map((r) => r.fileId)
+    await updateMeta(space, folder, (m) => {
+      m.order = placeInOrder(current, id, targetId, position)
+      staleIds.forEach((s) => delete m.pages[s])
+    })
+  }
+
+  async function createPage(
+    space: SpaceResource,
+    folder: string,
+    title: string,
+    afterId: string | null = null
+  ) {
+    const page = await putNew(space, folder, safeFileName(title), PAGE_EXT)
+    await placeInFolder(space, folder, page.fileId, afterId, 'after')
+    treeVersion.value++
+    return page
+  }
+
+  async function freeName(space: SpaceResource, folder: string, base: string) {
+    for (let n = 1; n < 50; n++) {
+      const name = `${base}${n > 1 ? ` ${n}` : ''}`
+      const taken = await webdav.getFileInfo(space, { path: join(folder, name) }).then(
+        () => true,
+        () => false
+      )
+      if (!taken) {
+        return name
+      }
+    }
+    throw new Error('No free name')
+  }
+
+  /** "Folder with page" (Notion-like section) or a plain folder. */
+  async function createFolder(
+    space: SpaceResource,
+    parent: string,
+    title: string,
+    withPage: boolean
+  ) {
+    const path = join(parent, await freeName(space, parent, safeFileName(title)))
+    const folder = await webdav.createFolder(space, { path })
+    const page = withPage
+      ? await webdav.putFileContents(space, { path: join(path, INDEX_FILE), content: '' })
+      : null
+    await placeInFolder(space, parent, folder.fileId, null, 'after')
+    treeVersion.value++
+    return page || folder
+  }
+
+  async function uploadFiles(space: SpaceResource, folder: string, files: File[]) {
+    const created: Resource[] = []
+    for (const file of files) {
+      const dot = file.name.lastIndexOf('.')
+      const base = dot > 0 ? file.name.slice(0, dot) : file.name
+      const ext = dot > 0 ? file.name.slice(dot + 1) : 'bin'
+      created.push(await putNew(space, folder, base, ext, await file.arrayBuffer()))
+    }
+    treeVersion.value++
+    return created
+  }
+
+  async function createFolderPage(space: SpaceResource, folder: string) {
+    const page = await webdav.putFileContents(space, {
+      path: join(folder, INDEX_FILE),
+      content: ''
+    })
+    treeVersion.value++
+    return page
+  }
+
+  /**
+   * A page that gets children becomes a folder: `X.ocnote` → `X/_index.ocnote`.
+   * The move keeps file id, versions and shares of the page itself.
+   */
+  async function ensureFolderPage(space: SpaceResource, page: Resource): Promise<string> {
+    if (page.isFolder) {
+      return page.path
+    }
+    if (page.name === INDEX_FILE) {
+      return dirname(page.path)
+    }
+    const parent = dirname(page.path)
+    const folderPath = page.path.slice(0, -PAGE_EXT.length - 1)
+    let folder: Resource
+    try {
+      folder = await webdav.createFolder(space, { path: folderPath })
+    } catch {
+      folder = await webdav.getFileInfo(space, { path: folderPath })
+    }
+    const hasIndex = await webdav.getFileInfo(space, { path: join(folderPath, INDEX_FILE) }).then(
+      () => true,
+      () => false
+    )
+    if (hasIndex) {
+      throw new Error(`"${folderPath}" already has a page`)
+    }
+    await pageHooks.flush()
+    await webdav.moveFiles(space, { path: page.path }, space, {
+      path: join(folderPath, INDEX_FILE)
+    })
+    pageHooks.relocate(page.path, join(folderPath, INDEX_FILE))
+    await updateMeta(space, parent, (m) => {
+      m.order = m.order.map((id) => (id === page.fileId ? folder.fileId : id))
+      if (m.pages[page.fileId]) {
+        m.pages[folder.fileId] = m.pages[page.fileId]
+        delete m.pages[page.fileId]
+      }
+    })
+    treeVersion.value++
+    return folderPath
+  }
+
+  async function createSubpage(space: SpaceResource, parent: Resource, title: string) {
+    const folder = await ensureFolderPage(space, parent)
+    return createPage(space, folder, title)
+  }
+
+  /** Drag and drop: reorder within a folder, or move to another folder (carrying icon/cover). */
+  async function moveNode(
+    space: SpaceResource,
+    node: Resource,
+    target: Resource,
+    position: 'before' | 'after' | 'inside'
+  ) {
+    if (node.fileId === target.fileId) {
+      return
+    }
+    const targetFolder =
+      position === 'inside' ? await ensureFolderPage(space, target) : dirname(target.path)
+    if (node.isFolder && (targetFolder + '/').startsWith(node.path.replace(/\/$/, '') + '/')) {
+      throw new Error('A folder cannot be moved into itself')
+    }
+    const sourceFolder = dirname(node.path)
+    if (sourceFolder !== targetFolder) {
+      await pageHooks.flush()
+      await webdav.moveFiles(space, { path: node.path }, space, {
+        path: join(targetFolder, node.name)
+      })
+      pageHooks.relocate(node.path, join(targetFolder, node.name))
+      let carried: PageMeta | undefined
+      await updateMeta(space, sourceFolder, (m) => {
+        carried = m.pages[node.fileId]
+        delete m.pages[node.fileId]
+        m.order = m.order.filter((id) => id !== node.fileId)
+      })
+      if (carried) {
+        await updateMeta(space, targetFolder, (m) => {
+          m.pages[node.fileId] = carried!
+        })
+      }
+    }
+    if (position === 'inside') {
+      await placeInFolder(space, targetFolder, node.fileId, null, 'after')
+    } else {
+      await placeInFolder(space, targetFolder, node.fileId, target.fileId, position)
+    }
+    treeVersion.value++
+  }
+
+  /** Keyboard alternative to drag and drop. */
+  async function moveBy(space: SpaceResource, node: Resource, delta: -1 | 1) {
+    const folder = dirname(node.path)
+    const { items } = await listFolder(space, folder)
+    const i = items.findIndex((r) => r.fileId === node.fileId)
+    const neighbour = items[i + delta]
+    if (!neighbour) {
+      return
+    }
+    await placeInFolder(
+      space,
+      folder,
+      node.fileId,
+      neighbour.fileId,
+      delta < 0 ? 'before' : 'after'
+    )
+    treeVersion.value++
+  }
+
+  /** Renames the page file, or the folder for a folder page. Returns the new page path. */
+  async function renamePage(space: SpaceResource, page: Resource, title: string) {
+    const name = safeFileName(title)
+    if (page.name === INDEX_FILE) {
+      const folder = dirname(page.path)
+      if (folder === '/') {
+        return page.path
+      }
+      const target = join(dirname(folder), name)
+      await webdav.moveFiles(space, { path: folder }, space, { path: target })
+      treeVersion.value++
+      return join(target, INDEX_FILE)
+    }
+    const target = join(dirname(page.path), `${name}.${PAGE_EXT}`)
+    await webdav.moveFiles(space, { path: page.path }, space, { path: target })
+    treeVersion.value++
+    return target
+  }
+
+  async function uploadCover(space: SpaceResource, file: File) {
+    try {
+      await webdav.createFolder(space, { path: join('/', ASSETS_FOLDER), fetchFolder: false })
+    } catch {
+      // already there
+    }
+    const ext = file.name.split('.').pop() || 'png'
+    const saved = await putNew(
+      space,
+      join('/', ASSETS_FOLDER),
+      `cover-${Date.now()}`,
+      ext,
+      await file.arrayBuffer()
+    )
+    return saved.fileId
+  }
+
+  async function coverUrl(space: SpaceResource, fileId: string) {
+    const { body } = await webdav.getFileContents(space, { fileId }, { responseType: 'blob' })
+    return URL.createObjectURL(body as Blob)
+  }
+
+  return {
+    listFolder,
+    metaRefFor,
+    readPageMeta,
+    setPageMeta,
+    createPage,
+    createFolderPage,
+    createFolder,
+    uploadFiles,
+    createSubpage,
+    ensureFolderPage,
+    moveNode,
+    moveBy,
+    renamePage,
+    uploadCover,
+    coverUrl
+  }
+}

@@ -35,7 +35,7 @@
           <oc-icon name="add" />
         </oc-button>
         <oc-button
-          v-if="!isMobile"
+          v-if="!isMobile && !isEmptyNode"
           appearance="raw"
           class="custom-drag-handle cursor-grab!"
           :aria-label="$gettext('Drag to move')"
@@ -89,6 +89,7 @@ const hljsThemeStyleElement = ref<HTMLLinkElement | null>(null)
 
 const isSourceMode = computed(() => unref(textEditor.state.sourceMode))
 
+const isEmptyNode = ref(false)
 const isDraggable = computed(() => {
   // Frontmatter is pinned to the top of the document and cannot be moved, so
   // neither hover handle has anything to offer there.
@@ -119,6 +120,8 @@ const handleWidth = computed(() => {
 const onDragHandleNodeChange = ({ node, pos }: { node: ProseMirrorNode | null; pos: number }) => {
   currentDragHandleNodePos.value = pos
   isFrontmatterNode.value = node?.type.name === 'frontmatter'
+  // an empty line has nothing to move, so it only offers the plus button
+  isEmptyNode.value = !!node?.isTextblock && node.content.size === 0
 }
 
 function openSlashMenu() {

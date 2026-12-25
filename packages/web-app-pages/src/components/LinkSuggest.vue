@@ -1,0 +1,198 @@
+<template>
+  <div
+    v-if="match"
+    class="pages-suggest absolute z-10 w-80 rounded-lg border bg-role-surface p-1 shadow-lg"
+    :style="{ top: `${pos.top}px`, left: `${pos.left}px` }"
+    @mousedown.prevent
+  >
+    <ul
+      :id="listId"
+      role="listbox"
+      :aria-label="$gettext('Link to a page or file')"
+      class="m-0 list-none p-0"
+    >
+      <li
+        v-for="(o, i) in options"
+        :id="`${listId}-${i}`"
+        :key="o.key"
+        role="option"
+        :aria-selected="i === active"
+        class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5"
+        :class="{ 'bg-role-secondary-container': i === active }"
+        @click="choose(i)"
+        @mouseenter="active = i"
+      >
+        <resource-icon v-if="o.resource" :resource="o.resource" size="medium" />
+        <oc-icon v-else name="add" fill-type="line" />
+        <span class="flex min-w-0 flex-col">
+          <strong class="truncate">{{ o.label }}</strong>
+          <small class="truncate text-role-on-surface-variant">{{ o.hint }}</small>
+        </span>
+      </li>
+      <li v-if="loading && !results.length" class="px-2 py-1.5 text-role-on-surface-variant">
+        {{ $gettext('Searching …') }}
+      </li>
+      <li
+        v-if="match.query.length < 2"
+        role="presentation"
+        class="px-2 py-1.5 text-role-on-surface-variant"
+      >
+        {{ $gettext('Type the name of a page or file') }}
+      </li>
+    </ul>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { useGettext } from 'vue3-gettext'
+import type { Editor } from '@tiptap/vue-3'
+import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
+import { ResourceIcon, useClientService } from '@opencloud-eu/web-pkg'
+import { dirname, pageTitle } from '../composables/pageTree'
+import { usePagesFs } from '../composables/usePagesFs'
+
+// `[[` opens a search over pages and files in all spaces; the link points at the file id
+// (private link), so renaming or moving the target keeps it working.
+const props = defineProps<{
+  editor: Editor | null
+  container: HTMLElement | null
+  space: SpaceResource
+  resource: Resource
+}>()
+const { $gettext } = useGettext()
+const clientService = useClientService()
+const fs = usePagesFs()
+const listId = `pages-suggest-${useId()}`
+
+const match = ref<{ from: number; to: number; query: string } | null>(null)
+const pos = ref({ top: 0, left: 0 })
+const results = ref<Resource[]>([])
+const loading = ref(false)
+const active = ref(0)
+
+const options = computed(() => [
+  ...results.value.map((r) => ({
+    key: r.id,
+    resource: r,
+    label: pageTitle(r.name),
+    hint: dirname(r.path).replace(/^\//, '') || $gettext('Top level'),
+    run: () => insert(pageTitle(r.name), r.privateLink)
+  })),
+  ...(match.value?.query
+    ? [
+        {
+          key: 'new',
+          resource: null,
+          label: $gettext('New page "%{name}"', { name: match.value.query }),
+          hint: $gettext('next to this page'),
+          run: createAndLink
+        }
+      ]
+    : [])
+])
+
+function detect() {
+  const editor = props.editor
+  const sel = editor?.state.selection
+  if (!editor || !sel?.empty || !props.container) {
+    match.value = null
+    return
+  }
+  const { $from } = sel
+  const before = $from.parent.textBetween(Math.max(0, $from.parentOffset - 60), $from.parentOffset)
+  const m = /\[\[([^[\]]*)$/.exec(before)
+  if (!m) {
+    match.value = null
+    return
+  }
+  const query = m[1]
+  if (query !== match.value?.query) {
+    active.value = 0
+    search(query)
+  }
+  match.value = { from: sel.from - m[0].length, to: sel.from, query }
+  const c = editor.view.coordsAtPos(sel.from)
+  const box = props.container.getBoundingClientRect()
+  pos.value = { top: c.bottom - box.top + 6, left: c.left - box.left }
+}
+
+let timer: ReturnType<typeof setTimeout> | undefined
+function search(query: string) {
+  clearTimeout(timer)
+  if (query.length < 2) {
+    results.value = []
+    return
+  }
+  loading.value = true
+  timer = setTimeout(async () => {
+    try {
+      const q = query.replace(/["*]/g, '')
+      const { resources } = await clientService.graphAuthenticated.search.queryResources(
+        `name:"*${q}*"`,
+        { limit: 8 }
+      )
+      if (match.value?.query === query) {
+        results.value = resources as Resource[]
+      }
+    } catch {
+      results.value = []
+    } finally {
+      loading.value = false
+    }
+  }, 200)
+}
+
+function insert(text: string, href: string) {
+  const m = match.value
+  if (!m || !props.editor) {
+    return
+  }
+  props.editor
+    .chain()
+    .focus()
+    .insertContentAt({ from: m.from, to: m.to }, [
+      { type: 'text', text, marks: [{ type: 'link', attrs: { href } }] },
+      { type: 'text', text: ' ' }
+    ])
+    .run()
+  match.value = null
+}
+async function createAndLink() {
+  const title = match.value!.query
+  const page = await fs.createPage(props.space, dirname(props.resource.path), title)
+  insert(pageTitle(page.name), page.privateLink)
+}
+function choose(i: number) {
+  options.value[i]?.run()
+}
+
+/** Called from the editor's keydown (capture), before ProseMirror sees the key. */
+function handleKey(e: KeyboardEvent) {
+  if (!match.value || !options.value.length) {
+    return false
+  }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const n = options.value.length
+    active.value = (active.value + (e.key === 'ArrowDown' ? 1 : n - 1)) % n
+  } else if (e.key === 'Enter' || e.key === 'Tab') {
+    choose(active.value)
+  } else if (e.key === 'Escape') {
+    match.value = null
+  } else {
+    return false
+  }
+  return true
+}
+defineExpose({ handleKey })
+
+watch(
+  () => props.editor,
+  (editor, old) => {
+    old?.off('transaction', detect)
+    editor?.on('transaction', detect)
+  },
+  { immediate: true }
+)
+onBeforeUnmount(() => props.editor?.off('transaction', detect))
+</script>
