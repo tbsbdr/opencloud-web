@@ -22,10 +22,10 @@
         </router-link>
         <site-nav :token="token" folder="/" :current="current" :load="load" />
       </nav>
-      <article class="site-article">
+      <article class="site-article pages-prose">
         <p v-if="error" role="alert">{{ error }}</p>
         <template v-else-if="content !== null">
-          <h1 v-if="pageName">{{ pageName }}</h1>
+          <h1 v-if="pageName" class="pages-prose-title">{{ pageName }}</h1>
           <p v-if="showUpdated && modified" class="site-meta">
             {{ $gettext('Updated %{date}', { date: modified }) }}
           </p>
@@ -43,6 +43,7 @@
 </template>
 
 <script setup lang="ts">
+import '../styles/prose.css'
 import { computed, ref, unref, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { useRoute } from '@opencloud-eu/web-pkg'
@@ -190,27 +191,8 @@ function unlock() {
   min-width: 0;
   max-width: 720px;
 }
-/* same reading rhythm as the page editor; px because the public page's root font size is 14px */
 .site-article :deep(.text-editor-content .ProseMirror) {
   padding: 0;
-  font-size: 16px;
-  line-height: 1.7;
-}
-.site-article :deep(.text-editor-content .ProseMirror p) {
-  margin: 0 0 12px;
-}
-.site-article :deep(.text-editor-content .ProseMirror :is(h1, h2, h3, h4)) {
-  line-height: 1.3;
-  margin: 40px 0 12px;
-}
-.site-article :deep(.text-editor-content .ProseMirror h1) {
-  font-size: 30px;
-}
-.site-article :deep(.text-editor-content .ProseMirror h2) {
-  font-size: 24px;
-}
-.site-article :deep(.text-editor-content .ProseMirror h3) {
-  font-size: 20px;
 }
 .site-article :deep(.ProseMirror),
 .site-article :deep(.ProseMirror *),
@@ -231,9 +213,6 @@ function unlock() {
   font-weight: 600;
 }
 .site-article h1 {
-  font-size: 36px;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
   margin: 0 0 8px;
 }
 .site-meta {

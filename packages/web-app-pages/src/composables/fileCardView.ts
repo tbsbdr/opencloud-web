@@ -1,3 +1,4 @@
+import '../styles/file-card.css'
 import type { Editor } from '@tiptap/vue-3'
 import type { SpaceResource } from '@opencloud-eu/web-client'
 import { formatFileSize, useClientService, usePreviewService } from '@opencloud-eu/web-pkg'
