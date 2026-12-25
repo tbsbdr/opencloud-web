@@ -1,4 +1,8 @@
-/** Read-only access to a published section through its public link (no account, no web-client). */
+/**
+ * Read-only access to a published section through its public link. Not through the web-client:
+ * its WebDAV client takes the link password from the global auth store, which would switch the
+ * whole web app into a public link context.
+ */
 
 export interface SiteEntry {
   path: string

@@ -91,7 +91,7 @@ export function pageTitle(name: string): string {
 
 /** Characters WebDAV or sync clients choke on. */
 export function safeFileName(title: string): string {
-  return title.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Unbenannt'
+  return title.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Untitled'
 }
 
 export function dirname(path: string): string {

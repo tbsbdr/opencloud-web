@@ -46,7 +46,7 @@
 import '../styles/prose.css'
 import { computed, ref, unref, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
-import { useRoute } from '@opencloud-eu/web-pkg'
+import { formatDateFromHTTP, useRoute } from '@opencloud-eu/web-pkg'
 import { TextEditorViewer } from '@opencloud-eu/web-pkg/editor'
 import {
   INDEX_FILE,
@@ -62,7 +62,7 @@ import {
 import { SiteAuthError, usePublicSite } from '../composables/publicSite'
 import SiteNav from './SiteNav.vue'
 
-const { $gettext } = useGettext()
+const { $gettext, current: language } = useGettext()
 const route = useRoute()
 const token = String(unref(route).params.token)
 const storageKey = `pages-site-${token}`
@@ -123,7 +123,7 @@ async function render() {
       site.list(self.isFolder ? path : '/').catch((): null => null)
     ])
     content.value = text
-    modified.value = info?.self.modified ? new Date(info.self.modified).toLocaleDateString() : ''
+    modified.value = info?.self.modified ? formatDateFromHTTP(info.self.modified, language) : ''
   } catch (e) {
     if (e instanceof SiteAuthError) {
       wrongPassword.value = !!unref(password)

@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
-import { useClientService } from '@opencloud-eu/web-pkg'
+import { resolveFileNameDuplicate, useClientService } from '@opencloud-eu/web-pkg'
 import {
   ASSETS_FOLDER,
   FolderMeta,
@@ -122,24 +122,23 @@ export function usePagesFs() {
     treeVersion.value++
   }
 
-  /** Writes the file under a free name: "Title", "Title 2", … */
+  /** `name`, or the next free "name (n).ext", numbered the way Files numbers duplicates. */
+  async function freeName(space: SpaceResource, folder: string, name: string, ext = '') {
+    const { children } = await webdav.listFiles(space, { path: folder })
+    return children.some((r) => r.name === name)
+      ? resolveFileNameDuplicate(name, ext, children)
+      : name
+  }
+
   async function putNew(
     space: SpaceResource,
     folder: string,
-    base: string,
+    name: string,
     ext: string,
     content: string | ArrayBuffer = ''
   ) {
-    for (let n = 1; n < 50; n++) {
-      const name = `${base}${n > 1 ? ` ${n}` : ''}.${ext}`
-      const path = join(folder, name)
-      try {
-        await webdav.getFileInfo(space, { path })
-      } catch {
-        return webdav.putFileContents(space, { path, content })
-      }
-    }
-    throw new Error('No free file name')
+    const path = join(folder, await freeName(space, folder, name, ext))
+    return webdav.putFileContents(space, { path, content })
   }
 
   async function placeInFolder(
@@ -163,24 +162,10 @@ export function usePagesFs() {
     title: string,
     afterId: string | null = null
   ) {
-    const page = await putNew(space, folder, safeFileName(title), PAGE_EXT)
+    const page = await putNew(space, folder, `${safeFileName(title)}.${PAGE_EXT}`, PAGE_EXT)
     await placeInFolder(space, folder, page.fileId, afterId, 'after')
     treeVersion.value++
     return page
-  }
-
-  async function freeName(space: SpaceResource, folder: string, base: string) {
-    for (let n = 1; n < 50; n++) {
-      const name = `${base}${n > 1 ? ` ${n}` : ''}`
-      const taken = await webdav.getFileInfo(space, { path: join(folder, name) }).then(
-        () => true,
-        () => false
-      )
-      if (!taken) {
-        return name
-      }
-    }
-    throw new Error('No free name')
   }
 
   /** "Folder with page" (Notion-like section) or a plain folder. */
@@ -204,9 +189,8 @@ export function usePagesFs() {
     const created: Resource[] = []
     for (const file of files) {
       const dot = file.name.lastIndexOf('.')
-      const base = dot > 0 ? file.name.slice(0, dot) : file.name
-      const ext = dot > 0 ? file.name.slice(dot + 1) : 'bin'
-      created.push(await putNew(space, folder, base, ext, await file.arrayBuffer()))
+      const ext = dot > 0 ? file.name.slice(dot + 1) : ''
+      created.push(await putNew(space, folder, file.name, ext, await file.arrayBuffer()))
     }
     treeVersion.value++
     return created
@@ -358,7 +342,7 @@ export function usePagesFs() {
     const saved = await putNew(
       space,
       join('/', ASSETS_FOLDER),
-      `cover-${Date.now()}`,
+      `cover-${Date.now()}.${ext}`,
       ext,
       await file.arrayBuffer()
     )
