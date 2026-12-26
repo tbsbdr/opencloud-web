@@ -46,7 +46,10 @@ const actionIds = [
 ]
 
 const viewActionIds = computed(() =>
-  (unref(textEditor.state.viewActions) ?? []).map(({ id }) => id)
+  (unref(textEditor.state.viewActions) ?? [])
+    // the block menu still has the others
+    .filter(({ showInToolbar }) => showInToolbar !== false)
+    .map(({ id }) => id)
 )
 
 function shouldShow({ editor, element }: { editor: Editor; element: HTMLElement }) {
