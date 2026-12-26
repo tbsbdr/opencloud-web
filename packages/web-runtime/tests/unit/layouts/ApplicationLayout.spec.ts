@@ -1,5 +1,6 @@
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent } from 'vue'
+import { defineComponent, nextTick } from 'vue'
+import { useAppHeader } from '@opencloud-eu/web-pkg'
 import ApplicationLayout from '../../../src/layouts/ApplicationLayout.vue'
 
 const mockState = vi.hoisted(() => ({
@@ -10,8 +11,14 @@ const mockState = vi.hoisted(() => ({
 
 vi.mock('@opencloud-eu/web-pkg', async () => {
   const { computed, defineComponent, ref } = await import('vue')
+  const isHeaderHidden = ref(false)
 
   return {
+    useAppHeader: () => ({
+      isHeaderHidden,
+      showHeader: () => (isHeaderHidden.value = false),
+      hideHeader: () => (isHeaderHidden.value = true)
+    }),
     AppLoadingSpinner: defineComponent({ template: '<div />' }),
     CustomComponentTarget: defineComponent({
       name: 'CustomComponentTarget',
@@ -109,6 +116,16 @@ describe('Application layout', () => {
     expect(progressBar.props('componentProps')).toEqual({ progress: 40, active: true })
   })
 
+  it('moves the header out of the view until it gets the focus', async () => {
+    const wrapper = mountApplication()
+    const header = wrapper.find('#web-content-header')
+    useAppHeader().hideHeader()
+    await nextTick()
+    expect(header.attributes('style')).toContain('margin-top')
+
+    await header.trigger('focusin')
+    expect(header.attributes('style') ?? '').not.toContain('margin-top')
+  })
   it('tells progress bars the height of the header', () => {
     const wrapper = mountApplication()
 

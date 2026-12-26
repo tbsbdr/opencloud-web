@@ -3,14 +3,21 @@
     <div
       id="global-progress-bar"
       class="w-full absolute top-0 z-100"
-      :style="{ '--oc-progress-bar-topbar-offset-y': `${headerHeight}px` }"
+      :style="{ '--oc-progress-bar-topbar-offset-y': `${isHeaderHidden ? 0 : headerHeight}px` }"
     >
       <custom-component-target
         :extension-point="progressBarExtensionPoint"
         :component-props="{ progress: globalProgress, active: isGlobalProgressActive }"
       />
     </div>
-    <div id="web-content-header" ref="header" class="shrink basis-auto grow-0">
+    <!-- stays reachable by keyboard while it is hidden, and comes back when it gets the focus -->
+    <div
+      id="web-content-header"
+      ref="header"
+      class="shrink-0 basis-auto grow-0 transition-[margin] duration-200 motion-reduce:transition-none"
+      :style="{ marginTop: isHeaderHidden ? `-${headerHeight}px` : undefined }"
+      @focusin="showHeader"
+    >
       <announcement />
       <div v-if="isIE11" class="bg-role-surface-container text-center py-4">
         <p class="m-0" v-text="ieDeprecationWarning" />
@@ -63,6 +70,7 @@ import {
   FloatingActionButtonExtension,
   progressBarExtensionPoint,
   useActiveApp,
+  useAppHeader,
   useEmbedMode,
   useExtensionRegistry
 } from '@opencloud-eu/web-pkg'
@@ -88,6 +96,7 @@ const activeApp = useActiveApp()
 const { isLoading: isGlobalProgressActive, currentProgress: globalProgress } = useLoadingState()
 
 const { height: headerHeight } = useElementSize(useTemplateRef<HTMLElement>('header'))
+const { isHeaderHidden, showHeader } = useAppHeader()
 const { isEnabled: isEmbedModeEnabled } = useEmbedMode()
 
 const requiredAuthContext = useRouteMeta('authContext')
