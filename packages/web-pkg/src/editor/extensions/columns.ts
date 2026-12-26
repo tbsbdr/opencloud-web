@@ -1,4 +1,5 @@
 import { Node, mergeAttributes } from '@tiptap/core'
+import { renderBlocksAsMarkdown } from './markdownBlocks'
 import { selectStartOf } from './selectStartOf'
 
 declare module '@tiptap/core' {
@@ -16,7 +17,8 @@ export const Column = Node.create({
   },
   renderHTML({ HTMLAttributes }) {
     return ['div', mergeAttributes(HTMLAttributes, { class: 'oc-column' }), 0]
-  }
+  },
+  renderMarkdown: renderBlocksAsMarkdown
 })
 
 /** Blocks side by side, below each other where there is no space. */
@@ -32,6 +34,7 @@ export const Columns = Node.create({
   renderHTML({ HTMLAttributes }) {
     return ['div', mergeAttributes(HTMLAttributes, { class: 'oc-columns' }), 0]
   },
+  renderMarkdown: renderBlocksAsMarkdown,
   addCommands() {
     return {
       insertColumns:
