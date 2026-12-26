@@ -38,12 +38,15 @@
           v-if="!isMobile"
           appearance="raw"
           class="custom-drag-handle cursor-grab!"
-          :aria-label="$gettext('Drag to move')"
+          :aria-label="$gettext('Drag to move, click for more actions')"
+          aria-haspopup="menu"
+          @click="openBlockMenu"
         >
           <oc-icon name="draggable" fill-type="none" />
         </oc-button>
       </div>
     </DragHandle>
+    <TextEditorBlockMenu ref="blockMenu" @close="lockDragHandle(false)" />
     <TextEditorTableBubbleMenu v-show="!isSourceMode" :scroll-target="scrollContainer" />
     <TextEditorLinkBubbleMenu v-show="!isSourceMode" />
     <EditorContent v-show="!isSourceMode" :editor="textEditor.editor.value" class="h-full" />
@@ -69,6 +72,7 @@ import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { useGettext } from 'vue3-gettext'
 import { useEventListener } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
+import TextEditorBlockMenu from './TextEditorBlockMenu.vue'
 import TextEditorTableBubbleMenu from './TextEditorTableBubbleMenu.vue'
 import TextEditorLinkBubbleMenu from './TextEditorLinkBubbleMenu.vue'
 import TextEditorSourceView from './TextEditorSourceView.vue'
@@ -96,6 +100,7 @@ const contentRef = useTemplateRef<HTMLElement>('contentRef')
 // the content itself, unless a view shows the editor as a part of something longer
 const scrollContainer = shallowRef<HTMLElement | null>(null)
 const controlsRef = useTemplateRef<HTMLElement>('controlsRef')
+const blockMenuRef = useTemplateRef<InstanceType<typeof TextEditorBlockMenu>>('blockMenu')
 const isDarkTheme = computed(() => unref(currentTheme)?.isDark)
 const hljsThemeStyleElement = ref<HTMLLinkElement | null>(null)
 
@@ -131,6 +136,18 @@ const handleWidth = computed(() => {
 const onDragHandleNodeChange = ({ node, pos }: { node: ProseMirrorNode | null; pos: number }) => {
   currentDragHandleNodePos.value = pos
   isFrontmatterNode.value = node?.type.name === 'frontmatter'
+}
+
+function openBlockMenu(event: MouseEvent) {
+  if (unref(currentDragHandleNodePos) < 0) {
+    return
+  }
+  // the menu belongs to this block, the handle must not go on to the next one
+  lockDragHandle(true)
+  unref(blockMenuRef).open(unref(currentDragHandleNodePos), event.currentTarget as HTMLElement)
+}
+function lockDragHandle(isLocked: boolean) {
+  unref(textEditor.editor)?.commands.setMeta('lockDragHandle', isLocked)
 }
 
 function openSlashMenu() {
