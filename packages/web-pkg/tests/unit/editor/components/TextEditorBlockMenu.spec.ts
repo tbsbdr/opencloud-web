@@ -25,6 +25,7 @@ const discuss = {
     doc.textBetween(selection.from, selection.to, ' ')
   )
 }
+const archive = { id: 'archive', title: 'Archive', toolbarAction: vi.fn() }
 const actions = [{ id: 'turn-into', childActions: [heading] }, bulletList, { id: 'bold' }]
 
 describe('TextEditorBlockMenu', () => {
@@ -53,7 +54,7 @@ describe('TextEditorBlockMenu', () => {
     wrapper = mountMenu({
       editor: editorRef,
       readonly: ref(false),
-      state: { viewActions: shallowRef([discuss]) },
+      state: { viewActions: shallowRef([discuss, { id: 'more', childActions: [archive] }]) },
       actionGroups: () => [{ id: 'all', title: '', actions }]
     } as unknown as TextEditorInstance)
     await wrapper.vm.open(pos, document.body.appendChild(document.createElement('button')))
@@ -99,6 +100,11 @@ describe('TextEditorBlockMenu', () => {
     await openMenu('<p>one</p><ul><li><p>a</p></li><li><p>b</p></li></ul>', 5)
     await pick('action-discuss')
     expect(discuss.toolbarAction).toHaveReturnedWith('a b')
+  })
+  it('runs an action of a group', async () => {
+    await openMenu('<p>one</p>', 0)
+    await pick('action-archive')
+    expect(archive.toolbarAction).toHaveBeenCalledTimes(1)
   })
   it('leaves the focus to the view when one of its actions ran', async () => {
     const input = document.body.appendChild(document.createElement('input'))
