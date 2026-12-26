@@ -1,6 +1,8 @@
 export type {
   ContentType,
+  LinkSuggestion,
   MentionItem,
+  TextEditorLinkSuggestionOptions,
   TextEditorMentionsOptions,
   TextEditorOptions,
   TextEditorInstance,

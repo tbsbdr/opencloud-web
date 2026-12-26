@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { createGettext } from 'vue3-gettext'
-import { exitSuggestion } from '@tiptap/suggestion'
+import { exitSuggestion, SuggestionPluginKey } from '@tiptap/suggestion'
 import { OcDrop } from '@opencloud-eu/design-system/components'
 import SlashCommandMenu from '../../../../src/editor/components/SlashCommandMenu.vue'
 import type { FlatSlashCommandItem } from '../../../../src/editor/extensions'
@@ -108,7 +108,7 @@ describe('SlashCommandMenu', () => {
 
     wrapper.findComponent<typeof OcDrop>('oc-drop-stub').vm.$emit('hideDrop')
 
-    expect(exitSuggestion).toHaveBeenCalledWith(editor.view)
+    expect(exitSuggestion).toHaveBeenCalledWith(editor.view, SuggestionPluginKey)
   })
 
   it('does not exit the suggestion after the editor has been destroyed', () => {

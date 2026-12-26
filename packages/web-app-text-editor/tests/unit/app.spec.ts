@@ -8,6 +8,7 @@ import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import {
   useAuthStore,
   useEmbeddedAppContext,
+  useFileLinkSuggestions,
   useMentionUsers,
   type YjsStatus
 } from '@opencloud-eu/web-pkg'
@@ -26,11 +27,13 @@ const getMentionUsers = vi.fn<(query: string) => Promise<MentionItem[]>>()
 const notifyMentionedUsers = vi.fn<() => Promise<void>>()
 const resetMentionState = vi.fn()
 const selectMentionUser = vi.fn()
+const getLinkSuggestions = vi.fn()
 
 vi.mock('@opencloud-eu/web-pkg', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useAuthStore: vi.fn(),
   useEmbeddedAppContext: vi.fn(() => null),
+  useFileLinkSuggestions: vi.fn(),
   useMentionUsers: vi.fn()
 }))
 
@@ -61,6 +64,7 @@ beforeEach(() => {
     resetMentionState,
     selectMentionUser
   })
+  vi.mocked(useFileLinkSuggestions).mockReturnValue({ getLinkSuggestions })
   vi.mocked(useAuthStore).mockReturnValue(
     mock<ReturnType<typeof useAuthStore>>({ userContextReady: true })
   )
@@ -175,6 +179,20 @@ describe('Text editor app', () => {
 
     expect(getMentionUsers).toHaveBeenCalledWith('ali')
     expect(selectMentionUser).toHaveBeenCalledWith(mentionUsers[0])
+  })
+
+  it('suggests links to signed in users, code and public links have none', () => {
+    getWrapper({ resource: markdownResource() })
+    expect(lastOptions().linkSuggestions?.getItems).toBe(getLinkSuggestions)
+
+    getWrapper({ resource: mock<Resource>({ extension: 'txt', mimeType: 'text/plain' }) })
+    expect(lastOptions().linkSuggestions).toBeUndefined()
+
+    vi.mocked(useAuthStore).mockReturnValue(
+      mock<ReturnType<typeof useAuthStore>>({ userContextReady: false })
+    )
+    getWrapper({ resource: markdownResource() })
+    expect(lastOptions().linkSuggestions).toBeUndefined()
   })
 
   it('highlights the own name without loading any users', () => {

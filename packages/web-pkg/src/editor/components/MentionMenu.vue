@@ -19,7 +19,7 @@
             :class="{
               'text-editor-mention-menu__item--selected': index === selectedIndex
             }"
-            @click="runItem(item)"
+            @click="command(item)"
           >
             <UserAvatar :user-id="item.id" :user-name="item.label" :width="28" />
             <span
@@ -42,94 +42,21 @@
 </template>
 
 <script setup lang="ts">
-import { type ComponentPublicInstance, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { exitSuggestion, type SuggestionProps } from '@tiptap/suggestion'
+import { type ComponentPublicInstance, useTemplateRef } from 'vue'
+import type { SuggestionProps } from '@tiptap/suggestion'
 import { OcDrop } from '@opencloud-eu/design-system/components'
 import UserAvatar from '../../components/Avatars/UserAvatar.vue'
 import type { MentionItem } from '../types'
+import { useSuggestionMenu } from '../composables/useSuggestionMenu'
 import { MentionSuggestionPluginKey } from '../extensions/mentionSuggestionKey'
-
-interface VirtualElement {
-  getBoundingClientRect: () => DOMRect
-  contextElement: HTMLElement
-}
 
 const props = defineProps<SuggestionProps<MentionItem> & { hint?: string }>()
 
-const dropRef = useTemplateRef<ComponentPublicInstance<typeof OcDrop>>('dropRef')
-const selectedIndex = ref(0)
-
-watch(
-  () => props.items,
-  () => {
-    selectedIndex.value = 0
-  }
-)
-
-function runItem(item: MentionItem): void {
-  props.command(item)
-}
-
-function onKeyDown(event: KeyboardEvent): boolean {
-  if (event.key === 'Escape') {
-    event.stopPropagation()
-    return false
-  }
-
-  const itemCount = props.items.length
-  if (!itemCount) {
-    return false
-  }
-
-  switch (event.key) {
-    case 'ArrowDown':
-      event.preventDefault()
-      selectedIndex.value = (selectedIndex.value + 1) % itemCount
-      return true
-    case 'ArrowUp':
-      event.preventDefault()
-      selectedIndex.value = (selectedIndex.value - 1 + itemCount) % itemCount
-      return true
-    case 'Enter':
-      event.preventDefault()
-      runItem(props.items[selectedIndex.value])
-      return true
-    default:
-      return false
-  }
-}
-
-watch(selectedIndex, async () => {
-  await nextTick()
-  document
-    .querySelector('.text-editor-mention-menu__item--selected')
-    ?.scrollIntoView({ block: 'nearest' })
-})
-
-function anchorElement(): VirtualElement | null {
-  const rect = props.clientRect?.()
-  if (!rect) {
-    return null
-  }
-  return {
-    getBoundingClientRect: () => rect,
-    contextElement: props.editor.view.dom
-  }
-}
-
-function onUpdate(): void {
-  dropRef.value?.update?.({ anchorElement: anchorElement() })
-}
-
-function closeMenu(): void {
-  if (!props.editor.isDestroyed) {
-    exitSuggestion(props.editor.view, MentionSuggestionPluginKey)
-  }
-}
-
-onMounted(async () => {
-  await nextTick()
-  dropRef.value?.show?.({ anchorElement: anchorElement(), noFocus: true })
+const { selectedIndex, onKeyDown, onUpdate, closeMenu } = useSuggestionMenu({
+  props,
+  drop: useTemplateRef<ComponentPublicInstance<typeof OcDrop>>('dropRef'),
+  selectedClass: 'text-editor-mention-menu__item--selected',
+  pluginKey: MentionSuggestionPluginKey
 })
 
 defineExpose({ onUpdate, onKeyDown })

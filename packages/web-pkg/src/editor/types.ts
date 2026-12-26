@@ -29,6 +29,26 @@ export interface TextEditorMentionsOptions {
   hint?: string
 }
 
+export interface LinkSuggestionTarget {
+  text: string
+  href: string
+}
+
+export interface LinkSuggestion {
+  id: string
+  label: string
+  /** e.g. the folder, files often have the same name */
+  description: string
+  /** Can take a while if there is nothing to link to yet, null if that failed. */
+  getLink: () => LinkSuggestionTarget | Promise<LinkSuggestionTarget | null>
+  /** what the link leads to, nothing if it gets created */
+  resource?: Resource
+}
+
+export interface TextEditorLinkSuggestionOptions {
+  getItems: (query: string) => Promise<LinkSuggestion[]>
+}
+
 export interface TextEditorOptions {
   contentType: ContentType
   modelValue?: Ref<string>
@@ -61,6 +81,8 @@ export interface TextEditorOptions {
    */
   excludeActions?: string[]
   mentions?: TextEditorMentionsOptions
+  /** Offers links after typing [[. */
+  linkSuggestions?: TextEditorLinkSuggestionOptions
   tableOfContents?: boolean
   onUpdate?: (content: string) => void
   /**
