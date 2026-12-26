@@ -1,21 +1,28 @@
 <template>
-  <div class="oc-text-editor size-full" :class="{ 'overflow-auto': isReadOnly }">
+  <div class="oc-text-editor size-full" :class="{ 'overflow-auto': isReadOnly && !isInline }">
     <TextEditorProvider :editor="textEditor">
-      <TextEditorToolbar v-if="!isReadOnly" />
-      <TextEditorContent />
+      <TextEditorToolbar v-if="!isReadOnly && !isInline" />
+      <TextEditorSelectionToolbar v-if="!isReadOnly && isInline" />
+      <TextEditorContent :class="{ 'overflow-visible!': isInline }" />
     </TextEditorProvider>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, toRef, unref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, toRef, unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { isShareSpaceResource } from '@opencloud-eu/web-client'
-import { useAuthStore, useMentionUsers, type YjsEditorSlotProps } from '@opencloud-eu/web-pkg'
+import {
+  useAuthStore,
+  useEmbeddedAppContext,
+  useMentionUsers,
+  type YjsEditorSlotProps
+} from '@opencloud-eu/web-pkg'
 import {
   useTextEditor,
   TextEditorProvider,
   TextEditorContent,
+  TextEditorSelectionToolbar,
   TextEditorToolbar,
   type ContentType,
   type TextEditorMentionsOptions
@@ -37,6 +44,10 @@ const contentType = computed<ContentType>(() => {
 })
 
 const isRichText = computed(() => ['markdown', 'tiptap-json'].includes(unref(contentType)))
+
+const embeddedContext = useEmbeddedAppContext()
+// code and plain text keep their own scrollbar, their lines don't wrap
+const isInline = computed(() => !!embeddedContext?.isInline && unref(isRichText))
 
 const placeholder = computed(() => {
   if (isReadOnly || !unref(isRichText)) {
@@ -82,4 +93,13 @@ const textEditor = useTextEditor({
   mentions,
   tableOfContents: unref(isRichText)
 })
+
+if (embeddedContext) {
+  onMounted(() => {
+    embeddedContext.editor.value = textEditor
+  })
+  onBeforeUnmount(() => {
+    embeddedContext.editor.value = null
+  })
+}
 </script>

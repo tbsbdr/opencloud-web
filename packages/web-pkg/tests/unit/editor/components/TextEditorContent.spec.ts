@@ -38,13 +38,15 @@ function mountEditorContent({
   sourceMode = false,
   content = '# Initial',
   hasSlashCommands = false,
-  showTableOfContents = false
+  showTableOfContents = false,
+  attachTo = undefined
 }: {
   contentType?: 'markdown' | 'html'
   sourceMode?: boolean
   content?: string
   hasSlashCommands?: boolean
   showTableOfContents?: boolean
+  attachTo?: HTMLElement
 } = {}) {
   const setContent = vi.fn()
   const openSlashCommandMenu = vi.fn()
@@ -87,6 +89,7 @@ function mountEditorContent({
   } as unknown as TextEditorInstance
 
   const wrapper = mount(TextEditorContent, {
+    attachTo,
     global: {
       plugins: [...defaultPlugins()],
       provide: { textEditor }
@@ -116,6 +119,19 @@ describe('TextEditorContent', () => {
 
     expect(toc(mountEditorContent().wrapper).exists()).toBe(false)
     expect(toc(mountEditorContent({ showTableOfContents: true }).wrapper).exists()).toBe(true)
+  })
+
+  it('follows the scrolling of the view around it if it does not scroll itself', async () => {
+    const view = document.createElement('div')
+    view.style.overflowY = 'auto'
+    document.body.append(view)
+    const { wrapper } = mountEditorContent({ showTableOfContents: true, attachTo: view })
+    await nextTick()
+    const toc = wrapper.findComponent({ name: 'TextEditorTableOfContents' })
+    expect(toc.props('scrollContainer')).toBe(view)
+
+    wrapper.unmount()
+    view.remove()
   })
 
   it('hides the table of contents in source mode', async () => {

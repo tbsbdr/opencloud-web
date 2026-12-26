@@ -13,7 +13,7 @@
       v-if="textEditor.showTableOfContents"
       v-show="!isSourceMode"
       :editor="textEditor"
-      :scroll-container="contentRef"
+      :scroll-container="scrollContainer"
     />
     <DragHandle
       v-show="!isSourceMode"
@@ -47,7 +47,7 @@
       </div>
     </DragHandle>
     <TextEditorBlockMenu ref="blockMenu" @close="lockDragHandle(false)" />
-    <TextEditorTableBubbleMenu v-show="!isSourceMode" :scroll-target="contentRef" />
+    <TextEditorTableBubbleMenu v-show="!isSourceMode" :scroll-target="scrollContainer" />
     <TextEditorLinkBubbleMenu v-show="!isSourceMode" />
     <EditorContent v-show="!isSourceMode" :editor="textEditor.editor.value" class="h-full" />
     <TextEditorSourceView v-if="isSourceMode" :editor="textEditor" />
@@ -55,7 +55,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, onMounted, onUnmounted, ref, unref, useTemplateRef, watch } from 'vue'
+import {
+  computed,
+  inject,
+  onMounted,
+  onUnmounted,
+  ref,
+  shallowRef,
+  unref,
+  useTemplateRef,
+  watch
+} from 'vue'
 import { EditorContent } from '@tiptap/vue-3'
 import { DragHandle } from '@tiptap/extension-drag-handle-vue-3'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
@@ -87,6 +97,8 @@ const currentDragHandleNodePos = ref<number | null>(null)
 const isFrontmatterNode = ref(false)
 const scrolledAway = ref(false)
 const contentRef = useTemplateRef<HTMLElement>('contentRef')
+// the content itself, unless a view shows the editor as a part of something longer
+const scrollContainer = shallowRef<HTMLElement | null>(null)
 const controlsRef = useTemplateRef<HTMLElement>('controlsRef')
 const blockMenuRef = useTemplateRef<InstanceType<typeof TextEditorBlockMenu>>('blockMenu')
 const isDarkTheme = computed(() => unref(currentTheme)?.isDark)
@@ -141,6 +153,20 @@ function lockDragHandle(isLocked: boolean) {
 function openSlashMenu() {
   unref(textEditor.editor)?.commands.openSlashCommandMenu(unref(currentDragHandleNodePos))
 }
+
+function findScrollContainer(element: HTMLElement | null) {
+  for (let parent = element; parent; parent = parent.parentElement) {
+    if (['auto', 'scroll'].includes(getComputedStyle(parent).overflowY)) {
+      return parent
+    }
+  }
+  return element
+}
+
+watch(contentRef, (content) => (scrollContainer.value = findScrollContainer(content)), {
+  flush: 'post',
+  immediate: true
+})
 
 function applyHljsThemeCss() {
   if (!hljsThemeStyleElement.value) {
