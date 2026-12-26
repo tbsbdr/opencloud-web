@@ -43,7 +43,7 @@
     ref="fileInput"
     type="file"
     class="hidden"
-    accept="image/jpeg,image/png,image/gif,image/webp"
+    accept="image/jpeg,image/png,image/gif,image/webp,image/avif"
     @change="onFile"
   />
 </template>
