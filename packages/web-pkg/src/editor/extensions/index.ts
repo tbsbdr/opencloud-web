@@ -1,3 +1,4 @@
+export * from './blockCommands'
 export * from './callout'
 export * from './codeBlockLowlight'
 export * from './columns'
