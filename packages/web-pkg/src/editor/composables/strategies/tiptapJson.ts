@@ -27,6 +27,7 @@ import {
   DetailsSummary,
   Column,
   Columns,
+  DateChip,
   createCodeBlockLowlight,
   createLinkExtension,
   createTableOfContentsExtension,
@@ -88,6 +89,7 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
       LineHeight,
       FindAndReplace,
       createTableOfContentsExtension(editorState),
+      DateChip.configure({ label: $gettext('Date') }),
       Column,
       Columns,
       Details.configure({ toggleLabel: $gettext('Toggle section') }),
@@ -135,6 +137,7 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
     details,
     columns2,
     columns3,
+    date,
     link,
     menuEmoji,
     image,
@@ -212,6 +215,7 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
           imageUpload(),
           imageCloud(),
           createTable(),
+          date(),
           horizontalRule(),
           menuEmoji()
         ]

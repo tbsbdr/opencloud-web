@@ -909,6 +909,19 @@ export function useEditorActions(state: TextEditorState) {
   const columns2 = () => columns(2)
   const columns3 = () => columns(3)
 
+  const date = (): EditorAction => ({
+    id: 'date',
+    title: $gettext('Date'),
+    description: $gettext("A date, shown in each reader's format"),
+    icon: 'calendar-line',
+    keywords: ['date', 'today', 'calendar', 'due'],
+    toolbarAction: (editor) => editor.chain().focus().insertDate().run(),
+    slashCommandAction: ({ editor, range }) => {
+      editor.chain().focus().deleteRange(range).insertDate().run()
+    },
+    showInToolbar: false
+  })
+
   // Frontmatter actions
   const hasFrontmatter = (editor: Editor) => {
     return editor.state.doc.firstChild?.type.name === 'frontmatter'
@@ -1175,6 +1188,7 @@ export function useEditorActions(state: TextEditorState) {
     details,
     columns2,
     columns3,
+    date,
     frontmatter,
     // Table
     createTable,

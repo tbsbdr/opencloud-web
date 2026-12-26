@@ -378,6 +378,24 @@
   }
 }
 
+/* Dates: the stored value is yyyy-mm-dd, the browser formats it */
+.text-editor-content .ProseMirror .oc-date {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.375rem;
+  border-radius: 0.375rem;
+  background: var(--oc-role-secondary-container);
+  color: var(--oc-role-on-secondary-container);
+  white-space: nowrap;
+}
+.text-editor-content .ProseMirror .oc-date input {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
 /* Make room for the hover controls (plus button, drag handle) beside the content when the container is narrow */
 @container (max-width: 840px) {
   .text-editor-provider .text-editor-content .ProseMirror {
