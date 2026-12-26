@@ -12,11 +12,11 @@
 <script setup lang="ts">
 import { computed, unref } from 'vue'
 import { isProjectSpaceResource } from '@opencloud-eu/web-client'
-import { useExtensionRegistry, useSpacesStore } from '@opencloud-eu/web-pkg'
+import { useExtensionRegistry, useSpacesStore, NavTreeNode } from '@opencloud-eu/web-pkg'
 import NavTree from './NavTree.vue'
 import NavTreeStatus from './NavTreeStatus.vue'
 import { useNavTreeReveal } from '../../composables/sidebarNavTree'
-import { isNavTreeVaultPath, NavTreeNode, sortNavTreeResources } from '../../helpers/sidebarNavTree'
+import { isNavTreeVaultPath, sortNavTreeResources } from '../../helpers/sidebarNavTree'
 
 const spacesStore = useSpacesStore()
 const extensionRegistry = useExtensionRegistry()

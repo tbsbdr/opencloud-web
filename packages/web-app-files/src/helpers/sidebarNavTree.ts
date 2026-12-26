@@ -9,18 +9,9 @@ import {
 } from '@opencloud-eu/web-pkg'
 import { normalizePath } from './path'
 
-/**
- * A node of a sidebar nav tree: a folder and the space it is shown in, or the root of a space with
- * the space as resource
- */
-export interface NavTreeNode {
-  space: SpaceResource
-  resource: Resource
-}
-
-/** sorts by name like the file list does, e.g. "Folder 2" before "Folder 10" */
+/** sorts by name like the file list does, e.g. "Folder 2" before "Folder 10", folders first */
 export function sortNavTreeResources<T extends Resource>(resources: T[]): T[] {
-  return sortHelper(resources, [nameSort], nameSort.name, SortDir.Asc, false)
+  return sortHelper(resources, [nameSort], nameSort.name, SortDir.Asc, true)
 }
 
 /**
@@ -38,6 +29,11 @@ export function isNavTreeVaultPath(
 /** identifies a folder in the sidebar nav tree */
 export function getNavTreeNodeKey(spaceId: string, path: string) {
   return `${spaceId}:${normalizePath(path)}`
+}
+
+export function parseNavTreeNodeKey(key: string) {
+  const separator = key.indexOf(':/')
+  return { spaceId: key.slice(0, separator), path: key.slice(separator + 1) }
 }
 
 /** the paths of all folders above the given one, starting at the space root */

@@ -2,7 +2,7 @@ import { Action } from '../../actions'
 import { SearchProvider, SideBarPanel } from '../../../components'
 import { AppNavigationItem } from '../../../apps'
 import { Item, Resource, SpaceResource } from '@opencloud-eu/web-client'
-import { FolderView } from '../../../ui'
+import { FolderView, NavTree } from '../../../ui'
 import { Component, EmitsOptions, FunctionalComponent, Slot } from 'vue'
 import type { Icon } from '@opencloud-eu/design-system/helpers'
 import { RouteLocationNamedRaw } from 'vue-router'
@@ -14,6 +14,7 @@ export type ExtensionType = StringUnionOrAnyString<
   | 'appMenuItem'
   | 'customComponent'
   | 'folderView'
+  | 'navTree'
   | 'search'
   | 'sidebarNav'
   | 'sidebarPanel'
@@ -59,6 +60,11 @@ export interface SidebarPanelExtension<
 export interface FolderViewExtension extends Extension {
   type: 'folderView'
   folderView: FolderView
+}
+
+export interface NavTreeExtension extends Extension {
+  type: 'navTree'
+  navTree: NavTree
 }
 
 type ComponentFunction = (props: any, ctx: any) => any

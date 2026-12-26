@@ -1,5 +1,7 @@
 import { computed, unref, watch } from 'vue'
-import { dirname, SpaceResource, urlJoin } from '@opencloud-eu/web-client'
+import debounce from 'lodash-es/debounce'
+import partition from 'lodash-es/partition'
+import { dirname, Resource, SpaceResource, urlJoin } from '@opencloud-eu/web-client'
 import {
   eventBus,
   getSucceededTransfers,
@@ -20,10 +22,12 @@ import {
 import {
   getNavTreeAncestorPaths,
   getNavTreeNodeKey,
-  isNavTreeVaultPath
+  isNavTreeVaultPath,
+  parseNavTreeNodeKey
 } from '../../helpers/sidebarNavTree'
 import { useSidebarNavTreeStore } from '../piniaStores'
 import { normalizePath } from '../../helpers/path'
+import { useNavTreeFiles } from './useNavTreeFiles'
 import { useNavTreeLoader } from './useNavTreeLoader'
 
 interface FolderRef {
@@ -33,7 +37,8 @@ interface FolderRef {
 
 /**
  * Keeps the sidebar folder trees up to date: after a change, the folders the trees know whose
- * subfolders changed get loaded again. Only folders matter for the trees:
+ * subfolders changed get loaded again. Only folders matter for the trees, and the files an
+ * extension lists in them:
  * - own changes, e.g. renaming the open folder via the breadcrumb or deleting a folder out of
  *   search results
  * - moved or copied resources, wherever that happened (tree drop, files view drop, location
@@ -49,6 +54,7 @@ export function useNavTreeSync() {
   const uppyService = useService<UppyService>('$uppyService')
   const navTreeStore = useSidebarNavTreeStore()
   const { refreshFolder } = useNavTreeLoader()
+  const { navTree, isListed } = useNavTreeFiles()
 
   function refreshFolders(folders: FolderRef[]) {
     folders.forEach(({ space, path }) => refreshFolder(space, path))
@@ -58,15 +64,14 @@ export function useNavTreeSync() {
     const { space } = event
     switch (event.kind) {
       case 'renamed':
-        if (event.resource.isFolder) {
+        // the new name can make a file one that is listed, or the other way round
+        if (event.resource.isFolder || unref(navTree)) {
           refreshFolder(space, dirname(event.oldPath))
         }
         break
       case 'deleted':
         refreshFolders(
-          event.resources
-            .filter(({ isFolder }) => isFolder)
-            .map(({ path }) => ({ space, path: dirname(path) }))
+          event.resources.filter(isListed).map(({ path }) => ({ space, path: dirname(path) }))
         )
         break
       case 'restored': {
@@ -85,7 +90,7 @@ export function useNavTreeSync() {
   }
 
   // whether the loaded subfolders of the parent of a folder list it
-  function isListed(space: SpaceResource, path: string) {
+  function isFolderListed(space: SpaceResource, path: string) {
     const folders = navTreeStore.getLoadedFolders(getNavTreeNodeKey(space.id, dirname(path)))
     return !!folders?.some((folder) => normalizePath(folder.path) === normalizePath(path))
   }
@@ -95,17 +100,17 @@ export function useNavTreeSync() {
   function syncTransfer({ transferData, successful }: TransferFinishedEvent) {
     const folders = transferData.flatMap(({ targetSpace, targetFolder }) => {
       const target = { space: targetSpace, path: targetFolder.path }
-      if (isListed(targetSpace, targetFolder.path)) {
+      if (isFolderListed(targetSpace, targetFolder.path)) {
         return [target]
       }
       return [target, { space: targetSpace, path: dirname(targetFolder.path) }]
     })
     for (const transfer of getSucceededTransfers(transferData, successful)) {
       const { resource, sourceSpace, targetSpace, path, overwrite, transferType } = transfer
-      if (!resource.isFolder) {
+      if (!isListed(resource)) {
         continue
       }
-      if (overwrite) {
+      if (overwrite && resource.isFolder) {
         folders.push({ space: targetSpace, path })
       }
       if (transferType === TransferType.MOVE) {
@@ -115,15 +120,45 @@ export function useNavTreeSync() {
     refreshFolders(folders)
   }
 
-  // an upload created a folder, its parent lists it from now on
-  function syncCreatedFolder({ meta }: OcUppyFile) {
-    if (!meta?.isFolder) {
+  // files can change by the hundreds, e.g. while uploading. their folders get loaded once it calms
+  // down, and now and then until then.
+  const foldersOfFiles = new Map<string, FolderRef>()
+  const refreshFoldersOfFiles = debounce(
+    () => {
+      refreshFolders([...foldersOfFiles.values()])
+      foldersOfFiles.clear()
+    },
+    500,
+    { maxWait: 5000 }
+  )
+  function refreshFolderOfFile(space: SpaceResource, path: string) {
+    foldersOfFiles.set(getNavTreeNodeKey(space.id, path), { space, path })
+    refreshFoldersOfFiles()
+  }
+
+  // an upload created a folder or file, its parent lists it from now on
+  function syncUpload({ meta }: OcUppyFile) {
+    const space = meta && spacesStore.getSpace(meta.spaceId)
+    if (!space || (!meta.isFolder && !unref(navTree))) {
       return
     }
-    const space = spacesStore.getSpace(meta.spaceId)
-    if (space) {
-      // the path of the parent below the upload target
-      refreshFolder(space, urlJoin(meta.currentFolder, meta.relativeFolder))
+    // the path of the parent below the upload target
+    const path = urlJoin(meta.currentFolder, meta.relativeFolder)
+    if (meta.isFolder) {
+      refreshFolder(space, path)
+      return
+    }
+    refreshFolderOfFile(space, path)
+  }
+
+  // the folders got loaded without files as long as no extension listed any
+  function loadFiles() {
+    for (const key of Object.keys(navTreeStore.nodes)) {
+      const { spaceId, path } = parseNavTreeNodeKey(key)
+      const space = spacesStore.getSpace(spaceId)
+      if (space) {
+        refreshFolder(space, path)
+      }
     }
   }
 
@@ -141,18 +176,19 @@ export function useNavTreeSync() {
     if (!space || isNavTreeVaultPath(extensionRegistry, space, currentFolder.path)) {
       return null
     }
-    const folders = resources
-      .filter(({ isFolder }) => isFolder)
-      .map(({ id, path }) => `${id}:${path}`)
-      .sort()
-      .join('\n')
-    return { space, path: currentFolder.path, folders }
+    const toKey = (items: Resource[]) =>
+      items
+        .map(({ id, path }) => `${id}:${path}`)
+        .sort()
+        .join('\n')
+    const [folders, files] = partition(resources.filter(isListed), ({ isFolder }) => isFolder)
+    return { space, path: currentFolder.path, folders: toKey(folders), files: toKey(files) }
   })
 
   // the folders of the folder open in the main view changed, e.g. one got created via "New
   // folder", which reports no change. opening a folder changes nothing.
   function watchOpenFolder() {
-    let last: { space: SpaceResource; path: string; folders: string } | null = null
+    let last: (typeof openFolder)['value'] = null
     return watch(
       openFolder,
       (current) => {
@@ -163,8 +199,13 @@ export function useNavTreeSync() {
         last = current
         const isSameFolder =
           previous?.space.id === current.space.id && previous.path === current.path
-        if (isSameFolder && previous.folders !== current.folders) {
+        if (!isSameFolder) {
+          return
+        }
+        if (previous.folders !== current.folders) {
           refreshFolder(current.space, current.path)
+        } else if (previous.files !== current.files) {
+          refreshFolderOfFile(current.space, current.path)
         }
       },
       { immediate: true }
@@ -178,12 +219,15 @@ export function useNavTreeSync() {
   function subscribe() {
     const changesToken = eventBus.subscribe(resourcesChangedEventTopic, syncChange)
     const transfersToken = eventBus.subscribe(transferFinishedEventTopic, syncTransfer)
-    const createdFoldersToken = uppyService.subscribe('uploadSuccess', syncCreatedFolder)
+    const uploadsToken = uppyService.subscribe('uploadSuccess', syncUpload)
     const stopWatchingOpenFolder = watchOpenFolder()
+    const stopWatchingNavTree = watch(navTree, (current) => current && loadFiles())
     return () => {
       eventBus.unsubscribe(resourcesChangedEventTopic, changesToken)
       eventBus.unsubscribe(transferFinishedEventTopic, transfersToken)
-      uppyService.unsubscribe('uploadSuccess', createdFoldersToken)
+      uppyService.unsubscribe('uploadSuccess', uploadsToken)
+      refreshFoldersOfFiles.cancel()
+      stopWatchingNavTree()
       stopWatchingOpenFolder()
     }
   }

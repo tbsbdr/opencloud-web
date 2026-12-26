@@ -1,5 +1,7 @@
 export * from './useNavTreeDrop'
+export * from './useNavTreeFiles'
 export * from './useNavTreeLoader'
 export * from './useNavTreeReveal'
+export * from './useNavTreeRows'
 export * from './useNavItemDrop'
 export * from './useNavTreeSync'

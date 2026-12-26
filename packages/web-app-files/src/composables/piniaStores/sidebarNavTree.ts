@@ -13,10 +13,15 @@ import {
   useSpacesStore
 } from '@opencloud-eu/web-pkg'
 import { normalizePath } from '../../helpers/path'
-import { isNavTreeVaultPath, sortNavTreeResources } from '../../helpers/sidebarNavTree'
+import { useNavTreeFiles } from '../sidebarNavTree/useNavTreeFiles'
+import {
+  isNavTreeVaultPath,
+  parseNavTreeNodeKey,
+  sortNavTreeResources
+} from '../../helpers/sidebarNavTree'
 
 interface SidebarNavTreeNode {
-  /** the loaded subfolders, undefined until they got loaded */
+  /** the loaded subfolders, and files if an extension lists them, undefined until they got loaded */
   folders?: Resource[]
   /** identifies the latest load while loading, older ones get dropped when they finish */
   loadId?: number
@@ -38,6 +43,7 @@ export const useSidebarNavTreeStore = defineStore('sidebarNavTree', () => {
   const routeName = useRouteName()
   const driveAliasAndItem = useRouteParam('driveAliasAndItem')
   const extensionRegistry = useExtensionRegistry()
+  const { navTree, isListed } = useNavTreeFiles()
 
   const nodes = ref<Record<string, SidebarNavTreeNode>>({}) as Ref<
     Record<string, SidebarNavTreeNode>
@@ -99,17 +105,19 @@ export const useSidebarNavTreeStore = defineStore('sidebarNavTree', () => {
   }
 
   function getVisibleFolders(key: string): Resource[] | undefined {
-    const folders = getNode(key)?.folders
+    // files stay loaded when the extension that lists them gets inactive
+    const folders = getNode(key)?.folders?.filter(isListed)
     if (!folders || resourcesStore.areHiddenFilesShown) {
       return folders
     }
     return folders.filter((folder) => !isHiddenResource(folder))
   }
 
-  /** the visible subfolders sorted by name, undefined while they are unknown */
+  /** the visible subfolders in their order, undefined while they are unknown */
   function getFolders(key: string): Resource[] | undefined {
     const folders = getVisibleFolders(key)
-    return folders && sortNavTreeResources(folders)
+    const sorted = folders && sortNavTreeResources(folders)
+    return (sorted && unref(navTree)?.sort?.(parseNavTreeNodeKey(key), sorted)) ?? sorted
   }
 
   /** whether there are visible subfolders, without sorting them */
