@@ -263,6 +263,139 @@
   margin: 12px 0;
 }
 
+/* Callouts */
+.text-editor-content .ProseMirror .oc-callout {
+  --oc-callout-accent: #1d4ea8;
+  border-radius: 12px;
+  padding: 12px 16px 12px 44px;
+  margin: 8px 0;
+  position: relative;
+  background: color-mix(in srgb, var(--oc-callout-accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--oc-callout-accent) 30%, transparent);
+}
+.text-editor-content .ProseMirror .oc-callout[data-variant='warning'] {
+  --oc-callout-accent: #b25e00;
+}
+.text-editor-content .ProseMirror .oc-callout[data-variant='success'] {
+  --oc-callout-accent: #1e6b23;
+}
+.text-editor-content .ProseMirror .oc-callout::before {
+  content: 'i';
+  position: absolute;
+  inset-inline-start: 16px;
+  /* centred on the first line of text, whatever the font size */
+  top: calc(12px + (1lh - 18px) / 2);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--oc-callout-accent);
+  color: #fff;
+  font: 700 12px/18px sans-serif;
+  text-align: center;
+}
+.text-editor-content .ProseMirror .oc-callout[data-variant='warning']::before {
+  content: '!';
+}
+.text-editor-content .ProseMirror .oc-callout[data-variant='success']::before {
+  content: '✓';
+}
+.text-editor-content .ProseMirror .oc-callout > :first-child {
+  margin-top: 0;
+}
+.text-editor-content .ProseMirror .oc-callout > :last-child {
+  margin-bottom: 0;
+}
+
+/* Collapsible sections */
+.text-editor-content .ProseMirror .oc-details {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0;
+}
+.text-editor-content .ProseMirror .oc-details-toggle {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.text-editor-content .ProseMirror .oc-details-toggle::before {
+  content: '▸';
+  font-size: 14px;
+}
+.text-editor-content .ProseMirror .oc-details[data-open='true'] > .oc-details-toggle {
+  transform: rotate(90deg);
+}
+.text-editor-content .ProseMirror .oc-details-toggle:hover {
+  background: var(--oc-role-surface-container-high);
+}
+.text-editor-content .ProseMirror .oc-details-body {
+  flex: 1;
+  min-width: 0;
+}
+.text-editor-content .ProseMirror .oc-details-summary {
+  font-weight: 600;
+}
+.text-editor-content .ProseMirror .oc-details[data-open='false'] .oc-details-content {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-editor-content .ProseMirror .oc-details-toggle {
+    transition: none;
+  }
+}
+
+/* Columns */
+.text-editor-content .ProseMirror .oc-columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 24px;
+  margin: 8px 0;
+}
+.text-editor-content .ProseMirror .oc-column > :last-child {
+  margin-bottom: 0;
+}
+.text-editor-content .ProseMirror .oc-column {
+  min-width: 0;
+  border-radius: 8px;
+  outline: 1px dashed transparent;
+}
+/* while editing, empty columns stay visible and text keeps clear of the outline */
+.text-editor-content .ProseMirror[contenteditable='true'] .oc-column {
+  outline-color: var(--oc-role-outline-variant);
+  padding: 8px 12px;
+}
+@media (max-width: 640px) {
+  .text-editor-content .ProseMirror .oc-columns {
+    grid-auto-flow: row;
+  }
+}
+
+/* Dates: the stored value is yyyy-mm-dd, the browser formats it */
+.text-editor-content .ProseMirror .oc-date {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.375rem;
+  border-radius: 0.375rem;
+  background: var(--oc-role-secondary-container);
+  color: var(--oc-role-on-secondary-container);
+  white-space: nowrap;
+}
+.text-editor-content .ProseMirror .oc-date input {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
 /* Make room for the hover controls (plus button, drag handle) beside the content when the container is narrow */
 @container (max-width: 840px) {
   .text-editor-provider .text-editor-content .ProseMirror {

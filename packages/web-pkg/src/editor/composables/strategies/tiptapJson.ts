@@ -21,6 +21,13 @@ import { useGettext } from 'vue3-gettext'
 import { EditorActionGroup, useEditorActions } from '../useEditorActions'
 import { TextEditorState } from '../../types'
 import {
+  Callout,
+  Details,
+  DetailsContent,
+  DetailsSummary,
+  Column,
+  Columns,
+  DateChip,
   createCodeBlockLowlight,
   createLinkExtension,
   createTableOfContentsExtension,
@@ -81,7 +88,14 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
       FontSize,
       LineHeight,
       FindAndReplace,
-      createTableOfContentsExtension(editorState)
+      createTableOfContentsExtension(editorState),
+      DateChip.configure({ label: $gettext('Date') }),
+      Column,
+      Columns,
+      Details.configure({ toggleLabel: $gettext('Toggle section') }),
+      DetailsSummary,
+      DetailsContent,
+      Callout
     ]
   }
 
@@ -117,6 +131,13 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
     alignRight,
     alignJustify,
     horizontalRule,
+    calloutInfo,
+    calloutWarning,
+    calloutSuccess,
+    details,
+    columns2,
+    columns3,
+    date,
     link,
     menuEmoji,
     image,
@@ -194,8 +215,21 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
           imageUpload(),
           imageCloud(),
           createTable(),
+          date(),
           horizontalRule(),
           menuEmoji()
+        ]
+      },
+      {
+        id: 'layout',
+        title: $gettext('Layout'),
+        actions: [
+          calloutInfo(),
+          calloutWarning(),
+          calloutSuccess(),
+          details(),
+          columns2(),
+          columns3()
         ]
       },
       {
