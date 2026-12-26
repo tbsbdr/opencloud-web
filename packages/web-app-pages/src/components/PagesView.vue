@@ -72,6 +72,7 @@
         :folder="contents.folder"
         :resources="contents.resources"
       />
+      <page-backlinks v-if="isTextPage" class="pages-column mt-10" :target-ids="linkTargetIds" />
     </div>
   </div>
 </template>
@@ -79,6 +80,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, unref, useTemplateRef, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
+import { uniq } from 'lodash-es'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import {
   AppLoadingSpinner,
@@ -92,6 +94,7 @@ import {
 } from '@opencloud-eu/web-pkg'
 import FolderContents from './FolderContents.vue'
 import FolderDraft from './FolderDraft.vue'
+import PageBacklinks from './PageBacklinks.vue'
 import PageDecoration from './PageDecoration.vue'
 import PageTitle from './PageTitle.vue'
 import TemplatePicker from './TemplatePicker.vue'
@@ -205,6 +208,11 @@ const titleResource = computed(() =>
     ? (resourcesStore.currentFolder ?? unref(draftFolder) ?? unref(page))
     : unref(page)
 )
+// a link to a folder leads to its page as well
+const linkTargetIds = computed(() =>
+  uniq([unref(page)?.fileId, unref(titleResource)?.fileId].filter(Boolean))
+)
+
 async function save() {
   if (unref(draft) && !(await unref(draft).save())) {
     return false
