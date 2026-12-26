@@ -13,12 +13,18 @@ const selectors = {
 function getWrapper({
   props = {},
   attrs = {},
-  children = undefined
-}: { props?: Partial<Props>; attrs?: Record<string, unknown>; children?: string } = {}) {
+  children = undefined,
+  actions = undefined
+}: {
+  props?: Partial<Props>
+  attrs?: Record<string, unknown>
+  children?: string
+  actions?: string
+} = {}) {
   return mount(OcTreeItem, {
     props: { level: 0, ...props },
     attrs,
-    slots: { default: 'name', ...(children && { children }) },
+    slots: { default: 'name', ...(children && { children }), ...(actions && { actions }) },
     global: { plugins: defaultPlugins(), stubs: { RouterLink: RouterLinkStub } }
   })
 }
@@ -163,6 +169,14 @@ describe('OcTreeItem', () => {
 
       button.click()
 
+      expect(wrapper.emitted('select')).toBeUndefined()
+    })
+    it('is not selected by a click on one of its actions', async () => {
+      const wrapper = getWrapper({ actions: '<button class="action" />' })
+
+      await wrapper.find('.action').trigger('click')
+
+      expect(wrapper.find(selectors.item).find('.action').exists()).toBe(false)
       expect(wrapper.emitted('select')).toBeUndefined()
     })
     it('marks the selected item', async () => {
