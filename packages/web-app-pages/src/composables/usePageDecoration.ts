@@ -13,7 +13,7 @@ export function usePageDecoration({
 }: {
   space: () => SpaceResource
   /** the file, or the folder for the page of a folder */
-  resource: () => Resource
+  resource: () => Resource | undefined
   /** the folder that is open */
   folder: () => Resource | null
 }) {
@@ -24,16 +24,22 @@ export function usePageDecoration({
   const { getMeta, loadMeta, updateMeta } = useFolderMeta()
 
   // a root has no parent, it describes itself
-  const isRoot = computed(() => isSpaceResource(resource()) || resource().path === '/')
+  const isRoot = computed(() => {
+    const { path = '/' } = resource() ?? {}
+    return path === '/' || isSpaceResource(resource())
+  })
   const metaPath = computed(() => (unref(isRoot) ? '/' : dirname(resource().path) || '/'))
   watch([() => space().id, metaPath], () => loadMeta(space(), unref(metaPath)), {
     immediate: true
   })
   const meta = computed<PageMeta>(
-    () => getMeta(space().id, unref(metaPath)).pages[resource().fileId] ?? {}
+    () => getMeta(space().id, unref(metaPath)).pages[resource()?.fileId] ?? {}
   )
 
   const canDecorate = computed(() => {
+    if (!resource()) {
+      return false
+    }
     const { user } = userStore
     // who may rename a folder may also write next to it
     return resource().isFolder && !unref(isRoot)

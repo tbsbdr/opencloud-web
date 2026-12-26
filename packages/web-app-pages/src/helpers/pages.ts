@@ -1,6 +1,7 @@
 import {
   dirname,
   extractNameWithoutExtension,
+  isSpaceResource,
   Resource,
   SpaceResource
 } from '@opencloud-eu/web-client'
@@ -9,8 +10,9 @@ import { createFileRouteOptions, createLocationSpaces } from '@opencloud-eu/web-
 /** Name of the folder view. */
 export const pagesViewMode = 'resource-pages'
 
-/** Name of the panel in the sidebar. */
+/** Names of the panels in the sidebar. */
 export const commentsPanelName = 'page-comments'
+export const publishPanelName = 'page-publish'
 
 /** Query item with the file id of the page that is open in the folder of the route. */
 export const pageIdQueryName = 'pageId'
@@ -55,6 +57,14 @@ export function getPageName(resource: Resource) {
   return !resource.isFolder && isTextPageName(resource.name)
     ? extractNameWithoutExtension(resource)
     : resource.name
+}
+
+/** What a page is called, `resource` is the folder for the page of a folder. */
+export function getPageTitle(space: SpaceResource, resource: Resource) {
+  if (isSpaceResource(resource) || resource.path === '/') {
+    return space.name
+  }
+  return resource.isFolder ? resource.name : extractNameWithoutExtension(resource)
 }
 
 export function isIndexFile({ isFolder, name }: Pick<Resource, 'isFolder' | 'name'>) {
