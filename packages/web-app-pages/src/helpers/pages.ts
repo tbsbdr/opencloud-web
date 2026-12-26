@@ -58,6 +58,11 @@ export function isIndexFile({ isFolder, name }: Pick<Resource, 'isFolder' | 'nam
   return !isFolder && indexFileNames.includes(name.toLowerCase())
 }
 
+/** Whether a folder shows it as its content, in contrast to hidden files and its own page. */
+export function isListedInFolder(resource: Pick<Resource, 'isFolder' | 'name'>) {
+  return !resource.name.startsWith('.') && !isIndexFile(resource)
+}
+
 export function findIndexFile(resources: Resource[]): Resource | undefined {
   for (const name of indexFileNames) {
     const index = resources.find((r) => !r.isFolder && r.name.toLowerCase() === name)
