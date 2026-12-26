@@ -87,6 +87,11 @@ describe('TextEditorSelectionToolbar', () => {
     expect(toolbar.props('actionsToDisplay')).toContain('bold')
     expect(toolbar.props('actionsToDisplay')).not.toContain('undo')
   })
+  it('leaves out actions of the view that are not for selected text', () => {
+    const { wrapper } = getWrapper({ viewActions: [{ id: 'copy', showInToolbar: false }] })
+    const toolbar = wrapper.findComponent(TextEditorToolbar)
+    expect(toolbar.props('actionsToDisplay')).not.toContain('copy')
+  })
   it('shows the actions of the view around it', () => {
     const { wrapper } = getWrapper({ viewActions: [{ id: 'discuss' }] })
     const toolbar = wrapper.findComponent(TextEditorToolbar)
