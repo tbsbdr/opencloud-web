@@ -55,7 +55,10 @@ const mentionsEnabled = authStore.userContextReady && unref(isRichText)
 
 let linkSuggestions: TextEditorLinkSuggestionOptions | undefined
 if (authStore.userContextReady && unref(isRichText)) {
-  const { getLinkSuggestions } = useFileLinkSuggestions({ resource: () => resource })
+  const { getLinkSuggestions } = useFileLinkSuggestions({
+    space: () => space,
+    resource: () => resource
+  })
   linkSuggestions = { getItems: getLinkSuggestions }
 }
 

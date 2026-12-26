@@ -17,7 +17,13 @@
             :class="{ [`${selectedClass} bg-role-secondary-container`]: index === selectedIndex }"
             @click="command(item)"
           >
-            <resource-icon :resource="item.resource" size="medium" class="shrink-0" />
+            <resource-icon
+              v-if="item.resource"
+              :resource="item.resource"
+              size="medium"
+              class="shrink-0"
+            />
+            <oc-icon v-else name="add" fill-type="line" class="shrink-0" />
             <span class="flex min-w-0 flex-col text-start">
               <span class="truncate text-sm font-medium" v-text="item.label" />
               <span

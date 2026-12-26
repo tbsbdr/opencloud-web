@@ -1,9 +1,13 @@
 import { mock } from 'vitest-mock-extended'
-import type { Resource } from '@opencloud-eu/web-client'
+import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import { getComposableWrapper } from '@opencloud-eu/web-test-helpers'
 import { useFileLinkSuggestions } from '../../../../src/composables/fileLinks/useFileLinkSuggestions'
+import { useCreateLinkedNote } from '../../../../src/composables/fileLinks/useCreateLinkedNote'
 import { useSearch } from '../../../../src/composables/search'
 
+vi.mock('../../../../src/composables/fileLinks/useCreateLinkedNote', () => ({
+  useCreateLinkedNote: vi.fn()
+}))
 vi.mock('../../../../src/composables/search', () => ({ useSearch: vi.fn() }))
 vi.mock('../../../../src/composables/folderLink', () => ({
   useFolderLink: () => ({ getParentFolderName: () => 'Projects' })
@@ -24,7 +28,8 @@ describe('useFileLinkSuggestions', () => {
     ])
     const suggestions = await getLinkSuggestions('plan')
     expect(suggestions.map(({ label }) => label)).toEqual(['Plan', 'Plan.pdf', 'v1.md'])
-    expect(suggestions[1]).toMatchObject({ description: 'Projects', href: 'https://cloud/f/2' })
+    expect(suggestions[1]).toMatchObject({ description: 'Projects' })
+    expect(suggestions[1].getLink()).toEqual({ text: 'Plan.pdf', href: 'https://cloud/f/2' })
   })
   it('leaves out the text itself and what has no link', async () => {
     const { getLinkSuggestions } = getWrapper([
@@ -34,9 +39,31 @@ describe('useFileLinkSuggestions', () => {
     ])
     expect((await getLinkSuggestions('plan')).map(({ id }) => id)).toEqual(['2'])
   })
+  it('offers a new note with that name as last one', async () => {
+    const { getLinkSuggestions, createLinkedNote } = getWrapper([{ id: '1', name: 'Plans' }], true)
+    const suggestions = await getLinkSuggestions('Plan')
+    expect(suggestions.map(({ label }) => label)).toEqual(['Plans', 'New note "Plan"'])
+
+    createLinkedNote.mockResolvedValue(
+      mock<Resource>({
+        name: 'Plan.ocnote',
+        extension: 'ocnote',
+        isFolder: false,
+        privateLink: 'url'
+      })
+    )
+    expect(await suggestions[1].getLink()).toEqual({ text: 'Plan', href: 'url' })
+    createLinkedNote.mockResolvedValue(null)
+    expect(await suggestions[1].getLink()).toBeNull()
+  })
 })
 
-function getWrapper(files: Partial<Resource>[]) {
+function getWrapper(files: Partial<Resource>[], canCreateNote = false) {
+  const createLinkedNote = vi.fn()
+  vi.mocked(useCreateLinkedNote).mockReturnValue({
+    canCreateNote: () => canCreateNote,
+    createLinkedNote
+  })
   const search = vi.fn().mockResolvedValue({
     values: files.map((file) => ({
       id: file.id,
@@ -49,7 +76,10 @@ function getWrapper(files: Partial<Resource>[]) {
   )
   let result: ReturnType<typeof useFileLinkSuggestions>
   getComposableWrapper(() => {
-    result = useFileLinkSuggestions({ resource: () => mock<Resource>({ id: 'own' }) })
+    result = useFileLinkSuggestions({
+      space: () => mock<SpaceResource>(),
+      resource: () => mock<Resource>({ id: 'own' })
+    })
   })
-  return { ...result, search, buildSearchTerm }
+  return { ...result, search, buildSearchTerm, createLinkedNote }
 }

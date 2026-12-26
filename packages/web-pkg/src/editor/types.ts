@@ -29,14 +29,20 @@ export interface TextEditorMentionsOptions {
   hint?: string
 }
 
+export interface LinkSuggestionTarget {
+  text: string
+  href: string
+}
+
 export interface LinkSuggestion {
   id: string
   label: string
   /** e.g. the folder, files often have the same name */
   description: string
-  href: string
-  /** what the link leads to, for the icon */
-  resource: Resource
+  /** Can take a while if there is nothing to link to yet, null if that failed. */
+  getLink: () => LinkSuggestionTarget | Promise<LinkSuggestionTarget | null>
+  /** what the link leads to, nothing if it gets created */
+  resource?: Resource
 }
 
 export interface TextEditorLinkSuggestionOptions {

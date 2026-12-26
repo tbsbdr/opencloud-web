@@ -10,7 +10,7 @@ const items = ['Plan', 'Planning'].map((label) => ({
   id: label,
   label,
   description: 'Projects',
-  href: `https://cloud/f/${label}`,
+  getLink: vi.fn(),
   resource: mock<Resource>()
 }))
 
@@ -19,6 +19,10 @@ describe('LinkSuggestionMenu', () => {
     const { wrapper } = getWrapper({ items })
     const texts = wrapper.findAll('li .truncate').map((item) => item.text())
     expect(texts).toEqual(['Plan', 'Projects', 'Planning', 'Projects'])
+  })
+  it('has another icon for what gets created', () => {
+    const { wrapper } = getWrapper({ items: [items[0], { ...items[1], resource: undefined }] })
+    expect(wrapper.findAll('li resource-icon-stub')).toHaveLength(1)
   })
   it('tells what to do, that it searches and that there is nothing', async () => {
     const { wrapper } = getWrapper({ query: '' })
