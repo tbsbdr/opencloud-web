@@ -56,6 +56,14 @@
         :class="{ 'min-h-0 flex-1': !isTextPage }"
         @file-changed="openFile"
       />
+      <folder-contents
+        v-if="isFolderPage && contents"
+        :key="contents.folder.id"
+        class="pages-column mt-10"
+        :space="space"
+        :folder="contents.folder"
+        :resources="contents.resources"
+      />
     </div>
   </div>
 </template>
@@ -74,6 +82,7 @@ import {
   useRouter,
   useUserStore
 } from '@opencloud-eu/web-pkg'
+import FolderContents from './FolderContents.vue'
 import FolderDraft from './FolderDraft.vue'
 import PageDecoration from './PageDecoration.vue'
 import PageTitle from './PageTitle.vue'
@@ -148,13 +157,32 @@ const editorLocation = computed(() => {
     ? { ...location, query: { ...location.query, view_mode: 'read' } }
     : location
 })
+// a folder has a page of its own, even if nobody wrote it yet
+const isFolderPage = computed(() => {
+  if (unref(page)) {
+    return isIndexFile(unref(page))
+  }
+  return !!unref(draftFolder) || (!unref(pageId) && !isLoading && !!resourcesStore.currentFolder)
+})
 const isTextPage = computed(
-  () => !!unref(draftFolder) || (!!unref(page) && isTextPageName(unref(page).name))
+  () => unref(isFolderPage) || (!!unref(page) && isTextPageName(unref(page).name))
+)
+
+// stays while the folder gets loaded again, which empties the resources for a moment
+const contents = shallowRef<{ folder: Resource; resources: Resource[] } | null>(null)
+watch(
+  [() => resources, () => resourcesStore.currentFolder, () => isLoading],
+  ([newResources, folder, loading]) => {
+    if (!loading) {
+      contents.value = folder ? { folder, resources: newResources } : null
+    }
+  },
+  { immediate: true }
 )
 
 // the page of a folder is named through its folder
 const titleResource = computed(() =>
-  unref(draftFolder) || isIndexFile(unref(page))
+  unref(isFolderPage)
     ? (resourcesStore.currentFolder ?? unref(draftFolder) ?? unref(page))
     : unref(page)
 )
@@ -166,11 +194,11 @@ async function save() {
 }
 
 const message = computed(() => {
-  if (unref(draftFolder)) {
-    return ''
-  }
   if (unref(page)) {
     return unref(editorAction) ? '' : $gettext('There is no app that can show this file')
+  }
+  if (unref(isFolderPage)) {
+    return ''
   }
   return unref(pageId)
     ? $gettext('This page does not exist anymore')

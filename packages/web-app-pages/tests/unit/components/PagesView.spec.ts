@@ -8,6 +8,7 @@ import {
   mount,
   RouteLocation
 } from '@opencloud-eu/web-test-helpers'
+import FolderContents from '../../../src/components/FolderContents.vue'
 import FolderDraft from '../../../src/components/FolderDraft.vue'
 import PageTitle from '../../../src/components/PageTitle.vue'
 import PagesView from '../../../src/components/PagesView.vue'
@@ -68,7 +69,6 @@ describe('PagesView', () => {
     expect(location.query).toEqual({ fileId: 'x', view_mode: 'read' })
   })
   it.each([
-    { name: 'a folder without page', options: {}, message: 'has no page of its own' },
     { name: 'a page that is gone', options: { pageId: 'a' }, message: 'does not exist anymore' },
     {
       name: 'a file without app',
@@ -78,6 +78,23 @@ describe('PagesView', () => {
   ])('explains $name', ({ options, message }) => {
     const { wrapper } = getWrapper(options)
     expect(wrapper.find('#files-page-message').text()).toContain(message)
+  })
+  it('lists the contents of a folder, also of one without page', () => {
+    const index = { ...note, name: '_index.md', isFolder: false }
+    for (const page of [undefined, index]) {
+      const { wrapper } = getWrapper({ page })
+      expect(wrapper.find('#files-page-message').exists()).toBe(false)
+      expect(wrapper.findComponent(FolderContents).props('folder')).toMatchObject({ id: 'folder' })
+    }
+    const { wrapper } = getWrapper({ page: note })
+    expect(wrapper.findComponent(FolderContents).exists()).toBe(false)
+  })
+  it('keeps the contents while the folder gets loaded again', async () => {
+    const resources = [note]
+    const { wrapper } = getWrapper({ page: { ...note, name: '_index.md', isFolder: false } })
+    await wrapper.setProps({ resources })
+    await wrapper.setProps({ resources: [], isLoading: true })
+    expect(wrapper.findComponent(FolderContents).props('resources')).toEqual(resources)
   })
   it('lets the user write into a folder without page', async () => {
     const { wrapper } = getWrapper({ canUpload: true })
@@ -178,7 +195,7 @@ function getWrapper({
       }),
       mocks,
       provide: mocks,
-      stubs: { EmbeddedApp, PageDecoration: true, PageTitle: true }
+      stubs: { EmbeddedApp, FolderContents: true, PageDecoration: true, PageTitle: true }
     }
   })
   return { wrapper, mocks, page: pageRef }
