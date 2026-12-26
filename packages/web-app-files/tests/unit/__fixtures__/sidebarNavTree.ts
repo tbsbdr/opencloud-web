@@ -4,6 +4,7 @@ import { mock } from 'vitest-mock-extended'
 import { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import {
   ActionExtension,
+  ExtensionPoint,
   FileAction,
   resourceDragDataType,
   useExtensionRegistry
@@ -47,10 +48,14 @@ export function getMoveAction({ isMovable = true } = {}) {
  */
 export function registerMoveAction(action: FileAction | null = getMoveAction()) {
   const moveExtension = { id: moveFileActionExtensionId, type: 'action', action } as ActionExtension
-  vi.spyOn(useExtensionRegistry(), 'requestExtensions').mockReturnValue([
-    mock<ActionExtension>({ id: 'other-action' }),
-    ...(action ? [moveExtension] : [])
-  ])
+  vi.spyOn(useExtensionRegistry(), 'requestExtensions').mockImplementation((({
+    extensionType
+  }: ExtensionPoint) => {
+    if (extensionType !== 'action') {
+      return []
+    }
+    return [mock<ActionExtension>({ id: 'other-action' }), ...(action ? [moveExtension] : [])]
+  }) as any)
 }
 
 /** a drag event of the given data types, by default one of resources */

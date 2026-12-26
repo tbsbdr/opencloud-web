@@ -54,6 +54,25 @@ describe('files in the sidebar folder trees', () => {
       wrapper.findAll('[aria-current]:not([aria-current="false"])').map((item) => item.text())
     ).toEqual(['a.ocnote'])
   })
+  it('can have another order and icons, known before they show up', async () => {
+    let order: string[] = []
+    const { getNames, wrapper } = await getWrapper({
+      navTree: {
+        onFolderLoaded: ({ children }) => {
+          order = children.map(({ name }) => name).filter((name) => name !== image.name)
+          return Promise.resolve()
+        },
+        sort: ({ path }, children) =>
+          path === '/docs'
+            ? children.toSorted((a, b) => order.indexOf(a.name) - order.indexOf(b.name))
+            : children,
+        getIcon: ({ resource, parent }) =>
+          resource.path === note.path && parent.path === '/docs' ? '🚀' : undefined
+      }
+    })
+    expect(getNames()).toEqual(['docs', 'a.ocnote', 'sub'])
+    expect(wrapper.text()).toContain('🚀')
+  })
   it('get loaded again after a change', async () => {
     const { getNames, listFiles } = await getWrapper()
     const renamed = getFile('/docs/c.ocnote')
@@ -91,7 +110,10 @@ async function settle() {
   await flushPromises()
 }
 
-async function getWrapper({ isActive: isInitiallyActive = true } = {}) {
+async function getWrapper({
+  isActive: isInitiallyActive = true,
+  navTree = {}
+}: { isActive?: boolean; navTree?: Partial<NavTreeExtension['navTree']> } = {}) {
   const isActive = ref(isInitiallyActive)
   const extension: NavTreeExtension = {
     id: 'test.nav-tree',
@@ -100,7 +122,8 @@ async function getWrapper({ isActive: isInitiallyActive = true } = {}) {
       isActive: () => unref(isActive),
       isFileListed: ({ name }) => name.endsWith('.ocnote'),
       getFileLocation: ({ resource }) => ({ name: 'note', query: { fileId: resource.fileId } }),
-      isCurrent: ({ resource }) => resource.path === note.path
+      isCurrent: ({ resource }) => resource.path === note.path,
+      ...navTree
     }
   }
   const mocks = defaultComponentMocks({

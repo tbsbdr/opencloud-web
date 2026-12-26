@@ -32,7 +32,11 @@ const rootKey = computed(() => {
 
 const folders = computed(() => (unref(rootKey) && navTreeStore.getFolders(unref(rootKey))) || [])
 const roots = computed<NavTreeNode[]>(() => {
-  return unref(folders).map((resource) => ({ space: unref(personalSpace), resource }))
+  return unref(folders).map((resource) => ({
+    space: unref(personalSpace),
+    resource,
+    parent: unref(personalSpace)
+  }))
 })
 const isLoading = computed(() => !!unref(rootKey) && navTreeStore.isLoading(unref(rootKey)))
 // a failed load leaves them unknown, there is nothing to tell then besides the error message

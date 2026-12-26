@@ -11,7 +11,13 @@
     @collapse="setExpanded($event, false)"
   >
     <template #item="{ node }">
-      <resource-icon :resource="node.resource" size-class="size-5" class="shrink-0" />
+      <span
+        v-if="navTree?.getIcon?.(node)"
+        class="size-5 shrink-0 text-center leading-5"
+        aria-hidden="true"
+        v-text="navTree.getIcon(node)"
+      />
+      <resource-icon v-else :resource="node.resource" size-class="size-5" class="shrink-0" />
       <span class="truncate" :title="node.resource.name" v-text="node.resource.name" />
     </template>
   </oc-tree>
@@ -53,10 +59,10 @@ const { dragItem, startDrag } = useResourceDragSource()
 // a folder keeps its node as long as it stays in its space, so the tree knows it is the same one
 const knownNodes = new WeakMap<Resource, NavTreeNode>()
 
-function toNode(space: SpaceResource, resource: Resource) {
+function toNode(space: SpaceResource, resource: Resource, parent?: Resource) {
   let node = knownNodes.get(resource)
   if (node?.space !== space) {
-    node = { space, resource }
+    node = { space, resource, parent }
     knownNodes.set(resource, node)
   }
   return node
@@ -68,10 +74,14 @@ function getKey({ space, resource }: NavTreeNode) {
 
 // the folders stay in the store, the ones below a node are in the space of the node
 function getChildren(node: NavTreeNode) {
-  return navTreeStore.getFolders(getKey(node))?.map((folder) => toNode(node.space, folder))
+  return navTreeStore
+    .getFolders(getKey(node))
+    ?.map((folder) => toNode(node.space, folder, node.resource))
 }
 
-const nodes = computed(() => roots.map(({ space, resource }) => toNode(space, resource)))
+const nodes = computed(() =>
+  roots.map(({ space, resource, parent }) => toNode(space, resource, parent))
+)
 const expandedKeys = computed(() => [...navTreeStore.expandedKeys])
 
 // the store keeps the expanded folders of all trees, also while a tree isn't shown
