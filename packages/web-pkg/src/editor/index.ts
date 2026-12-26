@@ -27,3 +27,4 @@ export { default as TextEditorLinkBubbleMenu } from './components/TextEditorLink
 export { createMarkdownConverter } from './markdownConverter'
 export { supportedImageMimeTypes } from './extensions/imageFileHandler'
 export { type CommentAnchor, findCommentAnchors } from './extensions/commentMark'
+export { printContent } from './helpers/print'
