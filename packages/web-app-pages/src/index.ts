@@ -27,6 +27,7 @@ import { usePagesNavTree } from './composables/usePagesNavTree'
 import { usePagesRoute } from './composables/usePagesRoute'
 import { usePublishAction } from './composables/usePublishAction'
 import { useWebsiteTargets } from './composables/usePublishing'
+import { useShortcutsAction } from './composables/useShortcutsAction'
 import { useTidyUpAction } from './composables/useTidyUpAction'
 import { websiteRouteName } from './helpers/website'
 import {
@@ -58,6 +59,7 @@ export default defineWebApplication({
     const { action: importPageAction } = useImportPageAction()
     const { action: pageAiAction } = usePageAiAction()
     const { action: tidyUpAction } = useTidyUpAction()
+    const { action: shortcutsAction } = useShortcutsAction()
     const { getTargets } = useWebsiteTargets()
     const navTree = usePagesNavTree()
     usePagesRoute()
@@ -153,6 +155,12 @@ export default defineWebApplication({
       extensionPointIds: ['global.files.context-actions'],
       action: tidyUpAction
     }
+    const shortcuts: ActionExtension = {
+      id: `${extensionPrefix}.shortcuts`,
+      type: 'action',
+      extensionPointIds: ['global.files.context-actions'],
+      action: shortcutsAction
+    }
     const publish: ActionExtension = {
       id: `${extensionPrefix}.publish`,
       type: 'action',
@@ -185,7 +193,8 @@ export default defineWebApplication({
       pageAi,
       tidyUp,
       publish,
-      publishPanel
+      publishPanel,
+      shortcuts
     ])
 
     const routes: RouteRecordRaw[] = [
