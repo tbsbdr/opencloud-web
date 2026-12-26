@@ -5,7 +5,7 @@
     <files-view-wrapper :class="{ 'absolute inset-0': isFullView }">
       <app-bar
         :breadcrumbs="breadcrumbs"
-        :breadcrumbs-context-actions-items="[currentFolder]"
+        :breadcrumbs-context-actions-items="[openFile ?? currentFolder]"
         :has-bulk-actions="displayFullAppBar"
         :show-actions-on-selection="displayFullAppBar"
         :has-view-options="displayFullAppBar"
@@ -119,7 +119,7 @@
 import { omit, last } from 'lodash-es'
 import { computed, onBeforeUnmount, onMounted, unref, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
-import { Resource, basename } from '@opencloud-eu/web-client'
+import { Resource, basename, extractNameWithoutExtension } from '@opencloud-eu/web-client'
 import {
   isPersonalSpaceResource,
   isProjectSpaceResource,
@@ -239,6 +239,9 @@ const titleSegments = computed(() => {
   if (props.item !== '/') {
     segments.unshift(basename(props.item))
   }
+  if (unref(openFile)) {
+    segments.unshift(unref(openFile).name)
+  }
 
   return segments
 })
@@ -246,6 +249,7 @@ const titleSegments = computed(() => {
 const route = useRoute()
 
 const breadcrumbs = computed(() => {
+  const ownedQueryItems = ['page', ...(unref(folderView)?.queryItems ?? [])]
   const vaultRoot = getVaultClaim(extensionRegistry, unref(space), props.item || '/')?.vaultRoot
   const vaultIcon = {
     icon: 'shield-keyhole',
@@ -288,7 +292,7 @@ const breadcrumbs = computed(() => {
   const { params, query: routeQuery } = createFileRouteOptions(unref(space), {
     fileId: unref(space).fileId
   })
-  const query = omit({ ...unref(route).query, ...routeQuery }, 'page')
+  const query = omit({ ...unref(route).query, ...routeQuery }, ownedQueryItems)
   if (isPersonalSpaceResource(unref(space))) {
     spaceBreadcrumbItem = {
       id: crypto.randomUUID(),
@@ -340,7 +344,7 @@ const breadcrumbs = computed(() => {
 
   const resourcePathSegments = (props.item || '').split('/').filter(Boolean)
   const pathBreadcrumbItems = breadcrumbsFromPath({
-    route: unref(route),
+    route: { ...unref(route), query: omit(unref(route).query, ownedQueryItems) },
     resourcePath: props.item,
     ...ancestorMetaData
   }).map((item, index) => {
@@ -354,7 +358,24 @@ const breadcrumbs = computed(() => {
     }
   })
 
-  return concatBreadcrumbs(...rootBreadcrumbItems, spaceBreadcrumbItem, ...pathBreadcrumbItems)
+  const fileBreadcrumbItems: BreadcrumbItem[] = unref(openFile)
+    ? [
+        {
+          id: unref(openFile).id,
+          text: resourcesStore.areFileExtensionsShown
+            ? unref(openFile).name
+            : extractNameWithoutExtension(unref(openFile)),
+          allowContextActions: true
+        }
+      ]
+    : []
+
+  return concatBreadcrumbs(
+    ...rootBreadcrumbItems,
+    spaceBreadcrumbItem,
+    ...pathBreadcrumbItems,
+    ...fileBreadcrumbItems
+  )
 })
 
 const focusAndAnnounceBreadcrumb = (sameRoute: boolean) => {
@@ -426,6 +447,7 @@ const {
   infiniteScrollResetKey: computed(() => unref(currentFolder)?.id),
   sortFields: filesSortFields
 })
+const openFile = computed(() => unref(folderView)?.getOpenFile?.())
 useDocumentTitle({ titleSegments })
 
 const { loadPreview, dropPreview } = useLoadPreview(viewMode)

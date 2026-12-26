@@ -1,4 +1,5 @@
 import type { Icon } from '@opencloud-eu/design-system/helpers'
+import type { Resource } from '@opencloud-eu/web-client'
 import { Component } from 'vue'
 
 export type FolderView = {
@@ -21,4 +22,14 @@ export type FolderView = {
    * view has to stay. Navigations are up to the route guards of the component.
    */
   confirmLeave?: () => Promise<boolean>
+  /**
+   * The file the view shows in place of the folder, it then ends the breadcrumbs and the document
+   * title. Has to be reactive.
+   */
+  getOpenFile?: () => Resource | undefined
+  /**
+   * Query items of the route that only matter to the view, e.g. for the open file. The breadcrumbs
+   * leave them out.
+   */
+  queryItems?: string[]
 }
