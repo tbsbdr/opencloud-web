@@ -1,5 +1,10 @@
 <template>
   <div>
+    <div
+      v-if="coverStyle"
+      class="pages-cover mb-6 h-44 rounded-xl bg-cover bg-center"
+      :style="coverStyle"
+    />
     <div v-if="canDecorate" class="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
       <oc-button appearance="raw" size="small" class="pages-choose-icon" @click="chooseIcon">
         <oc-icon name="emotion-happy" fill-type="line" size="small" />
@@ -14,6 +19,13 @@
       >
         <span v-text="$gettext('Remove icon')" />
       </oc-button>
+      <cover-picker
+        :cover="meta.cover"
+        :can-upload="canUploadCover"
+        :is-uploading="isUploading"
+        @change="(cover) => decorate({ cover })"
+        @upload="uploadCover"
+      />
     </div>
     <div
       v-if="meta.icon"
@@ -25,10 +37,17 @@
 </template>
 
 <script setup lang="ts">
-import { markRaw } from 'vue'
+import { computed, markRaw, unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
-import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
-import { EmojiPickerModal, useModals } from '@opencloud-eu/web-pkg'
+import { isPublicSpaceResource, type Resource, type SpaceResource } from '@opencloud-eu/web-client'
+import {
+  EmojiPickerModal,
+  getVaultClaim,
+  useExtensionRegistry,
+  useModals
+} from '@opencloud-eu/web-pkg'
+import CoverPicker from './CoverPicker.vue'
+import { usePageCover } from '../composables/usePageCover'
 import { usePageDecoration } from '../composables/usePageDecoration'
 
 const {
@@ -50,6 +69,17 @@ const { meta, canDecorate, decorate } = usePageDecoration({
   resource: () => resource,
   folder: () => folder
 })
+
+const { coverStyle, isUploading, uploadCover } = usePageCover({
+  space: () => space,
+  meta: () => unref(meta),
+  decorate
+})
+// the image of a page in a vault would lie outside of it, where it isn't encrypted
+const extensionRegistry = useExtensionRegistry()
+const canUploadCover = computed(
+  () => !isPublicSpaceResource(space) && !getVaultClaim(extensionRegistry, space, resource.path)
+)
 
 function chooseIcon() {
   dispatchModal({

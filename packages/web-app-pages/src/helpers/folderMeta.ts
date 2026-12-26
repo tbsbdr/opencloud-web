@@ -8,6 +8,8 @@ export const folderMetaFileName = '.pages.json'
 export interface PageMeta {
   /** an emoji */
   icon?: string
+  /** `color:#rrggbb`, or `file:<fileId>` of an image */
+  cover?: string
 }
 
 export interface FolderMeta {
@@ -35,9 +37,13 @@ export function parseFolderMeta(content: string): FolderMeta {
       ? data.order.filter((id: unknown) => typeof id === 'string')
       : [],
     pages: Object.fromEntries(
-      pages.map(([id, { icon, ...page }]) => [
+      pages.map(([id, { icon, cover, ...page }]) => [
         id,
-        { ...page, ...(typeof icon === 'string' && { icon }) }
+        {
+          ...page,
+          ...(typeof icon === 'string' && { icon }),
+          ...(typeof cover === 'string' && { cover })
+        }
       ])
     )
   }
@@ -51,6 +57,15 @@ export function changePageMeta({ pages }: FolderMeta, id: string, patch: PageMet
   } else {
     delete pages[id]
   }
+}
+
+/** Only real colors, anything else in a style could load something from another server. */
+export function getCoverColor(cover = '') {
+  return /^color:(#[0-9a-f]{6})$/i.exec(cover)?.[1]
+}
+
+export function getCoverFileId(cover = '') {
+  return cover.startsWith('file:') ? cover.slice('file:'.length) : undefined
 }
 
 /** The pages in their manual order, followed by those that have no place yet. */

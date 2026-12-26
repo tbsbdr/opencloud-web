@@ -1,6 +1,7 @@
 import type { Resource } from '@opencloud-eu/web-client'
 import {
   changePageMeta,
+  getCoverColor,
   parseFolderMeta,
   placePage,
   sortPages
@@ -51,4 +52,16 @@ describe('changePageMeta', () => {
     changePageMeta(meta, 'a', { icon: '' })
     expect(meta.pages).toEqual({})
   })
+})
+
+describe('getCoverColor', () => {
+  it('reads a color', () => {
+    expect(getCoverColor('color:#cfe6f1')).toBe('#cfe6f1')
+  })
+  it.each(['', undefined, 'file:x', 'color:red', 'color:url(https://example.org/x.png)'])(
+    'takes nothing else, e.g. %s',
+    (cover) => {
+      expect(getCoverColor(cover)).toBeUndefined()
+    }
+  )
 })
