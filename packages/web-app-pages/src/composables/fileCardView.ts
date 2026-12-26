@@ -4,6 +4,7 @@ import type { Editor } from '@tiptap/vue-3'
 import type { SpaceResource } from '@opencloud-eu/web-client'
 import { formatFileSize, useClientService, usePreviewService } from '@opencloud-eu/web-pkg'
 import { safeUrl } from '@opencloud-eu/web-pkg/editor'
+import { parseRange, readXlsxRange } from './xlsxRange'
 
 type PmNode = Parameters<NonNullable<Editor['view']['props']['nodeViews']>[string]>[0]
 
@@ -14,6 +15,7 @@ export function previewKind(mimeType: string, name: string) {
   if (mimeType.startsWith('video/')) return 'video'
   if (mimeType.startsWith('audio/')) return 'audio'
   if (mimeType.startsWith('image/')) return 'image'
+  if (ext === 'xlsx') return 'sheet'
   return 'thumbnail'
 }
 // TODO: inline previews load the whole file as a blob; stream via a signed URL for big media
@@ -44,15 +46,40 @@ export function useFileCardView(
     destroyed: boolean
   }
 
+  /** the cells of a range as a plain table; textContent keeps cell text from becoming markup */
+  async function sheetTable(fileId: string, range: NonNullable<ReturnType<typeof parseRange>>) {
+    const { body } = await webdav.getFileContents(
+      space,
+      { fileId },
+      { responseType: 'arraybuffer' }
+    )
+    const { sheet, rows } = await readXlsxRange(body, range, language)
+    const table = document.createElement('table')
+    table.className = 'pages-sheet-table'
+    table.createCaption().textContent = sheet
+    for (const cells of rows) {
+      const tr = table.insertRow()
+      for (const text of cells) {
+        tr.insertCell().textContent = text
+      }
+    }
+    return table
+  }
+
   async function fillPreview(box: HTMLElement, node: PmNode, life: CardLife) {
     const { fileId, mimeType, name, size } = node.attrs
-    const kind = previewKind(mimeType, name)
+    const range = parseRange(node.attrs.range || '')
+    // a workbook without a range falls back to the Office thumbnail
+    const kind =
+      previewKind(mimeType, name) === 'sheet' && !range ? 'thumbnail' : previewKind(mimeType, name)
     try {
       if (kind !== 'thumbnail' && size > MAX_INLINE) {
         throw new Error('too big')
       }
       let el: HTMLElement
-      if (kind === 'thumbnail') {
+      if (kind === 'sheet') {
+        el = await sheetTable(fileId, range!)
+      } else if (kind === 'thumbnail') {
         const resource = await webdav.getFileInfo(space, { fileId })
         const src = await previewService.loadPreview({
           space,
@@ -133,6 +160,42 @@ export function useFileCardView(
       row.append(toggle)
     }
     dom.append(row)
+    if (
+      view.editable &&
+      showPreview &&
+      previewKind(node.attrs.mimeType, node.attrs.name) === 'sheet'
+    ) {
+      dom.append(rangeInput())
+    }
+
+    /** where the reader picks the cells to show, e.g. Sheet1!A1:D10 */
+    function rangeInput() {
+      const label = document.createElement('label')
+      label.className = 'pages-sheet-range'
+      label.textContent = t('Cells')
+      const input = Object.assign(document.createElement('input'), {
+        type: 'text',
+        value: node.attrs.range,
+        placeholder: 'Sheet1!A1:D10'
+      })
+      input.addEventListener('change', () => {
+        const value = input.value.trim()
+        if (value && !parseRange(value)) {
+          input.setCustomValidity(t('Enter a range like A1:D10 or Sheet1!A1:D10'))
+          input.reportValidity()
+          return
+        }
+        input.setCustomValidity('')
+        const pos = getPos()
+        if (pos !== undefined) {
+          view.dispatch(
+            view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, range: value })
+          )
+        }
+      })
+      label.append(input)
+      return label
+    }
 
     if (showPreview) {
       const box = document.createElement('div')
@@ -145,15 +208,19 @@ export function useFileCardView(
     return {
       dom,
       update(next: PmNode) {
-        // a changed display mode rebuilds the view
-        if (next.type !== node.type || next.attrs.display !== node.attrs.display) {
+        // a changed display mode or range rebuilds the view
+        if (
+          next.type !== node.type ||
+          next.attrs.display !== node.attrs.display ||
+          next.attrs.range !== node.attrs.range
+        ) {
           return false
         }
         node = next
         return true
       },
       stopEvent: (e: Event) =>
-        !!(e.target as HTMLElement).closest('button, a, video, audio, iframe'),
+        !!(e.target as HTMLElement).closest('button, a, input, video, audio, iframe'),
       ignoreMutation: () => true,
       destroy() {
         life.destroyed = true

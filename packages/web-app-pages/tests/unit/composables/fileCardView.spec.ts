@@ -8,6 +8,7 @@ describe('previewKind', () => {
     expect(previewKind('video/mp4', 'a.mp4')).toBe('video')
     expect(previewKind('audio/mpeg', 'a.mp3')).toBe('audio')
     expect(previewKind('image/png', 'a.png')).toBe('image')
+    expect(previewKind('', 'Budget.XLSX')).toBe('sheet')
     expect(
       previewKind(
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

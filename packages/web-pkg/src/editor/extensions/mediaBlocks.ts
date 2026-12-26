@@ -62,7 +62,9 @@ export const FileCard = Node.create({
       mimeType: { default: '' },
       size: { default: 0 },
       // 'card' or 'preview' (PDF, video, audio, image or thumbnail inline)
-      display: { default: 'card' }
+      display: { default: 'card' },
+      // cells a spreadsheet preview shows, e.g. 'Sheet1!A1:D10'; apps decide how
+      range: { default: '' }
     }
   },
   parseHTML() {

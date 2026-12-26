@@ -73,3 +73,35 @@
 .pages-file-card-preview audio {
   width: 100%;
 }
+
+.pages-sheet-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 12px;
+  font-size: 0.75rem;
+}
+.pages-sheet-range input {
+  flex: 1;
+  max-width: 240px;
+  border: 1px solid var(--oc-role-outline, #8c9ba3);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font: inherit;
+  background: var(--oc-role-surface, #fff);
+  color: inherit;
+}
+.pages-sheet-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.pages-sheet-table caption {
+  text-align: left;
+  font-size: 0.75rem;
+  opacity: 0.75;
+  padding-bottom: 4px;
+}
+.pages-sheet-table td {
+  border: 1px solid var(--oc-role-outline-variant, #dbe4e8);
+  padding: 4px 8px;
+}
