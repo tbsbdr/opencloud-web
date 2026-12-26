@@ -1,0 +1,73 @@
+/*
+ * Reading typography shared by the page editor and the published website.
+ * Sizes follow the design system's type scale (rem on a 14px root); body text is one step up
+ * (lg) because pages are read more than written. Spacing stays on the 4px grid.
+ * [contenteditable] outranks the editor's own defaults in web-pkg, whatever the load order.
+ */
+.pages-prose .text-editor-content .ProseMirror[contenteditable] {
+  font-size: 1.125rem;
+  line-height: 1.7;
+}
+.pages-prose .ProseMirror p {
+  margin: 0 0 12px;
+}
+.pages-prose .ProseMirror :is(.oc-callout, .oc-column, .oc-details-body, li) > :last-child {
+  margin-bottom: 0;
+}
+.pages-prose .ProseMirror :is(h1, h2, h3, h4) {
+  line-height: 1.3;
+  margin: 40px 0 12px;
+}
+.pages-prose .ProseMirror h1 {
+  font-size: 1.875rem;
+  margin-top: 48px;
+}
+.pages-prose .ProseMirror h2 {
+  font-size: 1.5rem;
+}
+.pages-prose .ProseMirror h3 {
+  font-size: 1.25rem;
+  margin-top: 32px;
+}
+.pages-prose .ProseMirror h4 {
+  font-size: 1.125rem;
+  margin-top: 24px;
+}
+.pages-prose .ProseMirror > :first-child {
+  margin-top: 0;
+}
+/* blocks get room around them, so a page reads as sections instead of one stack */
+.pages-prose
+  .ProseMirror
+  > :is(
+    .oc-callout,
+    .oc-details,
+    .oc-columns,
+    .oc-file-card,
+    .oc-link-card,
+    .oc-embed,
+    table,
+    .tableWrapper,
+    pre,
+    blockquote,
+    img,
+    hr
+  ) {
+  margin-top: 16px;
+  margin-bottom: 16px;
+}
+.pages-prose .ProseMirror :is(.oc-link-card, .oc-file-card, .oc-embed iframe) {
+  border-radius: 12px;
+}
+.pages-prose-title {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+/* ~70 characters per line */
+.pages-column {
+  width: 100%;
+  max-width: 752px;
+  margin-inline: auto;
+}

@@ -1,0 +1,80 @@
+import { dirname, Resource, SpaceResource } from '@opencloud-eu/web-client'
+import { createFileRouteOptions, createLocationSpaces } from '@opencloud-eu/web-pkg'
+
+/** Name of the folder view. */
+export const pagesViewMode = 'resource-pages'
+
+/** Query item with the file id of the page that is open in the folder of the route. */
+export const pageIdQueryName = 'pageId'
+
+/** Names of the file that holds the content of its folder, the first one wins. */
+export const indexFileNames = ['_index.ocnote', '_index.md']
+
+/** What gets shown and edited as a text with a title, Markdown stays Markdown on disk. */
+const textPageExtensions = new Set(['ocnote', 'md', 'markdown'])
+
+/** Formats a user writes in. Everything else, e.g. images, isn't listed next to the pages. */
+const documentExtensions = new Set([
+  ...textPageExtensions,
+  'txt',
+  'pdf',
+  'doc',
+  'docx',
+  'odt',
+  'xls',
+  'xlsx',
+  'ods',
+  'ppt',
+  'pptx',
+  'odp'
+])
+
+function getExtension(name: string) {
+  return name.split('.').pop().toLowerCase()
+}
+
+export function isTextPageName(name: string) {
+  return textPageExtensions.has(getExtension(name))
+}
+
+export function isIndexFile({ isFolder, name }: Pick<Resource, 'isFolder' | 'name'>) {
+  return !isFolder && indexFileNames.includes(name.toLowerCase())
+}
+
+export function findIndexFile(resources: Resource[]): Resource | undefined {
+  for (const name of indexFileNames) {
+    const index = resources.find((r) => !r.isFolder && r.name.toLowerCase() === name)
+    if (index) {
+      return index
+    }
+  }
+}
+
+/** Whether a file is listed as page. An index file isn't, its folder stands for it. */
+export function isPageFile(resource: Resource) {
+  return (
+    !resource.isFolder &&
+    !isIndexFile(resource) &&
+    documentExtensions.has(getExtension(resource.name))
+  )
+}
+
+export function createFolderLocation(
+  space: SpaceResource,
+  { path, fileId }: Pick<Resource, 'path' | 'fileId'>
+) {
+  return createLocationSpaces(
+    'files-spaces-generic',
+    createFileRouteOptions(space, { path, fileId })
+  )
+}
+
+/** The route of a file as page: its folder, with the file open in it. */
+export function createPageLocation(space: SpaceResource, resource: Resource) {
+  const { path, parentFolderId, fileId } = resource
+  const location = createFolderLocation(space, { path: dirname(path), fileId: parentFolderId })
+  // an index file is what its folder shows anyway
+  return isIndexFile(resource)
+    ? location
+    : { ...location, query: { ...location.query, [pageIdQueryName]: fileId } }
+}
