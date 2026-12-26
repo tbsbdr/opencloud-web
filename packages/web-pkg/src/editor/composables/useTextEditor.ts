@@ -31,7 +31,7 @@ import type {
 import { DEFAULT_YDOC_FRAGMENT } from '../types'
 import { getYdocFinalNewline, setYdocFinalNewline } from '../yjsAdapter'
 import type { EditorAction, EditorActionGroup } from './useEditorActions'
-import { Mentions, SlashCommands } from '../extensions'
+import { LinkSuggestions, Mentions, SlashCommands } from '../extensions'
 import { useContentStrategy } from './useContentStrategy'
 import { useConfigStore } from '../../composables'
 import { useYjsCollaborators } from '../../composables/yjs'
@@ -180,6 +180,12 @@ export function useTextEditor(options: TextEditorOptions): TextEditorInstance {
 
   if (options.mentions) {
     extensions.push(Mentions.configure(options.mentions) as (typeof extensions)[number])
+  }
+
+  if (options.linkSuggestions) {
+    extensions.push(
+      LinkSuggestions.configure(options.linkSuggestions) as (typeof extensions)[number]
+    )
   }
 
   if (options.placeholder) {

@@ -11,13 +11,19 @@
 import { computed, toRef, unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { isShareSpaceResource } from '@opencloud-eu/web-client'
-import { useAuthStore, useMentionUsers, type YjsEditorSlotProps } from '@opencloud-eu/web-pkg'
+import {
+  useAuthStore,
+  useFileLinkSuggestions,
+  useMentionUsers,
+  type YjsEditorSlotProps
+} from '@opencloud-eu/web-pkg'
 import {
   useTextEditor,
   TextEditorProvider,
   TextEditorContent,
   TextEditorToolbar,
   type ContentType,
+  type TextEditorLinkSuggestionOptions,
   type TextEditorMentionsOptions
 } from '@opencloud-eu/web-pkg/editor'
 import { detectContentType } from './yjs'
@@ -46,6 +52,12 @@ const placeholder = computed(() => {
 })
 
 const mentionsEnabled = authStore.userContextReady && unref(isRichText)
+
+let linkSuggestions: TextEditorLinkSuggestionOptions | undefined
+if (authStore.userContextReady && unref(isRichText)) {
+  const { getLinkSuggestions } = useFileLinkSuggestions({ resource: () => resource })
+  linkSuggestions = { getItems: getLinkSuggestions }
+}
 
 let mentions: TextEditorMentionsOptions | undefined
 if (mentionsEnabled) {
@@ -80,6 +92,7 @@ const textEditor = useTextEditor({
   awareness,
   yjsStatus: () => yjsStatus,
   mentions,
+  linkSuggestions,
   tableOfContents: unref(isRichText)
 })
 </script>
