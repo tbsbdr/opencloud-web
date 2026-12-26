@@ -9,20 +9,34 @@
       >
         {{ file.name }}
       </component>
+      <oc-button
+        v-if="editor.isEditable"
+        size="small"
+        @click="updateAttributes({ display: isPreview ? 'card' : 'preview' })"
+      >
+        {{ isPreview ? $gettext('Hide preview') : $gettext('Show preview') }}
+      </oc-button>
     </div>
+    <file-preview v-if="isPreview" :file-id="node.attrs.fileId" :name="file.name" />
   </node-view-wrapper>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import { nodeViewProps, NodeViewWrapper } from '@tiptap/vue-3'
+import { useGettext } from 'vue3-gettext'
 import type { Resource } from '@opencloud-eu/web-client'
 import ResourceIcon from '../../components/FilesList/ResourceIcon.vue'
 import { getWebUrl } from '../extensions/linkCard'
+import FilePreview from './FilePreview.vue'
 
 const props = defineProps(nodeViewProps)
+const { $gettext } = useGettext()
 
 const href = computed(() => getWebUrl(props.node.attrs.href))
+const isPreview = computed(
+  () => props.node.attrs.display === 'preview' && !!props.node.attrs.fileId
+)
 // as much as the note knows, so a card doesn't cost a request
 const file = computed(() => {
   const name = String(props.node.attrs.name)

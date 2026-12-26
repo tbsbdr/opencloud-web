@@ -50,7 +50,8 @@ describe('file card', () => {
       fileId: file.fileId,
       name: file.name,
       href: file.privateLink,
-      mimeType: file.mimeType
+      mimeType: file.mimeType,
+      display: 'preview'
     })
     expect(getEditor(editor.getHTML()).getJSON()).toEqual(editor.getJSON())
   })
