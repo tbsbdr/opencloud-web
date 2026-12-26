@@ -3,7 +3,7 @@
     class="pages-editor"
     @keydown.esc.stop
     @paste.capture="input.onPaste"
-    @keydown.capture="onKeydown"
+    @keydown.capture="keys.onKeydown"
   >
     <page-header
       :space="space"
@@ -117,7 +117,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, markRaw, onBeforeUnmount, ref, toRef, unref, useTemplateRef, watch } from 'vue'
+import { computed, markRaw, ref, toRef, unref, useTemplateRef } from 'vue'
 import '../styles/prose.css'
 import { useGettext } from 'vue3-gettext'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
@@ -147,7 +147,10 @@ import {
   pageRoute,
   titleOf
 } from '../composables/pageTree'
-import { pageHooks, usePagesFs } from '../composables/usePagesFs'
+import { usePagesFs } from '../composables/usePagesFs'
+import { usePageGuards } from '../composables/pageGuards'
+import { useSectionScroll } from '../composables/sectionScroll'
+import { usePageKeys } from '../composables/pageKeys'
 import { usePageMeta } from '../composables/pageMeta'
 import { usePageComments } from '../composables/pageComments'
 import { usePageInput } from '../composables/pageInput'
@@ -164,7 +167,6 @@ import UrlPasteMenu from './UrlPasteMenu.vue'
 import { useFileCardView } from '../composables/fileCardView'
 import BlockMenu from './BlockMenu.vue'
 import ShortcutsList from './ShortcutsList.vue'
-import { duplicateBlock, moveBlock, toggleHighlight } from '../composables/editorCommands'
 import type { PageTemplate } from '../composables/templates'
 
 const props = defineProps<{
@@ -270,6 +272,13 @@ async function uploadCover(file: File) {
   }
 }
 
+async function flush() {
+  if (props.isDirty) {
+    await props.onSave?.()
+  }
+}
+usePageGuards(flush)
+
 // --- rename via title ---
 async function rename() {
   const next = unref(title).trim()
@@ -278,9 +287,7 @@ async function rename() {
     return
   }
   try {
-    if (props.isDirty) {
-      await props.onSave?.()
-    }
+    await flush()
     const path = await fs.renamePage(props.space, props.resource, next)
     await router.replace(pageRoute(props.space.driveAlias, path))
   } catch (e) {
@@ -288,34 +295,6 @@ async function rename() {
     showErrorMessage({ title: $gettext('Page could not be renamed'), errors: [e as Error] })
   }
 }
-
-// The Yjs room is only written to disk by the clients, so save before switching pages or moving files.
-async function flush() {
-  if (props.isDirty) {
-    await props.onSave?.()
-  }
-}
-pageHooks.flush = flush
-const removeGuard = router.beforeEach(async (to, from) => {
-  if (to.path !== from.path) {
-    await flush()
-  }
-})
-// AppWrapper closes the app on an Escape that reaches the page body; in Pages Escape only
-// dismisses menus, leaving happens through the navigation
-function keepOpenOnEscape(e: KeyboardEvent) {
-  if (e.key === 'Escape' && e.target === document.body) {
-    e.preventDefault()
-  }
-}
-document.addEventListener('keydown', keepOpenOnEscape, true)
-onBeforeUnmount(() => document.removeEventListener('keydown', keepOpenOnEscape, true))
-onBeforeUnmount(() => {
-  removeGuard()
-  if (pageHooks.flush === flush) {
-    pageHooks.flush = async () => {}
-  }
-})
 
 // --- keyboard, block menu, file drop ---
 const suggest = useTemplateRef<InstanceType<typeof LinkSuggest>>('suggest')
@@ -328,85 +307,25 @@ function showShortcuts() {
     hideConfirmButton: true
   })
 }
-function onKeydown(e: KeyboardEvent) {
-  const editor = unref(textEditor.editor)
-  if (!editor || !(e.target as HTMLElement).closest('.ProseMirror')) {
-    return
-  }
-  const mod = e.metaKey || e.ctrlKey
-  const key = e.key.toLowerCase()
-  const at = editor.state.selection.from
-  const handled =
-    unref(suggest)?.handleKey(e) ||
-    (mod && key === '/' && (showShortcuts(), true)) ||
-    (mod && e.shiftKey && key === 'h' && toggleHighlight(editor)) ||
-    (mod && !e.shiftKey && key === 'd' && (duplicateBlock(editor, at), true)) ||
-    (e.altKey && e.shiftKey && key === 'arrowup' && moveBlock(editor, at, -1)) ||
-    (e.altKey && e.shiftKey && key === 'arrowdown' && moveBlock(editor, at, 1))
-  if (handled) {
-    e.preventDefault()
-    e.stopPropagation()
-  }
-}
-// the editor's drag handle only drags; a click on it opens the block menu (Loop/Notion style)
+const editorRef = toRef(() => unref(textEditor.editor))
+const keys = usePageKeys({
+  editor: editorRef,
+  body: bodyRef,
+  suggest: () => unref(suggest),
+  blockMenu: () => unref(blockMenu),
+  showShortcuts
+})
 function onBodyClick(e: MouseEvent) {
   comments.onClick(e)
-  const handle = (e.target as HTMLElement).closest('.custom-drag-handle')
-  const editor = unref(textEditor.editor)
-  if (!handle || !editor || !unref(bodyRef)) {
-    return
-  }
-  const h = handle.getBoundingClientRect()
-  const text = editor.view.dom.getBoundingClientRect()
-  const hit = editor.view.posAtCoords({ left: text.left + 40, top: h.top + h.height / 2 })
-  if (!hit) {
-    return
-  }
-  const box = unref(bodyRef).getBoundingClientRect()
-  unref(blockMenu)?.open(hit.pos, { top: h.bottom - box.top + 4, left: h.left - box.left })
-}
-// --- file cards get inline previews; ?section= links scroll to their heading ---
-const pasteMenu = useTemplateRef<InstanceType<typeof UrlPasteMenu>>('pasteMenu')
-const fileCardView = useFileCardView(props.space, $gettext, language)
-function installNodeViews() {
-  const editor = unref(textEditor.editor)
-  try {
-    editor?.view.setProps({
-      nodeViews: {
-        ...editor.view.props.nodeViews,
-        fileCard: fileCardView(() => unref(textEditor.editor))
-      }
-    })
-  } catch {
-    // view not mounted yet, the create event installs it
-  }
-}
-watch(
-  () => unref(textEditor.editor),
-  (editor, old) => {
-    old?.off('create', installNodeViews)
-    installNodeViews()
-    editor?.on('create', installNodeViews)
-  },
-  { immediate: true }
-)
-onBeforeUnmount(() => unref(textEditor.editor)?.off('create', installNodeViews))
-// the page content arrives via Yjs after mount, so poll briefly for the heading
-const hash = new URLSearchParams(window.location.search).get('section')
-if (hash) {
-  let tries = 0
-  const timer = setInterval(() => {
-    const el = unref(bodyRef)?.querySelector(`[data-toc-id="${CSS.escape(hash)}"]`)
-    if (el || ++tries > 25) {
-      clearInterval(timer)
-      el?.scrollIntoView({ block: 'start' })
-    }
-  }, 200)
-  onBeforeUnmount(() => clearInterval(timer))
+  keys.onHandleClick(e)
 }
 
+// --- file cards get inline previews; ?section= links scroll to their heading ---
+const pasteMenu = useTemplateRef<InstanceType<typeof UrlPasteMenu>>('pasteMenu')
+useFileCardView(props.space, $gettext, language, editorRef)
+useSectionScroll(bodyRef)
+
 // --- comments, dropped files, pasted images and links ---
-const editorRef = toRef(() => unref(textEditor.editor))
 const comments = usePageComments({
   editor: editorRef,
   space: props.space,

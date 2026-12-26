@@ -1,4 +1,5 @@
 import '../styles/file-card.css'
+import { onScopeDispose, unref, watch, type Ref } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
 import type { SpaceResource } from '@opencloud-eu/web-client'
 import { formatFileSize, useClientService, usePreviewService } from '@opencloud-eu/web-pkg'
@@ -23,7 +24,12 @@ const MAX_INLINE = 150 * 1024 * 1024
  * preview (PDF, video, audio, image, Office thumbnail) when the card is switched to preview.
  * The editor itself only knows the plain card; previews need the authenticated client.
  */
-export function useFileCardView(space: SpaceResource, t: (s: string) => string, language: string) {
+export function useFileCardView(
+  space: SpaceResource,
+  t: (s: string) => string,
+  language: string,
+  editorRef: Readonly<Ref<Editor | null>>
+) {
   const { webdav } = useClientService()
   const previewService = usePreviewService()
 
@@ -78,79 +84,101 @@ export function useFileCardView(space: SpaceResource, t: (s: string) => string, 
     }
   }
 
-  return (editor: () => Editor | null) =>
-    (initial: PmNode, view: Editor['view'], getPos: () => number | undefined) => {
-      let node = initial
-      const life: CardLife = { urls: [], destroyed: false }
-      const dom = document.createElement('div')
-      dom.className = 'oc-file-card pages-file-card'
-      dom.contentEditable = 'false'
+  function editor() {
+    return unref(editorRef)
+  }
+  function nodeView(initial: PmNode, view: Editor['view'], getPos: () => number | undefined) {
+    let node = initial
+    const life: CardLife = { urls: [], destroyed: false }
+    const dom = document.createElement('div')
+    dom.className = 'oc-file-card pages-file-card'
+    dom.contentEditable = 'false'
 
-      const row = document.createElement('div')
-      row.className = 'pages-file-card-row'
-      const badge = document.createElement('span')
-      badge.className = 'pages-file-card-badge'
-      badge.textContent = (node.attrs.name.split('.').pop() || 'file').slice(0, 4).toUpperCase()
-      badge.setAttribute('aria-hidden', 'true')
-      const link = Object.assign(document.createElement('a'), {
-        href: safeUrl(node.attrs.href),
-        target: '_blank',
-        rel: 'noopener'
-      })
-      link.className = 'pages-file-card-name'
-      link.textContent = node.attrs.name
-      const meta = document.createElement('span')
-      meta.className = 'pages-file-card-meta'
-      meta.textContent = node.attrs.size ? formatFileSize(node.attrs.size, language) : ''
-      row.append(badge, link, meta)
+    const row = document.createElement('div')
+    row.className = 'pages-file-card-row'
+    const badge = document.createElement('span')
+    badge.className = 'pages-file-card-badge'
+    badge.textContent = (node.attrs.name.split('.').pop() || 'file').slice(0, 4).toUpperCase()
+    badge.setAttribute('aria-hidden', 'true')
+    const link = Object.assign(document.createElement('a'), {
+      href: safeUrl(node.attrs.href),
+      target: '_blank',
+      rel: 'noopener'
+    })
+    link.className = 'pages-file-card-name'
+    link.textContent = node.attrs.name
+    const meta = document.createElement('span')
+    meta.className = 'pages-file-card-meta'
+    meta.textContent = node.attrs.size ? formatFileSize(node.attrs.size, language) : ''
+    row.append(badge, link, meta)
 
-      const showPreview = node.attrs.display === 'preview'
-      if (view.editable) {
-        const toggle = document.createElement('button')
-        toggle.type = 'button'
-        toggle.className = 'pages-file-card-toggle'
-        toggle.textContent = showPreview ? t('Show as card') : t('Show preview')
-        toggle.addEventListener('click', () => {
-          const pos = getPos()
-          if (pos !== undefined) {
-            view.dispatch(
-              view.state.tr.setNodeMarkup(pos, undefined, {
-                ...node.attrs,
-                display: showPreview ? 'card' : 'preview'
-              })
-            )
-            editor()?.commands.focus()
-          }
-        })
-        row.append(toggle)
-      }
-      dom.append(row)
-
-      if (showPreview) {
-        const box = document.createElement('div')
-        box.className = 'pages-file-card-preview'
-        box.textContent = t('Loading preview …')
-        dom.append(box)
-        fillPreview(box, node, life)
-      }
-
-      return {
-        dom,
-        update(next: PmNode) {
-          // a changed display mode rebuilds the view
-          if (next.type !== node.type || next.attrs.display !== node.attrs.display) {
-            return false
-          }
-          node = next
-          return true
-        },
-        stopEvent: (e: Event) =>
-          !!(e.target as HTMLElement).closest('button, a, video, audio, iframe'),
-        ignoreMutation: () => true,
-        destroy() {
-          life.destroyed = true
-          life.urls.forEach((u) => URL.revokeObjectURL(u))
+    const showPreview = node.attrs.display === 'preview'
+    if (view.editable) {
+      const toggle = document.createElement('button')
+      toggle.type = 'button'
+      toggle.className = 'pages-file-card-toggle'
+      toggle.textContent = showPreview ? t('Show as card') : t('Show preview')
+      toggle.addEventListener('click', () => {
+        const pos = getPos()
+        if (pos !== undefined) {
+          view.dispatch(
+            view.state.tr.setNodeMarkup(pos, undefined, {
+              ...node.attrs,
+              display: showPreview ? 'card' : 'preview'
+            })
+          )
+          editor()?.commands.focus()
         }
+      })
+      row.append(toggle)
+    }
+    dom.append(row)
+
+    if (showPreview) {
+      const box = document.createElement('div')
+      box.className = 'pages-file-card-preview'
+      box.textContent = t('Loading preview …')
+      dom.append(box)
+      fillPreview(box, node, life)
+    }
+
+    return {
+      dom,
+      update(next: PmNode) {
+        // a changed display mode rebuilds the view
+        if (next.type !== node.type || next.attrs.display !== node.attrs.display) {
+          return false
+        }
+        node = next
+        return true
+      },
+      stopEvent: (e: Event) =>
+        !!(e.target as HTMLElement).closest('button, a, video, audio, iframe'),
+      ignoreMutation: () => true,
+      destroy() {
+        life.destroyed = true
+        life.urls.forEach((u) => URL.revokeObjectURL(u))
       }
     }
+  }
+
+  // the editor only knows the plain card; install the preview view whenever an editor view exists
+  function install() {
+    const ed = editor()
+    try {
+      ed?.view.setProps({ nodeViews: { ...ed.view.props.nodeViews, fileCard: nodeView } })
+    } catch {
+      // view not mounted yet, the create event installs it
+    }
+  }
+  watch(
+    editorRef,
+    (ed, old) => {
+      old?.off('create', install)
+      install()
+      ed?.on('create', install)
+    },
+    { immediate: true }
+  )
+  onScopeDispose(() => editor()?.off('create', install))
 }
