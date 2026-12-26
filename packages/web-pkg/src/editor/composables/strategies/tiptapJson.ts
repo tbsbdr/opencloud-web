@@ -21,6 +21,8 @@ import { useGettext } from 'vue3-gettext'
 import { EditorActionGroup, useEditorActions } from '../useEditorActions'
 import { TextEditorState } from '../../types'
 import {
+  CommentableCode,
+  CommentMark,
   createCodeBlockLowlight,
   createLinkExtension,
   createTableOfContentsExtension,
@@ -47,9 +49,11 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
     return [
       StarterKit.configure({
         link: false,
+        code: false,
         codeBlock: false,
         undoRedo: options?.yjs ? false : undefined
       }),
+      CommentableCode,
       createCodeBlockLowlight(),
       createLinkExtension(),
       Image.configure({
@@ -81,7 +85,8 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
       FontSize,
       LineHeight,
       FindAndReplace,
-      createTableOfContentsExtension(editorState)
+      createTableOfContentsExtension(editorState),
+      CommentMark
     ]
   }
 

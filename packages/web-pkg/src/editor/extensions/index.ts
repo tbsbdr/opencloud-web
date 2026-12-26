@@ -1,4 +1,5 @@
 export * from './codeBlockLowlight'
+export * from './commentMark'
 export * from './frontmatter'
 export * from './frontmatterHighlight'
 export * from './imageFileHandler'
