@@ -43,8 +43,8 @@ describe('TemplatePicker', () => {
     const { wrapper, editor } = await getWrapper()
     await wrapper.find('.pages-template-meeting').trigger('click')
     unref(editor.editor).commands.insertContent('Monday')
-    const [table] = unref(editor.editor).getJSON().content
-    expect(JSON.stringify(table.content[1].content[0])).toContain('Monday')
+    const table = unref(editor.editor).state.doc.firstChild
+    expect(table.child(1).firstChild.textContent).toBe('Monday')
   })
   it('makes room as soon as the user writes', async () => {
     const { wrapper, editor } = await getWrapper()
