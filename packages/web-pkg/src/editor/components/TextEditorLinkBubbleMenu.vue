@@ -66,6 +66,18 @@
         >
           <oc-icon name="layout-top" fill-type="line" size="small" />
         </oc-button>
+        <oc-button
+          v-if="canEmbed"
+          v-oc-tooltip="$gettext('Show content')"
+          type="button"
+          appearance="raw"
+          class="text-editor-bubble-menu-btn h-8 w-8 shrink-0 justify-center p-0"
+          :aria-label="$gettext('Show content')"
+          @mousedown.prevent
+          @click="embedLink"
+        >
+          <oc-icon name="play-circle" fill-type="line" size="small" />
+        </oc-button>
       </template>
     </div>
   </BubbleMenu>
@@ -79,6 +91,7 @@ import { useGettext } from 'vue3-gettext'
 import { OcButton, OcIcon } from '@opencloud-eu/design-system/components'
 import type { TextEditorInstance } from '../types'
 import { getWebUrl, normalizeLinkUrl } from '../extensions'
+import { getEmbed } from '../helpers/embed'
 import { requestLinkPanel } from '../helpers/link'
 
 const textEditor = inject<TextEditorInstance | undefined>('textEditor')
@@ -105,6 +118,15 @@ const canShowAsCard = computed(
 
 function showAsCard() {
   unref(textEditor?.editor)?.chain().focus().turnLinkIntoCard().run()
+}
+
+// videos and maps
+const canEmbed = computed(
+  () => !!getEmbed(unref(linkHref)) && !!unref(textEditor.editor).schema.nodes.embed
+)
+
+function embedLink() {
+  unref(textEditor?.editor)?.chain().focus().turnLinkIntoEmbed().run()
 }
 
 function editLink() {

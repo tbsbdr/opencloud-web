@@ -28,6 +28,7 @@ import {
   Column,
   Columns,
   DateChip,
+  Embed,
   createCodeBlockLowlight,
   createLinkExtension,
   createTableOfContentsExtension,
@@ -97,7 +98,8 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
       DetailsSummary,
       DetailsContent,
       Callout,
-      LinkCard
+      LinkCard,
+      Embed
     ]
   }
 
