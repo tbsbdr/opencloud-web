@@ -158,8 +158,10 @@ watch(
     }
     // stays when the page appears, until the app of the page took over
     const hasPage = isLoading || !!unref(page) || !!unref(pageId)
-    if (!hasPage && currentFolder?.canUpload?.({ user: userStore.user })) {
-      draftFolder.value ??= currentFolder
+    if (!hasPage && !unref(draftFolder) && currentFolder?.canUpload?.({ user: userStore.user })) {
+      draftFolder.value = currentFolder
+      // the app of the page before selected its file, the sidebar would still show that one
+      resourcesStore.resetSelection()
     }
   },
   { immediate: true }
