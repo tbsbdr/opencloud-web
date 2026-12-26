@@ -34,7 +34,7 @@
         :key="`${page.id}:${editorAction.name}`"
         :location="editorLocation"
         :is-inline="isTextPage"
-        :class="{ 'min-h-0 flex-1': !isTextPage }"
+        :class="isTextPage ? 'h-auto!' : 'min-h-0 flex-1'"
         @file-changed="openFile"
       />
     </div>
