@@ -22,7 +22,8 @@ import {
   useRouter,
   useService,
   useSpacesStore,
-  useUserStore
+  useUserStore,
+  NavTreeNode
 } from '@opencloud-eu/web-pkg'
 import { moveFileActionExtensionId } from '../extensions/useFileActions'
 import { useResourcesMove } from '../resourcesMove'
@@ -33,7 +34,7 @@ import {
   isNavTreeDrag,
   NavTreeDropRefusal
 } from '../../helpers/sidebarNavTreeDrop'
-import { NavTreeNode } from '../../helpers/sidebarNavTree'
+
 import { useNavTreeLoader } from './useNavTreeLoader'
 
 interface DropEvaluation {

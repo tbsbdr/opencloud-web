@@ -1,6 +1,7 @@
-import { computed, MaybeRefOrGetter, toValue, watch } from 'vue'
+import { computed, MaybeRefOrGetter, toValue, unref, watch } from 'vue'
 import { SpaceResource } from '@opencloud-eu/web-client'
 import { useSidebarNavTreeStore } from '../piniaStores'
+import { useNavTreeFiles } from './useNavTreeFiles'
 import { getNavTreeAncestorPaths, getNavTreeNodeKey } from '../../helpers/sidebarNavTree'
 
 /**
@@ -10,6 +11,7 @@ import { getNavTreeAncestorPaths, getNavTreeNodeKey } from '../../helpers/sideba
  */
 export function useNavTreeReveal({ spaces }: { spaces: MaybeRefOrGetter<SpaceResource[]> }) {
   const navTreeStore = useSidebarNavTreeStore()
+  const { navTree } = useNavTreeFiles()
 
   // the current location once its space is in the tree, the spaces might not be loaded yet when
   // the tree gets shown. a key, so other changes of the spaces (e.g. another space got added)
@@ -21,17 +23,22 @@ export function useNavTreeReveal({ spaces }: { spaces: MaybeRefOrGetter<SpaceRes
     }
     return getNavTreeNodeKey(location.spaceId, location.path)
   })
+  const areFilesListed = computed(() => !!unref(navTree))
 
   function reveal() {
     const { spaceId, path: locationPath } = navTreeStore.currentLocation
     for (const path of getNavTreeAncestorPaths(locationPath)) {
       navTreeStore.setExpanded(getNavTreeNodeKey(spaceId, path), true)
     }
+    // the files in the current folder are in the tree as well
+    if (unref(areFilesListed)) {
+      navTreeStore.setExpanded(getNavTreeNodeKey(spaceId, locationPath), true)
+    }
   }
 
   watch(
-    locationKey,
-    (key) => {
+    [locationKey, areFilesListed],
+    ([key]) => {
       if (key) {
         reveal()
       }

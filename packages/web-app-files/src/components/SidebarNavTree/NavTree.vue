@@ -29,11 +29,12 @@ import {
   createLocationSpaces,
   ResourceGhostElement,
   ResourceIcon,
-  useResourceDragSource
+  useResourceDragSource,
+  NavTreeNode
 } from '@opencloud-eu/web-pkg'
 import { useSidebarNavTreeStore } from '../../composables/piniaStores'
-import { useNavTreeDrop, useNavTreeLoader } from '../../composables/sidebarNavTree'
-import { getNavTreeNodeKey, NavTreeNode } from '../../helpers/sidebarNavTree'
+import { useNavTreeDrop, useNavTreeFiles, useNavTreeLoader } from '../../composables/sidebarNavTree'
+import { getNavTreeNodeKey } from '../../helpers/sidebarNavTree'
 import { navTreeDragDataType } from '../../helpers/sidebarNavTreeDrop'
 
 defineOptions({ inheritAttrs: false })
@@ -46,6 +47,7 @@ const { roots } = defineProps<{
 const navTreeStore = useSidebarNavTreeStore()
 const { loadFolders } = useNavTreeLoader()
 const { getDropTarget } = useNavTreeDrop()
+const { navTree } = useNavTreeFiles()
 const { dragItem, startDrag } = useResourceDragSource()
 
 // a folder keeps its node as long as it stays in its space, so the tree knows it is the same one
@@ -112,9 +114,28 @@ function onDragStart(event: DragEvent, resource: Resource) {
   startDrag(event, { item: resource, resources: [resource], dataType: navTreeDragDataType })
 }
 
+function isCurrent(node: NavTreeNode) {
+  const { space, resource } = node
+  return unref(navTree)?.isCurrent?.(node) ?? navTreeStore.isCurrentLocation(space, resource.path)
+}
+
+// files have nothing below them and take no drops
+function getFileItemProps(node: NavTreeNode): ReturnType<TreeItemPropsGetter<NavTreeNode>> {
+  return {
+    to: unref(navTree).getFileLocation(node),
+    isExpandable: false,
+    isCurrent: computed(() => isCurrent(node)),
+    draggable: true,
+    onDragstart: (event: DragEvent) => onDragStart(event, node.resource)
+  }
+}
+
 // called once per node. what changes is computed, so a change only concerns the nodes it changes.
 function getItemProps(node: NavTreeNode): ReturnType<TreeItemPropsGetter<NavTreeNode>> {
   const { space, resource } = node
+  if (!isSpaceResource(resource) && !resource.isFolder) {
+    return getFileItemProps(node)
+  }
   const key = getKey(node)
   const areFoldersKnown = computed(() => navTreeStore.areFoldersKnown(key))
   const drop = getDropTarget(node)
@@ -125,7 +146,7 @@ function getItemProps(node: NavTreeNode): ReturnType<TreeItemPropsGetter<NavTree
     hasToggle: true,
     // the first load shows a loading state, later ones refresh the known folders silently
     isLoading: computed(() => navTreeStore.isLoading(key) && !unref(areFoldersKnown)),
-    isCurrent: computed(() => navTreeStore.isCurrentLocation(space, resource.path)),
+    isCurrent: computed(() => isCurrent(node)),
     // not for its own drag, which starts on it
     drop: computed(() => (isDragged(resource) ? undefined : drop)),
     // folders can be dragged onto the folders and roots of the trees, the roots of spaces stay
