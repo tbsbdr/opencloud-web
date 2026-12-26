@@ -178,7 +178,7 @@ function getWrapper({
       }),
       mocks,
       provide: mocks,
-      stubs: { EmbeddedApp, PageTitle: true }
+      stubs: { EmbeddedApp, PageDecoration: true, PageTitle: true }
     }
   })
   return { wrapper, mocks, page: pageRef }

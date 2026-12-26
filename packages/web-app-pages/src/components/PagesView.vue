@@ -20,6 +20,13 @@
       class="min-h-0 flex-1"
       :class="isTextPage ? 'pages-prose overflow-auto pt-8 pb-24' : 'flex flex-col'"
     >
+      <page-decoration
+        v-if="isTextPage"
+        class="pages-column"
+        :space="space"
+        :resource="titleResource"
+        :folder="resourcesStore.currentFolder"
+      />
       <page-title
         v-if="isTextPage"
         :key="titleResource.id"
@@ -68,6 +75,7 @@ import {
   useUserStore
 } from '@opencloud-eu/web-pkg'
 import FolderDraft from './FolderDraft.vue'
+import PageDecoration from './PageDecoration.vue'
 import PageTitle from './PageTitle.vue'
 import { useCurrentPage } from '../composables/useCurrentPage'
 import { useOpenPage } from '../composables/useOpenPage'
