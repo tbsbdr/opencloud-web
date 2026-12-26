@@ -1,4 +1,5 @@
-import { Node, mergeAttributes } from '@tiptap/core'
+import { type JSONContent, Node, mergeAttributes } from '@tiptap/core'
+import { type MarkdownHelpers, renderBlocksAsMarkdown } from './markdownBlocks'
 import { selectStartOf } from './selectStartOf'
 
 declare module '@tiptap/core' {
@@ -17,6 +18,8 @@ export const DetailsSummary = Node.create({
   renderHTML({ HTMLAttributes }) {
     return ['div', mergeAttributes(HTMLAttributes, { class: 'oc-details-summary' }), 0]
   },
+  renderMarkdown: (node: JSONContent, helpers: MarkdownHelpers) =>
+    `**${helpers.renderChildren(node.content ?? [])}**`,
   addKeyboardShortcuts() {
     return {
       // Enter in the summary jumps into the section instead of splitting the title
@@ -40,7 +43,8 @@ export const DetailsContent = Node.create({
   },
   renderHTML({ HTMLAttributes }) {
     return ['div', mergeAttributes(HTMLAttributes, { class: 'oc-details-content' }), 0]
-  }
+  },
+  renderMarkdown: renderBlocksAsMarkdown
 })
 
 /** A section with a title that folds its content away. */
@@ -59,6 +63,7 @@ export const Details = Node.create<{ toggleLabel: string }>({
   renderHTML({ HTMLAttributes }) {
     return ['div', mergeAttributes(HTMLAttributes, { class: 'oc-details' }), 0]
   },
+  renderMarkdown: renderBlocksAsMarkdown,
   // open/closed is a per-reader view state, so it lives in the DOM and is not shared via the document
   addNodeView() {
     const { toggleLabel } = this.options

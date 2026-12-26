@@ -1,4 +1,5 @@
-import { Node, mergeAttributes } from '@tiptap/core'
+import { type JSONContent, Node, mergeAttributes } from '@tiptap/core'
+import { type MarkdownHelpers, renderBlocksAsMarkdown } from './markdownBlocks'
 
 export type CalloutVariant = 'info' | 'warning' | 'success'
 
@@ -29,6 +30,12 @@ export const Callout = Node.create({
   renderHTML({ HTMLAttributes }) {
     return ['div', mergeAttributes(HTMLAttributes, { 'data-callout': '', class: 'oc-callout' }), 0]
   },
+  // a quote is the closest Markdown has
+  renderMarkdown: (node: JSONContent, helpers: MarkdownHelpers) =>
+    renderBlocksAsMarkdown(node, helpers)
+      .split('\n')
+      .map((line) => (line ? `> ${line}` : '>'))
+      .join('\n'),
   addCommands() {
     return {
       toggleCallout:
