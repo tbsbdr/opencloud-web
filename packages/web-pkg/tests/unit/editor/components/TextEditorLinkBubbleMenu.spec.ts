@@ -6,6 +6,8 @@ import StarterKit from '@tiptap/starter-kit'
 import TextEditorLinkBubbleMenu from '../../../../src/editor/components/TextEditorLinkBubbleMenu.vue'
 import type { TextEditorInstance, TextEditorLinkPanelRequest } from '../../../../src/editor/types'
 import { createLinkExtension } from '../../../../src/editor/extensions/link'
+import { Embed } from '../../../../src/editor/extensions/embed'
+import { LinkCard } from '../../../../src/editor/extensions/linkCard'
 import { defaultPlugins } from '@opencloud-eu/web-test-helpers'
 
 vi.mock('@tiptap/vue-3/menus', () => ({
@@ -105,6 +107,43 @@ describe('TextEditorLinkBubbleMenu', () => {
     // Link should be removed, text should remain
     expect(tiptapEditor.isActive('link')).toBe(false)
     expect(tiptapEditor.state.doc.textContent).toBe('OpenCloud')
+  })
+
+  it('turns the link into a card if the format has them', async () => {
+    expect(mountBubbleMenu().find('button[aria-label="Show as card"]').exists()).toBe(false)
+
+    const content = tiptapEditor.getHTML()
+    tiptapEditor.destroy()
+    tiptapEditor = new Editor({
+      extensions: [StarterKit.configure({ link: false }), createLinkExtension(), LinkCard],
+      content
+    })
+    textEditor.editor = shallowRef(tiptapEditor)
+    tiptapEditor.commands.setTextSelection(3)
+    await mountBubbleMenu().find('button[aria-label="Show as card"]').trigger('click')
+    expect(tiptapEditor.getJSON().content[0]).toEqual({
+      type: 'linkCard',
+      attrs: { url: 'https://opencloud.eu', title: 'OpenCloud' }
+    })
+  })
+
+  it('shows what is behind links to videos', async () => {
+    tiptapEditor.destroy()
+    tiptapEditor = new Editor({
+      extensions: [StarterKit.configure({ link: false }), createLinkExtension(), LinkCard, Embed],
+      content: '<p><a href="https://opencloud.eu">OpenCloud</a></p>'
+    })
+    textEditor.editor = shallowRef(tiptapEditor)
+    tiptapEditor.commands.setTextSelection(3)
+    expect(mountBubbleMenu().find('button[aria-label="Show content"]').exists()).toBe(false)
+
+    tiptapEditor.commands.setContent('<p><a href="https://youtu.be/abc">Tour</a></p>')
+    tiptapEditor.commands.setTextSelection(3)
+    await mountBubbleMenu().find('button[aria-label="Show content"]').trigger('click')
+    expect(tiptapEditor.getJSON().content[0]).toEqual({
+      type: 'embed',
+      attrs: { url: 'https://youtu.be/abc', title: 'Tour' }
+    })
   })
 
   it('normalizes URLs correctly', () => {
