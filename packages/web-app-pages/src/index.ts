@@ -181,6 +181,12 @@ export default defineWebApplication({
 
     const routes: RouteRecordRaw[] = [
       {
+        path: '/new',
+        name: 'pages-new',
+        component: () => import('./components/NewPage.vue'),
+        meta: { authContext: 'user', title: $gettext('New page') }
+      },
+      {
         path: '/website/:token/:item(.*)*',
         name: websiteRouteName,
         component: () => import('./components/website/WebsiteView.vue'),
