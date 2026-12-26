@@ -4,6 +4,7 @@ import { flushPromises } from '@vue/test-utils'
 import { HttpError, Resource, SpaceResource } from '@opencloud-eu/web-client'
 import { useMessages } from '@opencloud-eu/web-pkg'
 import { defaultComponentMocks, getComposableWrapper } from '@opencloud-eu/web-test-helpers'
+import { useCoverStyle } from '../../../src/composables/useCoverStyle'
 import { usePageCover } from '../../../src/composables/usePageCover'
 import type { PageMeta } from '../../../src/helpers/folderMeta'
 
@@ -39,6 +40,22 @@ describe('usePageCover', () => {
     expect(webdav.getFileInfo).not.toHaveBeenCalled()
   })
 
+  it('shows the preview of a file without a cover', async () => {
+    const file = mock<Resource>({ id: 'photo', isInVault: false })
+    const { coverStyle, loadPreview } = setupStyle({ file })
+    await flushPromises()
+    expect(loadPreview.mock.lastCall[0].resource.id).toBe('photo')
+    expect(unref(coverStyle)).toEqual({ backgroundImage: 'url("blob:image")' })
+  })
+  it.each([
+    { name: 'with a cover', cover: 'color:#cfe6f1', isInVault: false },
+    { name: 'in a vault', cover: '', isInVault: true }
+  ])('needs no preview of a file $name', async ({ cover, isInVault }) => {
+    const { loadPreview } = setupStyle({ cover, file: mock<Resource>({ isInVault }) })
+    await flushPromises()
+    expect(loadPreview).not.toHaveBeenCalled()
+  })
+
   describe('upload', () => {
     it('stores the image in the space, also if the folder is there already', async () => {
       const { uploadCover, decorate, webdav } = setup({})
@@ -63,6 +80,21 @@ describe('usePageCover', () => {
 
 function getError(statusCode: number) {
   return new HttpError('', { status: statusCode } as Response, statusCode)
+}
+
+function setupStyle({ cover, file }: { cover?: string; file?: Resource }) {
+  const mocks = defaultComponentMocks()
+  const loadPreview = vi.mocked(mocks.$previewService.loadPreview)
+  loadPreview.mockResolvedValue('blob:image')
+  const space = { id: 'space', driveType: 'personal' } as SpaceResource
+  let result: ReturnType<typeof useCoverStyle>
+  getComposableWrapper(
+    () => {
+      result = useCoverStyle({ space: () => space, cover: () => cover, file: () => file })
+    },
+    { mocks, provide: mocks }
+  )
+  return { ...result, loadPreview }
 }
 
 function setup(initialMeta: PageMeta, driveType = 'personal') {

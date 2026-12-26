@@ -64,6 +64,7 @@ import { useGettext } from 'vue3-gettext'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import { useUserStore } from '@opencloud-eu/web-pkg'
 import FolderCards from './FolderCards.vue'
+import FolderGallery from './FolderGallery.vue'
 import FolderTable from './FolderTable.vue'
 import { useFolderMeta } from '../composables/useFolderMeta'
 import { useSubpages } from '../composables/useSubpages'
@@ -88,7 +89,13 @@ const headingId = useId()
 
 const views = {
   cards: { name: 'cards', icon: 'layout-grid', label: $gettext('Cards'), component: FolderCards },
-  table: { name: 'table', icon: 'table', label: $gettext('Table'), component: FolderTable }
+  table: { name: 'table', icon: 'table', label: $gettext('Table'), component: FolderTable },
+  gallery: {
+    name: 'gallery',
+    icon: 'gallery',
+    label: $gettext('Gallery'),
+    component: FolderGallery
+  }
 }
 type ViewName = keyof typeof views
 const storedView = useLocalStorage<string>('oc_pagesFolderContentsView', 'cards')

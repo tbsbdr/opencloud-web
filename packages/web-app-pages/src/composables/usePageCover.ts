@@ -1,12 +1,12 @@
-import { computed, ref, unref, watch } from 'vue'
+import { ref } from 'vue'
 import { useGettext } from 'vue3-gettext'
-import { HttpError, isPublicSpaceResource, SpaceResource, urlJoin } from '@opencloud-eu/web-client'
-import { useClientService, useMessages, usePreviewService } from '@opencloud-eu/web-pkg'
-import { getCoverColor, getCoverFileId, PageMeta } from '../helpers/folderMeta'
+import { HttpError, SpaceResource, urlJoin } from '@opencloud-eu/web-client'
+import { useClientService, useMessages } from '@opencloud-eu/web-pkg'
+import type { PageMeta } from '../helpers/folderMeta'
+import { useCoverStyle } from './useCoverStyle'
 
 /** In the root of a space, so a page finds its cover wherever it moves in the space. */
 const assetsPath = '/.pages'
-const previewDimensions: [number, number] = [1920, 1080]
 
 /** The cover of a page, a color or an image. */
 export function usePageCover({
@@ -20,50 +20,9 @@ export function usePageCover({
 }) {
   const { $gettext } = useGettext()
   const { webdav } = useClientService()
-  const previewService = usePreviewService()
   const { showErrorMessage } = useMessages()
 
-  const imageUrl = ref('')
-  watch(
-    [() => space().id, () => getCoverFileId(meta().cover)],
-    async ([, fileId], _old, onCleanup) => {
-      const controller = new AbortController()
-      onCleanup(() => controller.abort())
-      imageUrl.value = ''
-      // a public link only knows paths
-      if (!fileId || isPublicSpaceResource(space())) {
-        return
-      }
-      const { signal } = controller
-      try {
-        const resource = await webdav.getFileInfo(space(), { fileId }, { signal })
-        // a small version, photos can have many megabytes. the service keeps it for the next time.
-        const url = await previewService.loadPreview(
-          { space: space(), resource, dimensions: previewDimensions, processor: 'fit' },
-          true,
-          true,
-          signal
-        )
-        if (!signal.aborted) {
-          imageUrl.value = url ?? ''
-        }
-      } catch (error) {
-        // e.g. deleted, or the user only has access to a part of the space
-        if (!signal.aborted) {
-          console.error(error)
-        }
-      }
-    },
-    { immediate: true }
-  )
-
-  const coverStyle = computed(() => {
-    const color = getCoverColor(meta().cover)
-    if (color) {
-      return { backgroundColor: color }
-    }
-    return unref(imageUrl) ? { backgroundImage: `url("${unref(imageUrl)}")` } : null
-  })
+  const { coverStyle } = useCoverStyle({ space, cover: () => meta().cover })
 
   async function ensureAssetsFolder() {
     try {
