@@ -17,7 +17,20 @@
         {{ isPreview ? $gettext('Hide preview') : $gettext('Show preview') }}
       </oc-button>
     </div>
-    <file-preview v-if="isPreview" :file-id="node.attrs.fileId" :name="file.name" />
+    <cell-preview
+      v-if="isPreview && file.extension === 'xlsx'"
+      :key="node.attrs.fileId"
+      :file-id="node.attrs.fileId"
+      :range="node.attrs.range"
+      :is-editable="editor.isEditable"
+      @update:range="(range) => updateAttributes({ range })"
+    />
+    <file-preview
+      v-else-if="isPreview"
+      :key="node.attrs.fileId"
+      :file-id="node.attrs.fileId"
+      :name="file.name"
+    />
   </node-view-wrapper>
 </template>
 
@@ -28,6 +41,7 @@ import { useGettext } from 'vue3-gettext'
 import type { Resource } from '@opencloud-eu/web-client'
 import ResourceIcon from '../../components/FilesList/ResourceIcon.vue'
 import { getWebUrl } from '../extensions/linkCard'
+import CellPreview from './CellPreview.vue'
 import FilePreview from './FilePreview.vue'
 
 const props = defineProps(nodeViewProps)
@@ -43,7 +57,7 @@ const file = computed(() => {
   return {
     type: 'file',
     name,
-    extension: name.split('.').pop(),
+    extension: name.split('.').pop().toLowerCase(),
     mimeType: props.node.attrs.mimeType
   } as Resource
 })

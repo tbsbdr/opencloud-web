@@ -67,7 +67,9 @@ export const FileCard = Node.create({
       href: { default: '', rendered: false },
       mimeType: { default: '', rendered: false },
       // or 'preview' to show the content below the name
-      display: { default: 'card', rendered: false }
+      display: { default: 'card', rendered: false },
+      // the cells to show of an Excel file, e.g. `Sheet1!A1:D10`
+      range: { default: '', rendered: false }
     }
   },
   parseHTML() {
