@@ -69,7 +69,10 @@ export function getCoverFileId(cover = '') {
 }
 
 /** The pages in their manual order, followed by those that have no place yet. */
-export function sortPages(pages: Resource[], order: string[]): Resource[] {
+export function sortPages<T extends Pick<Resource, 'fileId' | 'name'>>(
+  pages: T[],
+  order: string[]
+): T[] {
   const ranks = new Map(order.map((id, index) => [id, index]))
   const placed = pages.filter(({ fileId }) => ranks.has(fileId))
   const unplaced = pages.filter(({ fileId }) => !ranks.has(fileId))

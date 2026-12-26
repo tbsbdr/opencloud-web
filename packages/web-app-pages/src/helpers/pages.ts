@@ -66,7 +66,9 @@ export function isListedInFolder(resource: Pick<Resource, 'isFolder' | 'name'>) 
   return !resource.name.startsWith('.') && !isIndexFile(resource)
 }
 
-export function findIndexFile(resources: Resource[]): Resource | undefined {
+export function findIndexFile<T extends Pick<Resource, 'isFolder' | 'name'>>(
+  resources: T[]
+): T | undefined {
   for (const name of indexFileNames) {
     const index = resources.find((r) => !r.isFolder && r.name.toLowerCase() === name)
     if (index) {
