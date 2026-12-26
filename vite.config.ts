@@ -27,7 +27,8 @@ const supportedBrowsersRegex = getUserAgentRegex({ allowHigherVersions: true })
 // determine inputs
 const input = readdirSync('packages').reduce(
   (acc, i) => {
-    if (!i.startsWith('web-app')) {
+    // a package with its own vite config is an extension built with the extension-sdk
+    if (!i.startsWith('web-app') || existsSync(join('packages', i, 'vite.config.ts'))) {
       return acc
     }
     for (const extension of ['js', 'ts']) {
