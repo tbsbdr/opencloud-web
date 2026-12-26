@@ -45,8 +45,25 @@ const isShown = computed(() => {
   return unref(editor.isEmpty) && unref(editor.yjsStatus) !== 'connecting'
 })
 
+/** The place to start writing: the first row of a leading table, not its header. */
+function getStart() {
+  const { doc } = unref(editor.editor).state
+  if (doc.firstChild.type.name !== 'table') {
+    return 'start'
+  }
+  let start: number | undefined
+  doc.descendants((node, pos) => {
+    if (start === undefined && node.isTextblock && !node.childCount) {
+      start = pos + 1
+    }
+    return start === undefined
+  })
+  return start ?? 'start'
+}
+
 function apply(template: PageTemplate) {
   // the button goes with the first change, the cursor belongs into the text then
-  unref(editor.editor).chain().setContent(template.getContent()).focus('start').run()
+  unref(editor.editor).commands.setContent(template.getContent())
+  unref(editor.editor).commands.focus(getStart())
 }
 </script>

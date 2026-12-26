@@ -34,6 +34,18 @@ describe('TemplatePicker', () => {
       expect.arrayContaining(['table', 'heading', 'bulletList', 'taskList'])
     )
   })
+  it('puts the cursor to the start of the new text', async () => {
+    const { wrapper, editor } = await getWrapper()
+    await wrapper.find('.pages-template-project').trigger('click')
+    expect(unref(editor.editor).state.selection.from).toBe(1)
+  })
+  it('puts the cursor below the header of a table', async () => {
+    const { wrapper, editor } = await getWrapper()
+    await wrapper.find('.pages-template-meeting').trigger('click')
+    unref(editor.editor).commands.insertContent('Monday')
+    const [table] = unref(editor.editor).getJSON().content
+    expect(JSON.stringify(table.content[1].content[0])).toContain('Monday')
+  })
   it('makes room as soon as the user writes', async () => {
     const { wrapper, editor } = await getWrapper()
     expect(wrapper.find('section').exists()).toBe(true)
