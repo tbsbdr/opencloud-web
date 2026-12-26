@@ -74,6 +74,7 @@ watch(
 defineExpose({
   /** Saves what the app didn't take over yet. Resolves to false if the draft has to stay open. */
   save,
+  textEditor,
   focus: () => textEditor.focus()
 })
 </script>
