@@ -2,14 +2,10 @@ import { Extension as TipTapExtension, Editor } from '@tiptap/core'
 import { EditorState, Plugin, PluginKey, Transaction } from '@tiptap/pm/state'
 import { isHistoryTransaction } from '@tiptap/pm/history'
 import { ySyncPluginKey } from '@tiptap/y-tiptap'
-import Suggestion, {
-  SuggestionProps,
-  SuggestionKeyDownProps,
-  SuggestionPluginKey
-} from '@tiptap/suggestion'
-import { VueRenderer } from '@tiptap/vue-3'
+import Suggestion, { SuggestionPluginKey } from '@tiptap/suggestion'
 import SlashCommandMenu from '../components/SlashCommandMenu.vue'
 import { EditorAction, EditorActionGroup } from '../composables'
+import { renderSuggestionMenu } from '../helpers/suggestionMenu'
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -38,11 +34,6 @@ export type FlatSlashCommandItem = EditorAction & {
 
 export interface SlashCommandsOptions {
   getGroups: () => EditorActionGroup[]
-}
-
-export interface SlashCommandMenuHandle {
-  onUpdate: (props: SuggestionProps<FlatSlashCommandItem>) => void
-  onKeyDown: (event: KeyboardEvent) => boolean
 }
 
 export function filterSlashCommandItems(
@@ -203,36 +194,7 @@ export const SlashCommands = TipTapExtension.create<SlashCommandsOptions>({
         command: ({ editor, range, props }) => {
           props.slashCommandAction({ editor, range })
         },
-        render: () => {
-          let renderer: VueRenderer | null = null
-
-          const getHandle = (): SlashCommandMenuHandle | null =>
-            (renderer?.ref as SlashCommandMenuHandle | undefined) ?? null
-
-          return {
-            onStart: (props) => {
-              renderer = new VueRenderer(SlashCommandMenu, {
-                props,
-                editor: props.editor
-              })
-              if (renderer.el) {
-                document.body.appendChild(renderer.el)
-              }
-            },
-            onUpdate: (props) => {
-              renderer?.updateProps(props)
-              getHandle()?.onUpdate(props)
-            },
-            onKeyDown: (props: SuggestionKeyDownProps) => {
-              return getHandle()?.onKeyDown(props.event) ?? false
-            },
-            onExit: () => {
-              renderer?.el?.remove()
-              renderer?.destroy()
-              renderer = null
-            }
-          }
-        }
+        render: renderSuggestionMenu<FlatSlashCommandItem>(SlashCommandMenu)
       })
     ]
   }
