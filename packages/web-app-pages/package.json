@@ -5,6 +5,7 @@
   "description": "OpenCloud web pages: read and write the notes of a folder like a wiki",
   "license": "AGPL-3.0",
   "dependencies": {
+    "jszip": "3.10.1",
     "lodash-es": "4.18.1"
   },
   "devDependencies": {
