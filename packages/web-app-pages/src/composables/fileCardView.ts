@@ -32,7 +32,13 @@ export function useFileCardView(space: SpaceResource, t: (s: string) => string, 
     return URL.createObjectURL(new Blob([body], { type: mimeType || undefined }))
   }
 
-  async function fillPreview(box: HTMLElement, node: PmNode, urls: string[]) {
+  /** object URLs of one card; a URL that arrives after the card is gone is revoked at once */
+  interface CardLife {
+    urls: string[]
+    destroyed: boolean
+  }
+
+  async function fillPreview(box: HTMLElement, node: PmNode, life: CardLife) {
     const { fileId, mimeType, name, size } = node.attrs
     const kind = previewKind(mimeType, name)
     try {
@@ -54,7 +60,11 @@ export function useFileCardView(space: SpaceResource, t: (s: string) => string, 
         el = Object.assign(document.createElement('img'), { src, alt: name })
       } else {
         const src = await blobUrl(fileId, mimeType)
-        urls.push(src)
+        if (life.destroyed) {
+          URL.revokeObjectURL(src)
+          return
+        }
+        life.urls.push(src)
         el =
           kind === 'pdf'
             ? Object.assign(document.createElement('iframe'), { src, title: name })
@@ -71,7 +81,7 @@ export function useFileCardView(space: SpaceResource, t: (s: string) => string, 
   return (editor: () => Editor | null) =>
     (initial: PmNode, view: Editor['view'], getPos: () => number | undefined) => {
       let node = initial
-      const urls: string[] = []
+      const life: CardLife = { urls: [], destroyed: false }
       const dom = document.createElement('div')
       dom.className = 'oc-file-card pages-file-card'
       dom.contentEditable = 'false'
@@ -121,7 +131,7 @@ export function useFileCardView(space: SpaceResource, t: (s: string) => string, 
         box.className = 'pages-file-card-preview'
         box.textContent = t('Loading preview …')
         dom.append(box)
-        fillPreview(box, node, urls)
+        fillPreview(box, node, life)
       }
 
       return {
@@ -137,7 +147,10 @@ export function useFileCardView(space: SpaceResource, t: (s: string) => string, 
         stopEvent: (e: Event) =>
           !!(e.target as HTMLElement).closest('button, a, video, audio, iframe'),
         ignoreMutation: () => true,
-        destroy: () => urls.forEach((u) => URL.revokeObjectURL(u))
+        destroy() {
+          life.destroyed = true
+          life.urls.forEach((u) => URL.revokeObjectURL(u))
+        }
       }
     }
 }

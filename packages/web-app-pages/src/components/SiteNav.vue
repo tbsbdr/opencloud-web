@@ -43,7 +43,11 @@ const meta = ref<FolderMeta>(emptyMeta())
 watch(
   () => props.folder,
   async () => {
-    const r = await props.load(props.folder)
+    // a folder that can't be listed just has no entries in the navigation
+    const r = await props.load(props.folder).catch((): null => null)
+    if (!r) {
+      return
+    }
     items.value = r.items.filter((e) => e.isFolder || isPageName(e.name))
     meta.value = r.meta
   },

@@ -75,7 +75,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, unref, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import { FolderMeta, emptyMeta, pageTitle } from '../composables/pageTree'
@@ -83,6 +83,7 @@ import {
   ResourceIcon,
   formatFileSize,
   formatRelativeDateFromJSDate,
+  useMessages,
   useRouter
 } from '@opencloud-eu/web-pkg'
 import { isPage, treeVersion, usePagesFs } from '../composables/usePagesFs'
@@ -118,18 +119,23 @@ watch(
   { immediate: true }
 )
 
+const { showErrorMessage } = useMessages()
 async function addPage() {
-  const last = items.value[items.value.length - 1]
-  const page = await createPage(
-    props.space,
-    props.folder,
-    $gettext('Untitled'),
-    last?.fileId || null
-  )
-  await router.push({
-    name: 'pages',
-    params: { driveAliasAndItem: props.space.driveAlias + page.path }
-  })
+  const last = unref(items).at(-1)
+  try {
+    const page = await createPage(
+      props.space,
+      props.folder,
+      $gettext('Untitled'),
+      last?.fileId || null
+    )
+    await router.push({
+      name: 'pages',
+      params: { driveAliasAndItem: props.space.driveAlias + page.path }
+    })
+  } catch (e) {
+    showErrorMessage({ title: $gettext('Page could not be created'), errors: [e as Error] })
+  }
 }
 </script>
 

@@ -15,7 +15,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, unref, watch, computed } from 'vue'
+import { computed, onBeforeUnmount, ref, unref, watch } from 'vue'
 import { AppWrapperRoute, useClientService, useRoute, useSpacesStore } from '@opencloud-eu/web-pkg'
 import { INDEX_FILE, join } from '../composables/pageTree'
 import { pageHooks } from '../composables/usePagesFs'
@@ -44,7 +44,10 @@ const folderTitle = computed(() =>
 // A folder opens its `_index.ocnote`, an empty route opens the personal space.
 watch(
   [() => unref(route).params.driveAliasAndItem, spaces],
-  async () => {
+  async (_new, _old, onCleanup) => {
+    // a slow answer for a route the user already left must not navigate back
+    let stale = false
+    onCleanup(() => (stale = true))
     folderMissingPage.value = false
     if (!unref(space)) {
       const first = spacesStore.personalSpace || unref(spaces)[0]
@@ -61,6 +64,9 @@ watch(
       () => true,
       () => false
     )
+    if (stale) {
+      return
+    }
     if (exists) {
       await go(unref(space)!, index, true)
     } else {
@@ -70,12 +76,18 @@ watch(
   { immediate: true }
 )
 
-pageHooks.relocate = (from, to) => {
+function relocate(from: string, to: string) {
   const current = unref(path)
   if (unref(space) && (current === from || current.startsWith(`${from}/`))) {
     go(unref(space)!, to + current.slice(from.length), true)
   }
 }
+pageHooks.relocate = relocate
+onBeforeUnmount(() => {
+  if (pageHooks.relocate === relocate) {
+    pageHooks.relocate = () => {}
+  }
+})
 
 async function createFolderPage() {
   const page = await fs.createFolderPage(unref(space)!, unref(path))

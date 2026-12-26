@@ -44,11 +44,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, unref, useId, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import type { Editor } from '@tiptap/vue-3'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
-import { ResourceIcon, useClientService } from '@opencloud-eu/web-pkg'
+import { ResourceIcon, useClientService, useMessages } from '@opencloud-eu/web-pkg'
 import { dirname, pageTitle } from '../composables/pageTree'
 import { usePagesFs } from '../composables/usePagesFs'
 
@@ -63,6 +63,7 @@ const props = defineProps<{
 const { $gettext } = useGettext()
 const clientService = useClientService()
 const fs = usePagesFs()
+const { showErrorMessage } = useMessages()
 const listId = `pages-suggest-${useId()}`
 
 const match = ref<{ from: number; to: number; query: string } | null>(null)
@@ -143,8 +144,7 @@ function search(query: string) {
   }, 200)
 }
 
-function insert(text: string, href: string) {
-  const m = match.value
+function insert(text: string, href: string, m = unref(match)) {
   if (!m || !props.editor) {
     return
   }
@@ -159,9 +159,14 @@ function insert(text: string, href: string) {
   match.value = null
 }
 async function createAndLink() {
-  const title = match.value!.query
-  const page = await fs.createPage(props.space, dirname(props.resource.path), title)
-  insert(pageTitle(page.name), page.privateLink)
+  // the typed [[query stays the place to link, even if the text changes while the page is created
+  const m = unref(match)!
+  try {
+    const page = await fs.createPage(props.space, dirname(props.resource.path), m.query)
+    insert(pageTitle(page.name), page.privateLink, m)
+  } catch (e) {
+    showErrorMessage({ title: $gettext('Page could not be created'), errors: [e as Error] })
+  }
 }
 function choose(i: number) {
   options.value[i]?.run()

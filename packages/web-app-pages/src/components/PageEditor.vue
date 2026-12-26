@@ -389,23 +389,26 @@ function installNodeViews() {
 }
 watch(
   () => unref(textEditor.editor),
-  (editor) => {
+  (editor, old) => {
+    old?.off('create', installNodeViews)
     installNodeViews()
     editor?.on('create', installNodeViews)
   },
   { immediate: true }
 )
+onBeforeUnmount(() => unref(textEditor.editor)?.off('create', installNodeViews))
 // the page content arrives via Yjs after mount, so poll briefly for the heading
 const hash = new URLSearchParams(window.location.search).get('section')
 if (hash) {
   let tries = 0
   const timer = setInterval(() => {
-    const el = bodyRef.value?.querySelector(`[data-toc-id="${CSS.escape(hash)}"]`)
+    const el = unref(bodyRef)?.querySelector(`[data-toc-id="${CSS.escape(hash)}"]`)
     if (el || ++tries > 25) {
       clearInterval(timer)
       el?.scrollIntoView({ block: 'start' })
     }
   }, 200)
+  onBeforeUnmount(() => clearInterval(timer))
 }
 
 // --- comments, dropped files, pasted images and links ---

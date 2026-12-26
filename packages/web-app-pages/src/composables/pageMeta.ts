@@ -1,4 +1,4 @@
-import { computed, ref, unref, watch } from 'vue'
+import { computed, onScopeDispose, ref, unref, watch } from 'vue'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import type { PageMeta } from './pageTree'
 import { type MetaRef, usePagesFs } from './usePagesFs'
@@ -10,20 +10,24 @@ export function usePageMeta(space: SpaceResource, resource: Resource) {
   const meta = ref<PageMeta>({})
   const coverUrl = ref('')
 
-  fs.metaRefFor(space, resource).then(async (r) => {
+  // without a meta ref the page simply shows no icon or cover; change() reports the problem
+  const ready = fs.metaRefFor(space, resource).then(async (r) => {
     metaRef.value = r
     meta.value = await fs.readPageMeta(space, r)
   })
+  ready.catch(() => {})
 
   // `file:<id>` covers are images in the assets folder, loaded with the user's credentials
   watch(
     () => unref(meta).cover,
     async (cover) => {
+      URL.revokeObjectURL(unref(coverUrl))
       coverUrl.value = cover?.startsWith('file:')
         ? await fs.coverUrl(space, cover.slice(5)).catch(() => '')
         : ''
     }
   )
+  onScopeDispose(() => URL.revokeObjectURL(unref(coverUrl)))
   const coverStyle = computed(() => {
     const cover = unref(meta).cover
     if (cover?.startsWith('color:')) {
@@ -33,6 +37,7 @@ export function usePageMeta(space: SpaceResource, resource: Resource) {
   })
 
   async function change(patch: PageMeta) {
+    await ready
     meta.value = { ...unref(meta), ...patch }
     await fs.setPageMeta(space, unref(metaRef)!, patch)
   }

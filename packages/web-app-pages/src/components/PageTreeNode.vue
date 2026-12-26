@@ -1,15 +1,7 @@
 <template>
-  <ul
-    class="pages-tree"
-    :role="depth === 0 ? 'tree' : 'group'"
-    :aria-label="depth === 0 ? $gettext('Pages') : undefined"
-  >
-    <li
-      v-for="item in items"
-      :key="item.fileId"
-      role="treeitem"
-      :aria-expanded="item.isFolder ? isOpen(item) : undefined"
-    >
+  <!-- a nested list of links, not an ARIA tree: that would need arrow key navigation -->
+  <ul class="pages-tree">
+    <li v-for="item in items" :key="item.fileId">
       <div
         class="pages-tree-row"
         :class="{ active: isActive(item), ['drop-' + dropHint(item)]: !!dropHint(item) }"
@@ -23,6 +15,7 @@
         <button
           v-if="item.isFolder"
           class="pages-tree-caret"
+          :aria-expanded="isOpen(item)"
           :aria-label="isOpen(item) ? $gettext('Collapse') : $gettext('Expand')"
           @click="toggle(item)"
         >
@@ -33,6 +26,7 @@
           v-if="isPage(item) || item.isFolder"
           class="pages-tree-link"
           :to="linkFor(item)"
+          :aria-current="isActive(item) ? 'page' : undefined"
           :title="$gettext('Alt+Up/Down to reorder')"
           @keydown.alt.up.prevent="emitMove(item, -1)"
           @keydown.alt.down.prevent="emitMove(item, 1)"
@@ -79,7 +73,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, unref, watch } from 'vue'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import { FolderMeta, INDEX_FILE, emptyMeta, pageTitle } from '../composables/pageTree'
 import { dragState, isPage, treeVersion, usePagesFs } from '../composables/usePagesFs'
@@ -110,8 +104,11 @@ const meta = ref<FolderMeta>(emptyMeta())
 const open = ref(new Set<string>())
 const dropOn = ref<{ id: string; position: 'before' | 'after' | 'inside' } | null>(null)
 
-async function load() {
-  const result = await listFolder(props.space, props.folder)
+async function load(stale: () => boolean) {
+  const result = await listFolder(props.space, props.folder).catch((): null => null)
+  if (!result || stale()) {
+    return
+  }
   items.value = result.items
   meta.value = result.meta
   result.items
@@ -120,10 +117,15 @@ async function load() {
     )
     .forEach((r) => open.value.add(r.fileId))
 }
-watch(() => [props.folder, treeVersion.value], load, { immediate: true })
 watch(
-  () => props.currentPath,
-  () => load()
+  () => [props.folder, props.currentPath, unref(treeVersion)],
+  (_new, _old, onCleanup) => {
+    // only the latest listing counts when several changes come in quick succession
+    let stale = false
+    onCleanup(() => (stale = true))
+    load(() => stale)
+  },
+  { immediate: true }
 )
 
 function isOpen(item: Resource) {

@@ -91,10 +91,14 @@ export function usePageInput(options: {
     }
     e.preventDefault()
     e.stopPropagation()
-    ed.chain()
-      .focus()
-      .setImage({ src: await downscaledDataUrl(image), alt: image.name })
-      .run()
+    try {
+      ed.chain()
+        .focus()
+        .setImage({ src: await downscaledDataUrl(image), alt: image.name })
+        .run()
+    } catch (err) {
+      options.onError(err)
+    }
   }
 
   return { dropActive, onDragOver, onDragLeave, onDrop, onPaste }
