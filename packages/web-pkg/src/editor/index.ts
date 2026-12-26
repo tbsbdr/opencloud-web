@@ -7,7 +7,7 @@ export type {
   TextEditorState,
   TextEditorLinkPanelRequest
 } from './types'
-export { useTextEditor, useContentStrategy } from './composables'
+export { useTextEditor, useContentStrategy, useNoteConverter } from './composables'
 export type {
   ContentTypeStrategy,
   ContentTypeStrategyOptions,
