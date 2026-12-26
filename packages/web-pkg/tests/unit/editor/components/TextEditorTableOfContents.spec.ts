@@ -19,11 +19,13 @@ async function getWrapper({ items = [] as TableOfContentData, expanded = true } 
   scrollContainer.getBoundingClientRect = () => ({ top: 0 }) as DOMRect
 
   const editor = {
-    state: { tableOfContents }
+    state: { tableOfContents },
+    editor: shallowRef({ view: { dom: document.body } })
   } as unknown as TextEditorInstance
 
   const wrapper = mount(TextEditorTableOfContents, {
     props: { editor, scrollContainer },
+    attachTo: document.body,
     global: { plugins: [...defaultPlugins()] }
   })
 
@@ -32,6 +34,10 @@ async function getWrapper({ items = [] as TableOfContentData, expanded = true } 
   }
 
   return { wrapper, tableOfContents, scrollContainer }
+}
+
+function isOpen(wrapper: Awaited<ReturnType<typeof getWrapper>>['wrapper']) {
+  return wrapper.find('.text-editor-table-of-contents-item').exists()
 }
 
 const headings = () => [
@@ -44,26 +50,16 @@ describe('TextEditorTableOfContents', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.useRealTimers()
+    document.body.innerHTML = ''
   })
 
-  it('shows a hint instead of an outline without headings', async () => {
-    const { wrapper } = await getWrapper()
+  it('shows nothing without headings, until some appear', async () => {
+    const { wrapper, tableOfContents } = await getWrapper({ expanded: false })
+    expect(wrapper.find('nav').exists()).toBe(false)
 
-    expect(wrapper.find('nav').exists()).toBe(true)
-    expect(wrapper.find('.text-editor-table-of-contents-empty').text()).toBe(
-      'Start editing your document to see the outline.'
-    )
-    expect(wrapper.find('.text-editor-table-of-contents-item').exists()).toBe(false)
-  })
-
-  it('replaces the hint once headings appear', async () => {
-    const { wrapper, tableOfContents } = await getWrapper()
-
-    tableOfContents.value = headings()
+    tableOfContents.value = [...headings(), createItem({ id: 'e', textContent: ' ', level: 1 })]
     await nextTick()
-
-    expect(wrapper.find('.text-editor-table-of-contents-empty').exists()).toBe(false)
-    expect(wrapper.findAll('.text-editor-table-of-contents-item')).toHaveLength(3)
+    expect(wrapper.findAll('.text-editor-table-of-contents-dash')).toHaveLength(3)
   })
 
   it('lists the headings, indented by level', async () => {
@@ -73,9 +69,9 @@ describe('TextEditorTableOfContents', () => {
     const entries = wrapper.findAll('.text-editor-table-of-contents-item')
 
     expect(entries.map((entry) => entry.text())).toEqual(['Title', 'Section', 'Other', 'Deep'])
-    expect(entries[0].attributes('style')).toContain('padding-inline-start: 0.5rem')
-    expect(entries[1].attributes('style')).toContain('padding-inline-start: 1.25rem')
-    expect(entries[3].attributes('style')).toContain('padding-inline-start: 2rem')
+    expect(entries[0].attributes('style')).toContain('padding-inline-start: 0.75rem')
+    expect(entries[1].attributes('style')).toContain('padding-inline-start: 1.5rem')
+    expect(entries[3].attributes('style')).toContain('padding-inline-start: 2.25rem')
   })
 
   it('follows changes to the headings', async () => {
@@ -89,30 +85,90 @@ describe('TextEditorTableOfContents', () => {
     ])
   })
 
-  it('starts collapsed and expands and collapses on toggle', async () => {
-    const { wrapper } = await getWrapper({ items: headings(), expanded: false })
-    const toggle = wrapper.find('.text-editor-table-of-contents-toggle')
-
-    expect(toggle.attributes('aria-expanded')).toBe('false')
-    expect(wrapper.find('.text-editor-table-of-contents-item').exists()).toBe(false)
-
-    await toggle.trigger('click')
-    expect(toggle.attributes('aria-expanded')).toBe('true')
-    expect(wrapper.findAll('.text-editor-table-of-contents-item')).toHaveLength(3)
-
-    await toggle.trigger('click')
-    expect(wrapper.find('.text-editor-table-of-contents-item').exists()).toBe(false)
+  it('does not indent a text that starts with second level headings', async () => {
+    const { wrapper } = await getWrapper({ items: headings().slice(1) })
+    expect(wrapper.find('.text-editor-table-of-contents-item').attributes('style')).toContain(
+      'padding-inline-start: 0.75rem'
+    )
   })
 
-  it('names the toggle by its visible text when expanded', async () => {
+  it('shows the headings while the mouse is over the dashes', async () => {
+    vi.useFakeTimers()
+    const { wrapper } = await getWrapper({ items: headings(), expanded: false })
+    const nav = wrapper.find('nav')
+    expect(isOpen(wrapper)).toBe(false)
+
+    await nav.trigger('pointerenter', { pointerType: 'mouse' })
+    expect(isOpen(wrapper)).toBe(true)
+
+    // coming back in time keeps it open
+    await nav.trigger('pointerleave', { pointerType: 'mouse' })
+    vi.advanceTimersByTime(100)
+    await nav.trigger('pointerenter', { pointerType: 'mouse' })
+    vi.advanceTimersByTime(500)
+    await nextTick()
+    expect(isOpen(wrapper)).toBe(true)
+
+    await nav.trigger('pointerleave', { pointerType: 'mouse' })
+    vi.advanceTimersByTime(200)
+    await nextTick()
+    expect(isOpen(wrapper)).toBe(false)
+  })
+
+  it('opens by keyboard or tap and closes on Escape', async () => {
     const { wrapper } = await getWrapper({ items: headings(), expanded: false })
     const toggle = wrapper.find('.text-editor-table-of-contents-toggle')
-
     expect(toggle.attributes('aria-label')).toBe('Show table of contents')
 
+    await wrapper.find('nav').trigger('pointerenter', { pointerType: 'touch' })
+    expect(isOpen(wrapper)).toBe(false)
+
     await toggle.trigger('click')
-    expect(toggle.attributes('aria-label')).toBeUndefined()
-    expect(toggle.text()).toBe('Outlines')
+    await nextTick()
+    expect(document.activeElement?.textContent.trim()).toBe('Title')
+
+    await wrapper.find('nav').trigger('keydown', { key: 'Escape' })
+    await nextTick()
+    expect(isOpen(wrapper)).toBe(false)
+    expect(document.activeElement).toBe(toggle.element)
+  })
+
+  it('closes on Escape while only the mouse is there', async () => {
+    const { wrapper } = await getWrapper({ items: headings(), expanded: false })
+    const text = document.body.appendChild(document.createElement('button'))
+    text.focus()
+    await wrapper.find('nav').trigger('pointerenter', { pointerType: 'mouse' })
+    text.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await nextTick()
+    expect(isOpen(wrapper)).toBe(false)
+    expect(document.activeElement).toBe(text)
+  })
+
+  it('stays open under the keyboard when the mouse passes by', async () => {
+    vi.useFakeTimers()
+    const { wrapper } = await getWrapper({ items: headings() })
+    await nextTick()
+    await wrapper.find('nav').trigger('pointerleave', { pointerType: 'mouse' })
+    vi.advanceTimersByTime(500)
+    await nextTick()
+    expect(isOpen(wrapper)).toBe(true)
+  })
+
+  it('closes after a choice, unless the mouse can move away', async () => {
+    const { wrapper } = await getWrapper({ items: headings() })
+    const choose = (pointerType: string) =>
+      wrapper.findAll('.text-editor-table-of-contents-item')[2].trigger('click', { pointerType })
+    await choose('mouse')
+    expect(isOpen(wrapper)).toBe(true)
+    await choose('touch')
+    expect(isOpen(wrapper)).toBe(false)
+  })
+
+  it('closes when the focus moves on', async () => {
+    const { wrapper } = await getWrapper({ items: headings() })
+    const relatedTarget = document.body.appendChild(document.createElement('button'))
+    await wrapper.find('nav').trigger('focusout', { relatedTarget })
+    expect(isOpen(wrapper)).toBe(false)
   })
 
   it('scrolls to a heading on click and marks it active', async () => {
@@ -122,9 +178,24 @@ describe('TextEditorTableOfContents', () => {
     await wrapper.findAll('.text-editor-table-of-contents-item')[2].trigger('click')
 
     expect(items[2].dom.scrollIntoView).toHaveBeenCalled()
+    await wrapper.find('.text-editor-table-of-contents-toggle').trigger('click')
     expect(
       wrapper.findAll('.text-editor-table-of-contents-item')[2].attributes('aria-current')
     ).toBe('location')
+  })
+
+  it('finds a heading the editor rendered again', async () => {
+    const items = headings()
+    items[2].dom.remove()
+    const rendered = document.body.appendChild(document.createElement('h2'))
+    rendered.dataset.tocId = 'c'
+    rendered.scrollIntoView = vi.fn()
+    rendered.getBoundingClientRect = () => ({ top: 1000 }) as DOMRect
+    const { wrapper } = await getWrapper({ items })
+    expect(wrapper.find('[aria-current="location"]').text()).toBe('Title')
+
+    await wrapper.findAll('.text-editor-table-of-contents-item')[2].trigger('click')
+    expect(rendered.scrollIntoView).toHaveBeenCalled()
   })
 
   it('marks the last heading scrolled past as active', async () => {
@@ -185,7 +256,9 @@ describe('TextEditorTableOfContents', () => {
       const active = () => wrapper.find('[aria-current="location"]').text()
       const scrollTop = mockListLayout()
 
-      await wrapper.findAll('.text-editor-table-of-contents-item')[2].trigger('click')
+      await wrapper
+        .findAll('.text-editor-table-of-contents-item')[2]
+        .trigger('click', { pointerType: 'mouse' })
       await scrollPastSection(items, scrollContainer)
 
       expect(scrollTop).not.toHaveBeenCalled()
