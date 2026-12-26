@@ -31,7 +31,7 @@ import type {
 import { DEFAULT_YDOC_FRAGMENT } from '../types'
 import { getYdocFinalNewline, setYdocFinalNewline } from '../yjsAdapter'
 import type { EditorAction, EditorActionGroup } from './useEditorActions'
-import { Mentions, SlashCommands } from '../extensions'
+import { BlockCommands, Mentions, SlashCommands } from '../extensions'
 import { useContentStrategy } from './useContentStrategy'
 import { useConfigStore } from '../../composables'
 import { useYjsCollaborators } from '../../composables/yjs'
@@ -146,6 +146,7 @@ export function useTextEditor(options: TextEditorOptions): TextEditorInstance {
   }, 250)
 
   const extensions = strategy.extensions({ yjs: Boolean(options.ydoc) })
+  extensions.push(BlockCommands)
   if (options.ydoc) {
     // Bind ProseMirror state to the shared Y.Doc. With Collaboration active,
     // the editor's initial content is read from the Y.Doc (not from the

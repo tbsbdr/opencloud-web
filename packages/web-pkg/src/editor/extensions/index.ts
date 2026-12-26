@@ -1,3 +1,4 @@
+export * from './blockCommands'
 export * from './codeBlockLowlight'
 export * from './frontmatter'
 export * from './frontmatterHighlight'
