@@ -1,3 +1,4 @@
+import type { CalloutVariant } from '../extensions/callout'
 import { computed, markRaw, ref, unref } from 'vue'
 import type { Component } from 'vue'
 import { getMarksBetween } from '@tiptap/core'
@@ -857,6 +858,29 @@ export function useEditorActions(state: TextEditorState) {
     }
   })
 
+  const callout = (
+    variant: CalloutVariant,
+    { title, icon }: { title: string; icon: string }
+  ): EditorAction => ({
+    id: `callout-${variant}`,
+    title,
+    description: $gettext('Highlighted box'),
+    icon,
+    keywords: ['callout', 'box', 'note', variant],
+    toolbarAction: (editor) => editor.chain().focus().toggleCallout(variant).run(),
+    slashCommandAction: ({ editor, range }) => {
+      editor.chain().focus().deleteRange(range).toggleCallout(variant).run()
+    },
+    isActive: (editor) => editor.isActive('callout', { variant }),
+    showInToolbar: false
+  })
+  const calloutInfo = () =>
+    callout('info', { title: $gettext('Info box'), icon: 'information-line' })
+  const calloutWarning = () =>
+    callout('warning', { title: $gettext('Warning box'), icon: 'error-warning-line' })
+  const calloutSuccess = () =>
+    callout('success', { title: $gettext('Success box'), icon: 'checkbox-circle-line' })
+
   // Frontmatter actions
   const hasFrontmatter = (editor: Editor) => {
     return editor.state.doc.firstChild?.type.name === 'frontmatter'
@@ -1117,6 +1141,9 @@ export function useEditorActions(state: TextEditorState) {
     imageUpload,
     imageCloud,
     horizontalRule,
+    calloutInfo,
+    calloutWarning,
+    calloutSuccess,
     frontmatter,
     // Table
     createTable,
