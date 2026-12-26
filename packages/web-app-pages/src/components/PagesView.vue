@@ -20,12 +20,21 @@
       class="min-h-0 flex-1"
       :class="isTextPage ? 'pages-prose overflow-auto pt-8 pb-24' : 'flex flex-col'"
     >
+      <page-title
+        v-if="isTextPage"
+        :key="titleResource.id"
+        class="pages-column mb-6"
+        :space="space"
+        :resource="titleResource"
+        :save="save"
+        @leave="app?.editor?.focus()"
+      />
       <embedded-app
         ref="app"
         :key="`${page.id}:${editorAction.name}`"
         :location="editorLocation"
         :is-inline="isTextPage"
-        :class="isTextPage ? 'pages-column' : 'min-h-0 flex-1'"
+        :class="{ 'min-h-0 flex-1': !isTextPage }"
         @file-changed="openFile"
       />
     </div>
@@ -42,11 +51,13 @@ import {
   NoContentMessage,
   useFileActions,
   useHideAppHeaderOnScroll,
+  useResourcesStore,
   useRouter
 } from '@opencloud-eu/web-pkg'
+import PageTitle from './PageTitle.vue'
 import { useCurrentPage } from '../composables/useCurrentPage'
 import { useOpenPage } from '../composables/useOpenPage'
-import { isTextPageName, pageIdQueryName } from '../helpers/pages'
+import { isIndexFile, isTextPageName, pageIdQueryName } from '../helpers/pages'
 import '../styles/prose.css'
 
 const { resources, space, isLoading } = defineProps<{
@@ -86,6 +97,15 @@ const editorLocation = computed(() => {
     : location
 })
 const isTextPage = computed(() => !!unref(page) && isTextPageName(unref(page).name))
+
+const resourcesStore = useResourcesStore()
+// the page of a folder is named through its folder
+const titleResource = computed(() =>
+  isIndexFile(unref(page)) ? (resourcesStore.currentFolder ?? unref(page)) : unref(page)
+)
+async function save() {
+  return (await unref(app)?.confirmClose()) ?? true
+}
 
 const message = computed(() => {
   if (unref(page)) {
