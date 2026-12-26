@@ -20,7 +20,7 @@
           :class="`block-action-${action.id}`"
           @click="action.run"
         >
-          <oc-icon :name="action.icon" fill-type="line" size="small" />
+          <oc-icon :name="action.icon" :fill-type="action.iconFillType ?? 'line'" size="small" />
           <span v-text="action.title" />
         </oc-button>
       </li>
@@ -77,15 +77,19 @@ const viewActions = computed(() => {
   if (!isTextBlock() || node.type.spec.code || !node.textContent) {
     return []
   }
-  return (unref(textEditor.state.viewActions) ?? []).map(toBlockAction)
+  // a menu inside of this one would be one too many
+  return (unref(textEditor.state.viewActions) ?? [])
+    .flatMap((action) => action.childActions ?? action)
+    .map(toBlockAction)
 })
 // runs once the menu is closed, the view may want to have the focus afterwards
 let pendingAction: EditorAction['toolbarAction'] | null = null
-function toBlockAction({ id, title, icon, toolbarAction }: EditorAction) {
+function toBlockAction({ id, title, icon, iconFillType, toolbarAction }: EditorAction) {
   return {
     id,
     title,
     icon,
+    iconFillType,
     run: () => {
       const block = getSelectedBlock()
       if (block) {
@@ -96,7 +100,10 @@ function toBlockAction({ id, title, icon, toolbarAction }: EditorAction) {
   }
 }
 
-const blockActions = computed(() => [
+type BlockAction = Pick<EditorAction, 'id' | 'title' | 'icon' | 'iconFillType'> & {
+  run: () => void
+}
+const blockActions = computed<BlockAction[]>(() => [
   {
     id: 'move-up',
     title: $gettext('Move up'),
