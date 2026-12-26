@@ -16,6 +16,7 @@
       @publish="publishOpen = true"
       @print="print"
       @export="exportPage"
+      @ai="onAi"
       @toggle-toolbar="toggleToolbar"
       @shortcuts="showShortcuts"
       @comments="comments.open(null)"
@@ -153,6 +154,7 @@ import { usePageGuards } from '../composables/pageGuards'
 import { useSectionScroll } from '../composables/sectionScroll'
 import { usePageKeys } from '../composables/pageKeys'
 import { download, usePageFormats } from '../composables/pageFormats'
+import { usePageAi } from '../composables/pageAi'
 import { usePageMeta } from '../composables/pageMeta'
 import { usePageComments } from '../composables/pageComments'
 import { usePageInput } from '../composables/pageInput'
@@ -241,11 +243,16 @@ const textEditor = useTextEditor({
   mentions,
   tableOfContents: true
 })
+const editorRef = toRef(() => unref(textEditor.editor))
 
 function applyTemplate(t: PageTemplate) {
   unref(textEditor.editor)?.chain().focus().setContent(t.content()).run()
 }
 
+const pageAi = usePageAi(editorRef)
+function onAi(action: 'summarize' | 'continue' | 'settings') {
+  return action === 'settings' ? pageAi.openSettings() : pageAi.onPage(action)
+}
 const formats = usePageFormats()
 async function exportPage(format: 'markdown' | 'docx') {
   const doc = unref(textEditor.editor)?.getJSON()
@@ -326,7 +333,6 @@ function showShortcuts() {
     hideConfirmButton: true
   })
 }
-const editorRef = toRef(() => unref(textEditor.editor))
 const keys = usePageKeys({
   editor: editorRef,
   body: bodyRef,

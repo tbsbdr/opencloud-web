@@ -27,13 +27,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, toRef, unref, watch } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
 import { TextEditorToolbar } from '@opencloud-eu/web-pkg/editor'
 import { useGettext } from 'vue3-gettext'
 import MenuButton from './MenuButton.vue'
 import type { MenuItem } from '../types'
 import { blockAt } from '../composables/editorCommands'
+import { usePageAi } from '../composables/pageAi'
 
 // Loop-style: formatting appears at the selection instead of a permanent toolbar.
 const props = defineProps<{ editor: Editor | null; container: HTMLElement | null }>()
@@ -148,8 +149,49 @@ const moreItems = computed<MenuItem[]>(() => [
     icon: 'links',
     run: insertPageLink
   },
-  { label: $gettext('Element below …'), icon: 'add-box', run: insertBelow }
+  { label: $gettext('Element below …'), icon: 'add-box', run: insertBelow },
+  ...aiItems()
 ])
+// the user's own AI on the selection; without settings the menu offers to set it up
+const ai = usePageAi(toRef(() => props.editor))
+function aiItems(): MenuItem[] {
+  if (!unref(ai.configured)) {
+    return [
+      {
+        section: $gettext('AI'),
+        label: $gettext('Set up AI …'),
+        icon: 'sparkling',
+        run: ai.openSettings
+      }
+    ]
+  }
+  return [
+    {
+      section: $gettext('AI'),
+      label: $gettext('Summarize'),
+      icon: 'file-list-3',
+      run: () => ai.onSelection('summarize')
+    },
+    { label: $gettext('Rewrite'), icon: 'quill-pen', run: () => ai.onSelection('rewrite') },
+    {
+      label: $gettext('Translate to %{language}', { language: 'English' }),
+      icon: 'translate-2',
+      fill: 'none',
+      run: () => ai.onSelection('translate', 'English')
+    },
+    ...(ai.uiLanguage
+      ? [
+          {
+            label: $gettext('Translate to %{language}', { language: ai.uiLanguage }),
+            icon: 'translate-2',
+            fill: 'none' as const,
+            run: () => ai.onSelection('translate', ai.uiLanguage!)
+          }
+        ]
+      : []),
+    { label: $gettext('Continue writing'), icon: 'edit-2', run: () => ai.onSelection('continue') }
+  ]
+}
 // typing [[ after the selection opens the page search (LinkSuggest)
 function insertPageLink() {
   const editor = props.editor

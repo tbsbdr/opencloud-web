@@ -57,6 +57,7 @@ const emit = defineEmits<{
   (e: 'publish'): void
   (e: 'print'): void
   (e: 'export', format: 'markdown' | 'docx'): void
+  (e: 'ai', action: 'summarize' | 'continue' | 'settings'): void
   (e: 'toggle-toolbar'): void
   (e: 'shortcuts'): void
   (e: 'comments'): void
@@ -127,6 +128,14 @@ const moreItems = computed<MenuItem[]>(() => [
   },
   { label: $gettext('Markdown'), icon: 'markdown', run: () => emit('export', 'markdown') },
   { label: $gettext('Word'), icon: 'file-word', run: () => emit('export', 'docx') },
+  {
+    section: $gettext('AI'),
+    label: $gettext('Summarize page'),
+    icon: 'file-list-3',
+    run: () => emit('ai', 'summarize')
+  },
+  { label: $gettext('Continue writing'), icon: 'edit-2', run: () => emit('ai', 'continue') },
+  { label: $gettext('AI settings …'), icon: 'settings-3', run: () => emit('ai', 'settings') },
   { label: $gettext('Keyboard shortcuts'), icon: 'keyboard', run: () => emit('shortcuts') }
 ])
 </script>

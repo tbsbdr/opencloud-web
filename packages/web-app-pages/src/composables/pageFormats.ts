@@ -86,5 +86,5 @@ export function usePageFormats() {
     }
   }
 
-  return { toMarkdown, toDocx, markdownToPage }
+  return { markdown, toMarkdown, toDocx, markdownToPage }
 }
