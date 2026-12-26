@@ -8,7 +8,7 @@
     class="text-editor-selection-toolbar z-10"
   >
     <TextEditorToolbar
-      class="w-md max-w-[calc(100vw-3rem)] rounded-md border border-role-border bg-role-surface px-1 shadow-lg"
+      class="w-lg max-w-[calc(100vw-3rem)] rounded-md border border-role-border bg-role-surface px-1 shadow-lg"
       :actions-to-display="actionIds"
       :show-status="false"
     />
