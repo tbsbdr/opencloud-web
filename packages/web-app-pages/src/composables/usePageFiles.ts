@@ -17,6 +17,7 @@ import {
 import { indexFileNames } from '../helpers/pages'
 import { normalizePath } from '../helpers/path'
 import { useFolderMeta } from './useFolderMeta'
+import { getSafeFileName } from './usePageTitle'
 import { useTreeRefresh } from './useTreeRefresh'
 
 const pageExtension = 'ocnote'
@@ -80,9 +81,14 @@ export function usePageFiles() {
     return file
   }
 
-  /** Creates an empty page. */
-  function createPage(space: SpaceResource, folderPath: string) {
-    return createFile(space, folderPath, `${$gettext('Untitled')}.${pageExtension}`, '')
+  /** Creates a page, an empty one if there is no content for it yet. */
+  function createPage(
+    space: SpaceResource,
+    folderPath: string,
+    { title = '', content = '' }: { title?: string; content?: string } = {}
+  ) {
+    const name = getSafeFileName(title) || $gettext('Untitled')
+    return createFile(space, folderPath, `${name}.${pageExtension}`, content)
   }
 
   /** Stores a file of the device next to the pages of a folder. */

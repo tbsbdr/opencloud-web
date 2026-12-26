@@ -16,6 +16,7 @@ import PageControls from './components/PageControls.vue'
 import { useAddSubpageAction } from './composables/useAddSubpageAction'
 import { useFolderMetaSync } from './composables/useFolderMetaSync'
 import { useExportPageAction } from './composables/useExportPageAction'
+import { useImportPageAction } from './composables/useImportPageAction'
 import { useIsOpenPage } from './composables/useIsOpenPage'
 import { useOpenPage } from './composables/useOpenPage'
 import { useOpenPageAction } from './composables/useOpenPageAction'
@@ -50,6 +51,7 @@ export default defineWebApplication({
     const { action: addSubpageAction } = useAddSubpageAction()
     const { action: publishAction } = usePublishAction()
     const { action: exportPageAction } = useExportPageAction()
+    const { action: importPageAction } = useImportPageAction()
     const { getTargets } = useWebsiteTargets()
     const navTree = usePagesNavTree()
     usePagesRoute()
@@ -115,6 +117,12 @@ export default defineWebApplication({
       }
     }
 
+    const importPage: ActionExtension = {
+      id: `${extensionPrefix}.import`,
+      type: 'action',
+      extensionPointIds: ['app.files.upload-menu'],
+      action: importPageAction
+    }
     const exportPage: ActionExtension = {
       id: `${extensionPrefix}.export`,
       type: 'action',
@@ -147,6 +155,7 @@ export default defineWebApplication({
       defaultAction,
       addSubpage,
       commentsPanel,
+      importPage,
       exportPage,
       publish,
       publishPanel
