@@ -59,20 +59,35 @@ export function usePageFiles() {
     }
   }
 
-  /** Creates an empty page, numbered if there is one without a name already. */
-  async function createPage(space: SpaceResource, folderPath: string) {
+  /** Creates a file, numbered if there is one with that name already. */
+  async function createFile(
+    space: SpaceResource,
+    folderPath: string,
+    name: string,
+    content: string | ArrayBuffer
+  ) {
     const { children } = await webdav.listFiles(space, { path: folderPath })
-    const defaultName = `${$gettext('Untitled')}.${pageExtension}`
-    const name = children.some((child) => child.name === defaultName)
-      ? resolveFileNameDuplicate(defaultName, pageExtension, children)
-      : defaultName
-    const page = await webdav.putFileContents(space, {
-      path: urlJoin(folderPath, name),
-      content: '',
+    const extension = name.includes('.') ? name.split('.').pop() : ''
+    const freeName = children.some((child) => child.name === name)
+      ? resolveFileNameDuplicate(name, extension, children)
+      : name
+    const file = await webdav.putFileContents(space, {
+      path: urlJoin(folderPath, freeName),
+      content,
       overwrite: false
     })
-    showResource(space, page)
-    return page
+    showResource(space, file)
+    return file
+  }
+
+  /** Creates an empty page. */
+  function createPage(space: SpaceResource, folderPath: string) {
+    return createFile(space, folderPath, `${$gettext('Untitled')}.${pageExtension}`, '')
+  }
+
+  /** Stores a file of the device next to the pages of a folder. */
+  async function addFile(space: SpaceResource, folderPath: string, file: File) {
+    return createFile(space, folderPath, file.name, await file.arrayBuffer())
   }
 
   /**
@@ -135,5 +150,5 @@ export function usePageFiles() {
     return moved
   }
 
-  return { createPage, turnIntoFolder, movePage }
+  return { createPage, addFile, turnIntoFolder, movePage }
 }
