@@ -1,14 +1,15 @@
 <template>
   <div class="flex w-full">
-    <drop-zone />
+    <drop-zone v-if="!isFullView" />
     <whitespace-context-menu :space="space" />
-    <files-view-wrapper>
+    <files-view-wrapper :class="{ 'absolute inset-0': isFullView }">
       <app-bar
         :breadcrumbs="breadcrumbs"
         :breadcrumbs-context-actions-items="[currentFolder]"
         :has-bulk-actions="displayFullAppBar"
         :show-actions-on-selection="displayFullAppBar"
         :has-view-options="displayFullAppBar"
+        :show-actions-bar="!isFullView"
         :space="space"
         :view-modes="viewModes"
         @item-dropped="fileDropped"
@@ -17,7 +18,16 @@
           <quick-create-bar :space="space" />
         </template>
       </app-bar>
-      <app-loading-spinner v-if="areResourcesLoading" />
+      <component
+        :is="folderView.component"
+        v-if="isFullView && (areResourcesLoading || !folderNotFound)"
+        :resources="sortedResources"
+        :space="space"
+        :is-loading="areResourcesLoading"
+        class="min-h-0 flex-1"
+        v-bind="folderView.componentAttrs?.()"
+      />
+      <app-loading-spinner v-else-if="areResourcesLoading" />
       <template v-else>
         <not-found-message
           v-if="folderNotFound"
@@ -568,6 +578,11 @@ const displayFullAppBar = computed(() => {
   return !unref(displayResourceAsSingleResource)
 })
 
+// the view takes care of everything below the breadcrumbs itself
+const isFullView = computed(() => {
+  return unref(folderView)?.layout === 'full' && !unref(displayResourceAsSingleResource)
+})
+
 const isSpaceFrontpage = computed(() => {
   return isProjectSpaceResource(unref(space)) && props.item === '/'
 })
@@ -581,7 +596,7 @@ watch(
 
 useEventListener(document, 'paste', (event: ClipboardEvent) => {
   // Ignore file in clipboard if there are already files from OpenCloud in the clipboard
-  if (clipboardStore.resources.length || !unref(canUpload)) {
+  if (clipboardStore.resources.length || !unref(canUpload) || unref(isFullView)) {
     return
   }
   // Browsers only allow single files to be pasted for security reasons
