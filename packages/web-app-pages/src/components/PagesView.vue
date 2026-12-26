@@ -122,8 +122,9 @@ import { useHoldPage } from '../composables/useHoldPage'
 import { useMovePage } from '../composables/useMovePage'
 import { useOpenPage } from '../composables/useOpenPage'
 import { usePageComments } from '../composables/usePageComments'
+import { useSectionLinks } from '../composables/useSectionLinks'
 import { useTextAi } from '../composables/useTextAi'
-import { isIndexFile, isTextPageName, pageIdQueryName } from '../helpers/pages'
+import { isIndexFile, isTextPageName, pageIdQueryName, sectionQueryName } from '../helpers/pages'
 import '../styles/prose.css'
 
 const { resources, space, isLoading } = defineProps<{
@@ -171,12 +172,16 @@ const comments = usePageComments({
   file: () => unref(page),
   textEditor: () => unref(app)?.editor
 })
+const sectionLinks = useSectionLinks({
+  file: () => unref(page),
+  textEditor: () => unref(app)?.editor
+})
 const ai = useTextAi({
   resource: () => unref(page) ?? unref(draftFolder),
   textEditor: () => unref(openEditor)
 })
 watch(
-  [openEditor, () => [...unref(ai.actions), ...comments.actions]],
+  [openEditor, () => [...unref(ai.actions), ...comments.actions, ...unref(sectionLinks.actions)]],
   ([textEditor, actions]) => {
     if (textEditor?.state.viewActions) {
       textEditor.state.viewActions.value = actions
@@ -280,7 +285,12 @@ const message = computed(() => {
 
 function openFile(fileId: string) {
   return router.push({
-    query: { ...unref(router.currentRoute).query, [pageIdQueryName]: fileId }
+    query: {
+      ...unref(router.currentRoute).query,
+      [pageIdQueryName]: fileId,
+      // the section belongs to the page before
+      [sectionQueryName]: undefined
+    }
   })
 }
 

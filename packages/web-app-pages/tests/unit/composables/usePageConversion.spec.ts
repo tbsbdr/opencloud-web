@@ -35,6 +35,14 @@ describe('usePageConversion', () => {
     expect(title).toBe('Plan')
     expect(getTypes(content)).toEqual(['paragraph', 'bulletList'])
   })
+  it('gives headings the ids that links to a section need', async () => {
+    const { content } = await convert('a.md', encode('## One\n\n## Two'))
+    const ids = JSON.parse(content).content.map(
+      ({ attrs }: { attrs: Record<string, string> }) => attrs['data-toc-id']
+    )
+    expect(ids).toEqual([expect.any(String), expect.any(String)])
+    expect(ids[0]).not.toBe(ids[1])
+  })
   it('refuses other formats', async () => {
     await expect(convert('a.zip', encode(''))).rejects.toThrow()
   })
