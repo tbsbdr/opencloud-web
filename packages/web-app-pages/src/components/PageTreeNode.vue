@@ -129,7 +129,7 @@ watch(
 )
 
 function isOpen(item: Resource) {
-  return open.value.has(item.fileId)
+  return unref(open).has(item.fileId)
 }
 function toggle(item: Resource) {
   isOpen(item) ? open.value.delete(item.fileId) : open.value.add(item.fileId)
@@ -164,11 +164,11 @@ function onDragOver(e: DragEvent, item: Resource) {
   }
 }
 function dropHint(item: Resource) {
-  return dropOn.value?.id === item.fileId ? dropOn.value.position : ''
+  return unref(dropOn)?.id === item.fileId ? unref(dropOn).position : ''
 }
 function onDrop(target: Resource) {
   const node = dragState.node
-  const position = dropOn.value?.position || 'after'
+  const position = unref(dropOn)?.position || 'after'
   dropOn.value = null
   dragState.node = null
   if (node && node.fileId !== target.fileId) {

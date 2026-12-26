@@ -137,7 +137,7 @@ watch(
   async (d) => {
     if (d) {
       await nextTick()
-      draftInput.value?.$el.querySelector('textarea')?.focus()
+      unref(draftInput)?.$el.querySelector('textarea')?.focus()
     }
   },
   { immediate: true }

@@ -83,12 +83,12 @@ const options = computed(() => [
     hint: dirname(r.path).replace(/^\//, '') || $gettext('Top level'),
     run: () => insert(pageTitle(r.name), r.privateLink)
   })),
-  ...(match.value?.query
+  ...(unref(match)?.query
     ? [
         {
           key: 'new',
           resource: null,
-          label: $gettext('New page "%{name}"', { name: match.value.query }),
+          label: $gettext('New page "%{name}"', { name: unref(match).query }),
           hint: $gettext('next to this page'),
           run: createAndLink
         }
@@ -111,7 +111,7 @@ function detect() {
     return
   }
   const query = m[1]
-  if (query !== match.value?.query) {
+  if (query !== unref(match)?.query) {
     active.value = 0
     search(query)
   }
@@ -136,7 +136,7 @@ function search(query: string) {
         `name:"*${q}*"`,
         { limit: 8 }
       )
-      if (match.value?.query === query) {
+      if (unref(match)?.query === query) {
         results.value = resources as Resource[]
       }
     } catch {
@@ -172,19 +172,19 @@ async function createAndLink() {
   }
 }
 function choose(i: number) {
-  options.value[i]?.run()
+  unref(options)[i]?.run()
 }
 
 /** Called from the editor's keydown (capture), before ProseMirror sees the key. */
 function handleKey(e: KeyboardEvent) {
-  if (!match.value || !options.value.length) {
+  if (!unref(match) || !unref(options).length) {
     return false
   }
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-    const n = options.value.length
-    active.value = (active.value + (e.key === 'ArrowDown' ? 1 : n - 1)) % n
+    const n = unref(options).length
+    active.value = (unref(active) + (e.key === 'ArrowDown' ? 1 : n - 1)) % n
   } else if (e.key === 'Enter' || e.key === 'Tab') {
-    choose(active.value)
+    choose(unref(active))
   } else if (e.key === 'Escape') {
     match.value = null
   } else {

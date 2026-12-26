@@ -26,6 +26,7 @@ import {
   createTableOfContentsExtension,
   imageFileHandlerExtension,
   LayoutBlocks,
+  Details,
   MediaBlocks,
   type CalloutVariant
 } from '../../extensions'
@@ -85,7 +86,8 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
       LineHeight,
       FindAndReplace,
       createTableOfContentsExtension(editorState),
-      ...LayoutBlocks,
+      ...LayoutBlocks.filter((e) => e !== Details),
+      Details.configure({ toggleLabel: $gettext('Toggle section') }),
       ...MediaBlocks
     ]
   }

@@ -144,7 +144,10 @@ export const Embed = Node.create({
   },
   parseHTML() {
     return [
-      { tag: 'div[data-embed]', getAttrs: (el) => ({ url: safeUrl(el.getAttribute('data-embed')) }) }
+      {
+        tag: 'div[data-embed]',
+        getAttrs: (el) => ({ url: safeUrl(el.getAttribute('data-embed')) })
+      }
     ]
   },
   renderHTML({ node, HTMLAttributes }) {

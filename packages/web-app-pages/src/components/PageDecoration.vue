@@ -60,7 +60,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, unref } from 'vue'
 import type { PageMeta } from '../composables/pageTree'
 
 defineProps<{ meta: PageMeta; hasCover: boolean }>()
@@ -96,7 +96,7 @@ const emojis = [
 const colors = ['#cfe6f1', '#e0e0ff', '#f4e9ff', '#dbe4e8', '#20434f', '#e2baff']
 
 function toggle(p: 'icon' | 'cover') {
-  panel.value = panel.value === p ? null : p
+  panel.value = unref(panel) === p ? null : p
 }
 function pick(patch: PageMeta) {
   emit('change', patch)

@@ -29,7 +29,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import {
@@ -67,7 +67,7 @@ const { $gettext } = useGettext()
 const crumbBox = useTemplateRef<HTMLElement>('crumbBox')
 const crumbWidth = ref(0)
 const resize = new ResizeObserver(([e]) => (crumbWidth.value = Math.floor(e.contentRect.width)))
-onMounted(() => crumbBox.value && resize.observe(crumbBox.value))
+onMounted(() => unref(crumbBox) && resize.observe(unref(crumbBox)))
 onBeforeUnmount(() => resize.disconnect())
 const sideBar = useSideBar()
 

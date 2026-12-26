@@ -194,12 +194,12 @@ const sub = ref<'turn' | 'move' | null>(null)
 async function openSub(name: 'turn' | 'move') {
   sub.value = name
   await nextTick()
-  root.value?.querySelector<HTMLElement>('.pages-submenu [role=menuitem]')?.focus()
+  unref(root)?.querySelector<HTMLElement>('.pages-submenu [role=menuitem]')?.focus()
 }
 function closeSub() {
   const name = unref(sub)
   sub.value = null
-  root.value
+  unref(root)
     ?.querySelectorAll<HTMLElement>(':scope > ul > li > [role=menuitem]')
     [items.filter((x) => !x.heading || unref(sectionId)).findIndex((x) => x.sub === name)]?.focus()
 }
@@ -215,13 +215,13 @@ function focusStep(delta: number) {
 }
 
 function run(cmd: Cmd) {
-  if (props.editor && pos.value !== null) {
-    cmd(props.editor, pos.value)
+  if (props.editor && unref(pos) !== null) {
+    cmd(props.editor, unref(pos))
   }
   close()
 }
 function onDoc(e: MouseEvent) {
-  if (!root.value?.contains(e.target as Node)) {
+  if (!unref(root)?.contains(e.target as Node)) {
     close()
   }
 }
@@ -242,7 +242,7 @@ async function open(at: number, coords: { top: number; left: number }) {
   top.value = coords.top
   left.value = coords.left
   await nextTick()
-  root.value?.querySelector<HTMLElement>('[role=menuitem]')?.focus()
+  unref(root)?.querySelector<HTMLElement>('[role=menuitem]')?.focus()
   document.addEventListener('mousedown', onDoc, true)
 }
 onBeforeUnmount(close)

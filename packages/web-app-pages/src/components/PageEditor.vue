@@ -221,8 +221,8 @@ if (useAuthStore().userContextReady) {
 const publishOpen = ref(false)
 const toolbarVisible = ref(localStorage.getItem('pages.toolbar') === '1')
 function toggleToolbar() {
-  toolbarVisible.value = !toolbarVisible.value
-  localStorage.setItem('pages.toolbar', toolbarVisible.value ? '1' : '0')
+  toolbarVisible.value = !unref(toolbarVisible)
+  localStorage.setItem('pages.toolbar', unref(toolbarVisible) ? '1' : '0')
 }
 
 const textEditor = useTextEditor({
@@ -337,7 +337,7 @@ function onKeydown(e: KeyboardEvent) {
   const key = e.key.toLowerCase()
   const at = editor.state.selection.from
   const handled =
-    suggest.value?.handleKey(e) ||
+    unref(suggest)?.handleKey(e) ||
     (mod && key === '/' && (showShortcuts(), true)) ||
     (mod && e.shiftKey && key === 'h' && toggleHighlight(editor)) ||
     (mod && !e.shiftKey && key === 'd' && (duplicateBlock(editor, at), true)) ||
@@ -353,7 +353,7 @@ function onBodyClick(e: MouseEvent) {
   comments.onClick(e)
   const handle = (e.target as HTMLElement).closest('.custom-drag-handle')
   const editor = unref(textEditor.editor)
-  if (!handle || !editor || !bodyRef.value) {
+  if (!handle || !editor || !unref(bodyRef)) {
     return
   }
   const h = handle.getBoundingClientRect()
@@ -362,8 +362,8 @@ function onBodyClick(e: MouseEvent) {
   if (!hit) {
     return
   }
-  const box = bodyRef.value.getBoundingClientRect()
-  blockMenu.value?.open(hit.pos, { top: h.bottom - box.top + 4, left: h.left - box.left })
+  const box = unref(bodyRef).getBoundingClientRect()
+  unref(blockMenu)?.open(hit.pos, { top: h.bottom - box.top + 4, left: h.left - box.left })
 }
 // --- file cards get inline previews; ?section= links scroll to their heading ---
 const pasteMenu = useTemplateRef<InstanceType<typeof UrlPasteMenu>>('pasteMenu')
@@ -420,7 +420,7 @@ const input = usePageInput({
   space: props.space,
   resource: props.resource,
   isReadOnly: () => props.isReadOnly,
-  offerUrl: (url, at) => pasteMenu.value?.offer(url, at),
+  offerUrl: (url, at) => unref(pasteMenu)?.offer(url, at),
   onError: (e) =>
     showErrorMessage({ title: $gettext('Files could not be uploaded'), errors: [e as Error] })
 })

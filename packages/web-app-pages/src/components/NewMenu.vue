@@ -73,7 +73,7 @@
 </template>
 
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
+import { useTemplateRef, unref } from 'vue'
 import type { Resource } from '@opencloud-eu/web-client'
 import { ResourceIcon } from '@opencloud-eu/web-pkg'
 import { PAGE_EXT } from '../composables/pageTree'
@@ -90,7 +90,7 @@ function pickFiles() {
 }
 const docxInput = useTemplateRef<HTMLInputElement>('docxInput')
 function pickDocx() {
-  docxInput.value?.click()
+  unref(docxInput)?.click()
 }
 function onDocx(e: Event) {
   const el = e.target as HTMLInputElement

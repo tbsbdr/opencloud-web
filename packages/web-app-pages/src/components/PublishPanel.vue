@@ -16,9 +16,7 @@
       <section class="ext:flex ext:flex-col ext:gap-2">
         <h3 class="ext:m-0 ext:text-sm ext:font-semibold" v-text="$gettext('Address and access')" />
         <template v-if="link">
-          <p
-            class="ext:m-0 ext:flex ext:items-center ext:gap-2 ext:font-semibold"
-          >
+          <p class="ext:m-0 ext:flex ext:items-center ext:gap-2 ext:font-semibold">
             <oc-icon name="checkbox-circle" size="small" /> {{ $gettext('Published') }}
           </p>
           <code

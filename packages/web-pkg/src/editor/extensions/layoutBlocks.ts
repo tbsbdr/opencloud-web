@@ -96,8 +96,11 @@ export const DetailsContent = Node.create({
   }
 })
 
-export const Details = Node.create({
+export const Details = Node.create<{ toggleLabel: string }>({
   name: 'details',
+  addOptions() {
+    return { toggleLabel: 'Toggle section' }
+  },
   group: 'block',
   content: 'detailsSummary detailsContent',
   defining: true,
@@ -110,6 +113,7 @@ export const Details = Node.create({
   },
   // open/closed is a per-reader view state, so it lives in the DOM and is not shared via the document
   addNodeView() {
+    const { toggleLabel } = this.options
     return () => {
       const dom = document.createElement('div')
       dom.className = 'oc-details'
@@ -119,7 +123,7 @@ export const Details = Node.create({
       toggle.className = 'oc-details-toggle'
       toggle.contentEditable = 'false'
       toggle.setAttribute('aria-expanded', 'true')
-      toggle.setAttribute('aria-label', 'Toggle section')
+      toggle.setAttribute('aria-label', toggleLabel)
       toggle.addEventListener('mousedown', (e) => e.preventDefault())
       toggle.addEventListener('click', () => {
         const open = dom.dataset.open !== 'true'

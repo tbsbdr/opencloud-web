@@ -6,7 +6,9 @@
     :style="{ top: `${state.top}px`, left: `${state.left}px` }"
     role="menu"
     :aria-label="$gettext('Show pasted link as')"
-    @keydown.esc.stop="close"
+    @keydown.esc.stop="closeAndReturn"
+    @keydown.down.prevent="move(1)"
+    @keydown.up.prevent="move(-1)"
     @mousedown.prevent
   >
     <p v-text="$gettext('Show pasted link as')" />
@@ -15,7 +17,7 @@
       justify-content="left"
       role="menuitem"
       class="ext:w-full"
-      @click="close"
+      @click="closeAndReturn"
     >
       <oc-icon name="link" fill-type="line" size="small" /> {{ $gettext('Link') }}
     </oc-button>
@@ -43,7 +45,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, useTemplateRef } from 'vue'
+import { nextTick, onBeforeUnmount, ref, useTemplateRef, unref } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
 import { embedSrc } from '@opencloud-eu/web-pkg/editor'
 
@@ -62,15 +64,38 @@ const root = useTemplateRef<HTMLElement>('root')
 function close() {
   state.value = null
   document.removeEventListener('mousedown', onDoc, true)
+  props.editor?.view.dom.removeEventListener('keydown', onEditorKey, true)
   props.editor?.off('update', close)
 }
+function closeAndReturn() {
+  close()
+  props.editor?.commands.focus()
+}
+function items() {
+  return Array.from(unref(root)?.querySelectorAll<HTMLElement>('[role=menuitem]') || [])
+}
+function move(step: number) {
+  const list = items()
+  const i = list.indexOf(document.activeElement as HTMLElement)
+  list[(i + step + list.length) % list.length]?.focus()
+}
+// the caret stays in the text so typing goes on; Arrow down enters the offer, Escape drops it
+function onEditorKey(e: KeyboardEvent) {
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    close()
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault()
+    items()[0]?.focus()
+  }
+}
 function onDoc(e: MouseEvent) {
-  if (!root.value?.contains(e.target as Node)) {
+  if (!unref(root)?.contains(e.target as Node)) {
     close()
   }
 }
 function choose(kind: 'card' | 'embed') {
-  const s = state.value
+  const s = unref(state)
   if (s && props.editor) {
     const chain = props.editor.chain().focus().deleteRange({ from: s.from, to: s.to })
     ;(kind === 'card' ? chain.insertLinkCard(s.url) : chain.insertEmbed(s.url)).run()
@@ -96,6 +121,7 @@ async function offer(url: string, from: number) {
     embeddable: !!embedSrc(url)
   }
   document.addEventListener('mousedown', onDoc, true)
+  editor.view.dom.addEventListener('keydown', onEditorKey, true)
   // typing on dismisses the offer, like in Loop and Notion
   setTimeout(() => editor.on('update', close))
 }

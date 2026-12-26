@@ -113,7 +113,7 @@ const items = ref<Resource[]>([])
 const meta = ref<FolderMeta>(emptyMeta())
 
 watch(
-  () => treeVersion.value,
+  () => unref(treeVersion),
   async () => {
     const r = await listFolder(props.space, props.folder)
     items.value = r.items
