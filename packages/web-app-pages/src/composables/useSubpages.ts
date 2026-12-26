@@ -3,7 +3,6 @@ import { useGettext } from 'vue3-gettext'
 import { dirname, isSpaceResource, Resource, SpaceResource } from '@opencloud-eu/web-client'
 import {
   type NavTreeNode,
-  queryItemAsString,
   useMessages,
   useResourcesStore,
   useRouter,
@@ -14,6 +13,7 @@ import {
   createFolderLocation,
   createPageLocation,
   isNoteName,
+  isPageInRoute,
   pageIdQueryName
 } from '../helpers/pages'
 import { isPathAtOrBelow, rebasePath } from '../helpers/path'
@@ -95,8 +95,8 @@ export function useSubpages() {
     })
   }
 
-  function isOpen({ fileId }: Resource) {
-    return queryItemAsString(unref(router.currentRoute).query[pageIdQueryName]) === fileId
+  function isOpen(page: Resource) {
+    return isPageInRoute(unref(router.currentRoute), page)
   }
 
   /** Moves a page or folder below a note that has no subpages so far. Resolves to false if not. */

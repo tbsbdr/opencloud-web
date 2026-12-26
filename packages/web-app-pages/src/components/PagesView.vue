@@ -29,7 +29,9 @@
         :space="space"
         :resource="titleResource"
         :folder="resourcesStore.currentFolder"
-      />
+      >
+        <place-picker v-if="page && canMove(page)" :key="page.id" :space="space" :page="page" />
+      </page-decoration>
       <page-title
         v-if="isTextPage"
         :key="`title:${titleResource.id}`"
@@ -104,10 +106,12 @@ import FolderDraft from './FolderDraft.vue'
 import PageBacklinks from './PageBacklinks.vue'
 import PageDecoration from './PageDecoration.vue'
 import PageTitle from './PageTitle.vue'
+import PlacePicker from './PlacePicker.vue'
 import ReadOnlyBar from './ReadOnlyBar.vue'
 import TemplatePicker from './TemplatePicker.vue'
 import { useCurrentPage } from '../composables/useCurrentPage'
 import { useFileDrop } from '../composables/useFileDrop'
+import { useMovePage } from '../composables/useMovePage'
 import { useOpenPage } from '../composables/useOpenPage'
 import { usePageComments } from '../composables/usePageComments'
 import { isIndexFile, isTextPageName, pageIdQueryName } from '../helpers/pages'
@@ -124,6 +128,7 @@ const { $gettext } = useGettext()
 const router = useRouter()
 const { getAllOpenWithActions } = useFileActions()
 const { openPage } = useOpenPage()
+const { canMove } = useMovePage()
 const { showHeader } = useHideAppHeaderOnScroll(useTemplateRef<HTMLElement>('pagesView'))
 
 const { pageId, page } = useCurrentPage({

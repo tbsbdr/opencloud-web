@@ -26,6 +26,7 @@
         @change="(cover) => decorate({ cover })"
         @upload="uploadCover"
       />
+      <slot />
     </div>
     <div
       v-if="meta.icon"
