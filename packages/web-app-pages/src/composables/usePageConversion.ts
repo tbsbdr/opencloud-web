@@ -1,7 +1,7 @@
 import { useGettext } from 'vue3-gettext'
 import { useNoteConverter } from '@opencloud-eu/web-pkg/editor'
 import type { NoteContent } from '../helpers/noteContent'
-import { getSafeFileName } from './usePageTitle'
+import { getSafeFileName } from '../helpers/pages'
 
 // a file name can't be much longer
 const maxTitleLength = 100

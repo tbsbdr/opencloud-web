@@ -14,10 +14,9 @@ import {
   useClientService,
   useResourcesStore
 } from '@opencloud-eu/web-pkg'
-import { indexFileNames } from '../helpers/pages'
+import { getSafeFileName, indexFileNames } from '../helpers/pages'
 import { normalizePath } from '../helpers/path'
 import { useFolderMeta } from './useFolderMeta'
-import { getSafeFileName } from './usePageTitle'
 import { useTreeRefresh } from './useTreeRefresh'
 
 const pageExtension = 'ocnote'

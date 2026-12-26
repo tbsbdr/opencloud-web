@@ -1,12 +1,7 @@
 import { computed, ref, unref, watch } from 'vue'
 import { isSpaceResource, Resource, SpaceResource } from '@opencloud-eu/web-client'
 import { useAbility, useRenameResource, useUserStore } from '@opencloud-eu/web-pkg'
-import { getPageTitle } from '../helpers/pages'
-
-/** Without characters WebDAV or sync clients choke on. */
-export function getSafeFileName(title: string) {
-  return title.replace(/[\\/:*?"<>|]/g, '-').trim()
-}
+import { getPageTitle, getSafeFileName } from '../helpers/pages'
 
 /** The title of a page is the name of its file or folder, changing it renames that. */
 export function usePageTitle({
