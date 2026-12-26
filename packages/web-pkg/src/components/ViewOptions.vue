@@ -225,7 +225,11 @@ const setItemsPerPage = (value: PageSizeOption) => {
   }
 }
 
-const setViewMode = (mode: FolderView) => {
+async function setViewMode(mode: FolderView) {
+  const currentView = viewModes.find(({ name }) => name === unref(viewMode))
+  if (currentView?.confirmLeave && !(await currentView.confirmLeave())) {
+    return
+  }
   storedViewMode.value = mode.name
 }
 
