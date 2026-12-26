@@ -10,6 +10,7 @@ import {
 } from '@opencloud-eu/web-pkg'
 import { dirname, isPageName } from './pageTree'
 import { usePagesFs } from './usePagesFs'
+import { useDocxImport } from './docxImport'
 
 /**
  * Space, path and actions of the current Pages route. The page view, the sidebar nav and the
@@ -21,7 +22,8 @@ export function usePagesContext() {
   const router = useRouter()
   const clientService = useClientService()
   const spacesStore = useSpacesStore()
-  const { showErrorMessage } = useMessages()
+  const { showMessage, showErrorMessage } = useMessages()
+  const { docxToPage } = useDocxImport()
   const fs = usePagesFs()
   const driveAliasAndItem = useRouteParam('driveAliasAndItem')
 
@@ -87,6 +89,17 @@ export function usePagesContext() {
         )
       ),
     upload: (files: File[]) => guard(() => fs.uploadFiles(unref(space)!, currentFolder(), files)),
+    /** a new page next to the current one; the Word file itself is not kept */
+    importDocx: async (file: File) => {
+      const page = await guard(async () => {
+        const { title, content } = await docxToPage(file)
+        return fs.createPage(unref(space)!, currentFolder(), title, null, content)
+      })
+      if (page) {
+        showMessage({ title: $gettext('Word document imported') })
+        await open(page)
+      }
+    },
     addSubpage: async (item: Resource) =>
       open(await guard(() => fs.createSubpage(unref(space)!, item, $gettext('Untitled'))))
   }

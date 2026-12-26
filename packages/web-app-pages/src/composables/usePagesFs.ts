@@ -160,9 +160,16 @@ export function usePagesFs() {
     space: SpaceResource,
     folder: string,
     title: string,
-    afterId: string | null = null
+    afterId: string | null = null,
+    content = ''
   ) {
-    const page = await putNew(space, folder, `${safeFileName(title)}.${PAGE_EXT}`, PAGE_EXT)
+    const page = await putNew(
+      space,
+      folder,
+      `${safeFileName(title)}.${PAGE_EXT}`,
+      PAGE_EXT,
+      content
+    )
     await placeInFolder(space, folder, page.fileId, afterId, 'after')
     treeVersion.value++
     return page

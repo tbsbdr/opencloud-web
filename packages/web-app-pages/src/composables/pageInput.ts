@@ -1,23 +1,13 @@
 import { ref, unref, type Ref } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
-import { dirname, fitWithin } from './pageTree'
+import { dirname } from './pageTree'
+import { downscaledDataUrl } from './images'
 import { previewKind } from './fileCardView'
 import { usePagesFs } from './usePagesFs'
 
 const PASTE_IMAGE = /^image\/(png|jpeg|webp|bmp|avif)$/
 const URL_ONLY = /^https?:\/\/\S+$/
-
-/** Downscaled data URL; PNG screenshots become WebP, photos JPEG. */
-async function imageDataUrl(file: File) {
-  const bitmap = await createImageBitmap(file)
-  const { width, height } = fitWithin(bitmap.width, bitmap.height)
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, width, height)
-  return canvas.toDataURL(file.type === 'image/png' ? 'image/webp' : 'image/jpeg', 0.85)
-}
 
 function fileCard(r: Resource) {
   return {
@@ -103,7 +93,7 @@ export function usePageInput(options: {
     e.stopPropagation()
     ed.chain()
       .focus()
-      .setImage({ src: await imageDataUrl(image), alt: image.name })
+      .setImage({ src: await downscaledDataUrl(image), alt: image.name })
       .run()
   }
 

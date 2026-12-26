@@ -54,6 +54,20 @@
           @change="onUpload"
         />
       </li>
+      <li>
+        <oc-button class="w-full" justify-content="left" appearance="raw" @click="pickDocx">
+          <oc-icon name="file-word" fill-type="line" size-class="size-5" />
+          <span v-text="$gettext('Import Word document')" />
+        </oc-button>
+        <input
+          ref="docxInput"
+          type="file"
+          accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          class="hidden"
+          :aria-label="$gettext('Import Word document')"
+          @change="onDocx"
+        />
+      </li>
     </oc-list>
   </oc-drop>
 </template>
@@ -73,6 +87,18 @@ const folderIcon = { isFolder: true, extension: '' } as Resource
 const input = useTemplateRef<HTMLInputElement>('input')
 function pickFiles() {
   input.value?.click()
+}
+const docxInput = useTemplateRef<HTMLInputElement>('docxInput')
+function pickDocx() {
+  docxInput.value?.click()
+}
+function onDocx(e: Event) {
+  const el = e.target as HTMLInputElement
+  const file = el.files?.[0]
+  el.value = ''
+  if (file) {
+    ctx.importDocx(file)
+  }
 }
 function onUpload(e: Event) {
   const el = e.target as HTMLInputElement
