@@ -385,9 +385,13 @@
 }
 
 /* comment anchors */
+/* commented text; apps showing the threads use the same accent */
+:root {
+  --oc-comment-accent: rgb(224 176 0);
+}
 .text-editor-content .ProseMirror .oc-comment {
   background: rgb(255 212 0 / 0.22);
-  border-bottom: 2px solid rgb(224 176 0 / 0.8);
+  border-bottom: 2px solid var(--oc-comment-accent);
   cursor: pointer;
 }
 .text-editor-content .ProseMirror .oc-comment.oc-comment-active {

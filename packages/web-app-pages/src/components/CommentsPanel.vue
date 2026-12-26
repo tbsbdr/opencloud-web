@@ -159,8 +159,8 @@ watch(
   cursor: pointer;
 }
 .pages-thread.active {
-  border-color: rgb(224 176 0);
-  box-shadow: 0 0 0 1px rgb(224 176 0);
+  border-color: var(--oc-comment-accent);
+  box-shadow: 0 0 0 1px var(--oc-comment-accent);
   cursor: default;
 }
 .pages-quote {
@@ -175,7 +175,7 @@ watch(
 .pages-thread :is(blockquote, .pages-quote) {
   margin: 0;
   padding-inline-start: 8px;
-  border-inline-start: 3px solid rgb(224 176 0);
+  border-inline-start: 3px solid var(--oc-comment-accent);
   font-size: 0.75rem;
   opacity: 0.8;
   overflow: hidden;

@@ -47,9 +47,12 @@ export function deleteBlock(editor: Editor, pos: number) {
   }
 }
 
-/** ⌘⇧H: the editor has no highlight mark, a yellow text background serves the same purpose. */
+/**
+ * ⌘⇧H: the editor has no highlight mark, so it sets the "Light yellow" text background of the
+ * toolbar's palette, which the toolbar then shows as active.
+ */
 export function toggleHighlight(editor: Editor) {
   const current = editor.getAttributes('textStyle').backgroundColor
   const chain = editor.chain().focus()
-  return (current ? chain.unsetBackgroundColor() : chain.setBackgroundColor('#fff3a3')).run()
+  return (current ? chain.unsetBackgroundColor() : chain.setBackgroundColor('#ffffcc')).run()
 }
