@@ -1,6 +1,6 @@
 import { mock } from 'vitest-mock-extended'
 import { flushPromises } from '@vue/test-utils'
-import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
+import { HttpError, type Resource, type SpaceResource } from '@opencloud-eu/web-client'
 import { getVaultClaim, useMessages, type VaultClaim } from '@opencloud-eu/web-pkg'
 import { defaultComponentMocks, defaultPlugins, mount } from '@opencloud-eu/web-test-helpers'
 import FolderBoard from '../../../src/components/FolderBoard.vue'
@@ -70,6 +70,14 @@ describe('FolderBoard', () => {
     )
     const { wrapper } = getWrapper()
     expect(wrapper.findAll('h3').length).toBe(1)
+  })
+  it('explains when there is a file with that name already', async () => {
+    const { wrapper, movePage } = getWrapper()
+    movePage.mockRejectedValue(new HttpError('', { status: 412 } as Response, 412))
+    wrapper.findComponent(MoveCardMenu).vm.$emit('move', done)
+    await flushPromises()
+    const [message] = vi.mocked(useMessages().showErrorMessage).mock.lastCall
+    expect(message.desc).toBe('"a.md" already exists in "Done"')
   })
   it('tells when a card could not be moved', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)

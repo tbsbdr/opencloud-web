@@ -27,7 +27,7 @@
 <script setup lang="ts">
 import { computed, shallowRef, unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
-import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
+import { HttpError, type Resource, type SpaceResource } from '@opencloud-eu/web-client'
 import {
   getVaultClaim,
   useExtensionRegistry,
@@ -79,6 +79,16 @@ async function move(file: Resource, target: Resource) {
   try {
     await movePage(space, file, target)
   } catch (error) {
+    if (error instanceof HttpError && error.statusCode === 412) {
+      showErrorMessage({
+        title: $gettext('Page could not be moved'),
+        desc: $gettext('"%{name}" already exists in "%{folder}"', {
+          name: file.name,
+          folder: target.name
+        })
+      })
+      return
+    }
     console.error(error)
     showErrorMessage({ title: $gettext('Page could not be moved'), errors: [error] })
   }
