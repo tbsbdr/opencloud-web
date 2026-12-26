@@ -33,7 +33,13 @@
             />
           </template>
         </oc-breadcrumb>
-        <div v-if="hasViewOptions" id="files-app-bar-controls-right" class="flex">
+        <div
+          v-if="hasViewOptions"
+          id="files-app-bar-controls-right"
+          ref="rightControls"
+          class="flex"
+        >
+          <slot name="controls" />
           <view-options
             :view-modes="viewModes"
             :has-hidden-files="hasHiddenFiles"
@@ -170,6 +176,7 @@ const { selectedResources } = storeToRefs(resourcesStore)
 const { resetSelection } = resourcesStore
 
 const filesAppBar = useTemplateRef('filesAppBar')
+const rightControls = useTemplateRef('rightControls')
 
 const breadcrumbMaxWidth = ref<number>(0)
 const limitedScreenSpace = ref(false)
@@ -256,5 +263,6 @@ const onResize = () => {
     : window.innerWidth <= 1200
 }
 
-useResizeObserver(filesAppBar, onResize)
+// the controls leave less space for the breadcrumbs when they grow
+useResizeObserver([filesAppBar, rightControls], onResize)
 </script>

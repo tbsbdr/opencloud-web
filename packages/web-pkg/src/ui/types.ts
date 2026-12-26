@@ -28,6 +28,18 @@ export type FolderView = {
    * view has to stay. Navigations are up to the route guards of the component.
    */
   confirmLeave?: () => Promise<boolean>
+  /**
+   * The file the view shows in place of the folder, it then ends the breadcrumbs and the document
+   * title. Has to be reactive.
+   */
+  getOpenFile?: () => Resource | undefined
+  /**
+   * Query items of the route that only matter to the view, e.g. for the open file. The breadcrumbs
+   * leave them out.
+   */
+  queryItems?: string[]
+  /** Buttons of the view in the app bar, next to the view options. */
+  controls?: Component
 }
 
 /** An entry of the folder trees in the sidebar and the space it is shown in. */
