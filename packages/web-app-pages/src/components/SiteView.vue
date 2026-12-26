@@ -4,8 +4,9 @@
       <strong class="site-name">{{ siteName }}</strong>
     </header>
     <form v-if="needsPassword" class="site-password" @submit.prevent="unlock">
+      <p v-text="$gettext('This website is protected.')" />
       <label>
-        {{ $gettext('This website is protected. Password') }}
+        {{ $gettext('Password') }}
         <input v-model="passwordInput" type="password" autocomplete="current-password" />
       </label>
       <button type="submit" v-text="$gettext('Open')" />
@@ -177,6 +178,17 @@ function unlock() {
 .site-side {
   flex: none;
   width: 230px;
+}
+/* phones: the page list goes above the page */
+@media (max-width: 720px) {
+  .site-body {
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+  }
+  .site-side {
+    width: auto;
+  }
 }
 .site-article {
   flex: 1;
