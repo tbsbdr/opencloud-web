@@ -114,6 +114,7 @@ import { useFileDrop } from '../composables/useFileDrop'
 import { useMovePage } from '../composables/useMovePage'
 import { useOpenPage } from '../composables/useOpenPage'
 import { usePageComments } from '../composables/usePageComments'
+import { useTextAi } from '../composables/useTextAi'
 import { isIndexFile, isTextPageName, pageIdQueryName } from '../helpers/pages'
 import '../styles/prose.css'
 
@@ -160,6 +161,19 @@ const comments = usePageComments({
   file: () => unref(page),
   textEditor: () => unref(app)?.editor
 })
+const ai = useTextAi({
+  resource: () => unref(page) ?? unref(draftFolder),
+  textEditor: () => unref(openEditor)
+})
+watch(
+  [openEditor, () => [...unref(ai.actions), ...comments.actions]],
+  ([textEditor, actions]) => {
+    if (textEditor?.state.viewActions) {
+      textEditor.state.viewActions.value = actions
+    }
+  },
+  { immediate: true }
+)
 watch(
   [page, pageId, () => isLoading, () => resourcesStore.currentFolder],
   () => {
@@ -264,7 +278,7 @@ watch(
   [page, app, draftFolder],
   () => {
     const isOpen = !!unref(page) || !!unref(draftFolder)
-    openPage.value = isOpen ? { file: unref(page), app: unref(app), comments, save } : null
+    openPage.value = isOpen ? { file: unref(page), app: unref(app), comments, ai, save } : null
   },
   { immediate: true, flush: 'post' }
 )
