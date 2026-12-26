@@ -3,6 +3,7 @@
   <section :aria-label="folder.name">
     <div class="oc-text-editor size-full">
       <text-editor-provider :editor="textEditor">
+        <text-editor-selection-toolbar />
         <text-editor-content class="overflow-visible!" />
       </text-editor-provider>
     </div>
@@ -17,6 +18,7 @@ import {
   TextEditorContent,
   type TextEditorInstance,
   TextEditorProvider,
+  TextEditorSelectionToolbar,
   useTextEditor
 } from '@opencloud-eu/web-pkg/editor'
 import { useFolderDraft } from '../composables/useFolderDraft'
