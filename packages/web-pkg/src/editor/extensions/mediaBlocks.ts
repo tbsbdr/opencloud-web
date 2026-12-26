@@ -1,4 +1,4 @@
-import { Node, mergeAttributes } from '@tiptap/core'
+import { Node, mergeAttributes, type JSONContent } from '@tiptap/core'
 
 /**
  * Cards and embeds for rich notes. Apps can enhance the file card with a node view (previews
@@ -48,6 +48,8 @@ declare module '@tiptap/core' {
 }
 
 export const FileCard = Node.create({
+  renderMarkdown: (node: JSONContent) =>
+    `[${String(node.attrs?.name ?? '').replace(/[[\]]/g, '\\$&')}](${safeUrl(node.attrs?.href)})`,
   name: 'fileCard',
   group: 'block',
   atom: true,
@@ -91,6 +93,7 @@ export const FileCard = Node.create({
 })
 
 export const LinkCard = Node.create({
+  renderMarkdown: (node: JSONContent) => `<${safeUrl(node.attrs?.url)}>`,
   name: 'linkCard',
   group: 'block',
   atom: true,
@@ -135,6 +138,7 @@ export const LinkCard = Node.create({
 })
 
 export const Embed = Node.create({
+  renderMarkdown: (node: JSONContent) => `<${safeUrl(node.attrs?.url)}>`,
   name: 'embed',
   group: 'block',
   atom: true,

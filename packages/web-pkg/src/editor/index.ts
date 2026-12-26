@@ -21,3 +21,4 @@ export { default as TextEditorToolbar } from './components/TextEditorToolbar.vue
 export { default as TextEditorTableBubbleMenu } from './components/TextEditorTableBubbleMenu.vue'
 export { default as TextEditorLinkBubbleMenu } from './components/TextEditorLinkBubbleMenu.vue'
 export { embedSrc, safeUrl } from './extensions/mediaBlocks'
+export { createMarkdownConverter } from './markdownConverter'

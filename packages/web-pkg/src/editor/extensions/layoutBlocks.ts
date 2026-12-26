@@ -1,4 +1,4 @@
-import { Mark, Node, mergeAttributes } from '@tiptap/core'
+import { Mark, Node, mergeAttributes, type JSONContent } from '@tiptap/core'
 import { TextSelection } from '@tiptap/pm/state'
 
 /**
@@ -30,7 +30,20 @@ declare module '@tiptap/core' {
   }
 }
 
+type MarkdownHelpers = { renderChildren: (nodes: JSONContent[], separator?: string) => string }
+
+/** Markdown has no boxes, sections or columns: their blocks are written one after another. */
+function blocksToMarkdown(node: JSONContent, h: MarkdownHelpers) {
+  return h.renderChildren(node.content ?? [], '\n\n')
+}
+
 export const Callout = Node.create({
+  // a callout becomes a quote, the closest Markdown has
+  renderMarkdown: (node: JSONContent, h: MarkdownHelpers) =>
+    blocksToMarkdown(node, h)
+      .split('\n')
+      .map((line) => (line ? `> ${line}` : '>'))
+      .join('\n'),
   name: 'callout',
   group: 'block',
   content: 'block+',
@@ -61,6 +74,8 @@ export const Callout = Node.create({
 })
 
 export const DetailsSummary = Node.create({
+  renderMarkdown: (node: JSONContent, h: MarkdownHelpers) =>
+    `**${h.renderChildren(node.content ?? [])}**`,
   name: 'detailsSummary',
   content: 'inline*',
   defining: true,
@@ -85,6 +100,7 @@ export const DetailsSummary = Node.create({
 })
 
 export const DetailsContent = Node.create({
+  renderMarkdown: blocksToMarkdown,
   name: 'detailsContent',
   content: 'block+',
   defining: true,
@@ -97,6 +113,7 @@ export const DetailsContent = Node.create({
 })
 
 export const Details = Node.create<{ toggleLabel: string }>({
+  renderMarkdown: blocksToMarkdown,
   name: 'details',
   addOptions() {
     return { toggleLabel: 'Toggle section' }
@@ -156,6 +173,7 @@ export const Details = Node.create<{ toggleLabel: string }>({
 })
 
 export const Column = Node.create({
+  renderMarkdown: blocksToMarkdown,
   name: 'column',
   content: 'block+',
   isolating: true,
@@ -168,6 +186,7 @@ export const Column = Node.create({
 })
 
 export const Columns = Node.create({
+  renderMarkdown: blocksToMarkdown,
   name: 'columns',
   group: 'block',
   content: 'column{2,4}',
