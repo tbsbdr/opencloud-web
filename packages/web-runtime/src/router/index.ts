@@ -63,19 +63,19 @@ const routes: readonly RouteRecordRaw[] = [
     path: '/login',
     name: routeNames.login,
     component: LoginPage,
-    meta: { title: $gettext('Login'), authContext: 'anonymous' }
+    meta: { title: $gettext('Login'), authContext: 'anonymous', layout: 'bare' }
   },
   {
     path: '/logout',
     name: routeNames.logout,
     component: LogoutPage,
-    meta: { title: $gettext('Logout'), authContext: 'anonymous' }
+    meta: { title: $gettext('Logout'), authContext: 'anonymous', layout: 'plain' }
   },
   {
     path: '/web-oidc-callback',
     name: routeNames.oidcCallback,
     component: OidcCallbackPage,
-    meta: { title: $gettext('OIDC callback'), authContext: 'anonymous' }
+    meta: { title: $gettext('OIDC callback'), authContext: 'anonymous', layout: 'bare' }
   },
   {
     path: '/f/:fileId',
@@ -87,7 +87,7 @@ const routes: readonly RouteRecordRaw[] = [
     path: '/s/:token/:driveAliasAndItem(.*)?',
     name: routeNames.resolvePublicLink,
     component: ResolvePublicLinkPage,
-    meta: { title: $gettext('Public link'), authContext: 'anonymous' }
+    meta: { title: $gettext('Public link'), authContext: 'anonymous', layout: 'plain' }
   },
   {
     path: '/o/:token/:driveAliasAndItem(.*)?',
@@ -99,19 +99,19 @@ const routes: readonly RouteRecordRaw[] = [
     path: '/g/renew/:permissionId',
     name: routeNames.renewGuestLink,
     component: RenewGuestLinkPage,
-    meta: { title: $gettext('Guest invitation'), authContext: 'anonymous' }
+    meta: { title: $gettext('Guest invitation'), authContext: 'anonymous', layout: 'plain' }
   },
   {
     path: '/g/:token',
     name: routeNames.resolveGuestLink,
     component: ResolveGuestLinkPage,
-    meta: { title: $gettext('Guest invitation'), authContext: 'anonymous' }
+    meta: { title: $gettext('Guest invitation'), authContext: 'anonymous', layout: 'plain' }
   },
   {
     path: '/access-denied',
     name: routeNames.accessDenied,
     component: AccessDeniedPage,
-    meta: { title: $gettext('Access denied'), authContext: 'anonymous' }
+    meta: { title: $gettext('Access denied'), authContext: 'anonymous', layout: 'plain' }
   },
   {
     path: '/account',

@@ -1,29 +1,38 @@
 import { ref, unref } from 'vue'
-import { Router } from 'vue-router'
+import { RouteMeta, Router } from 'vue-router'
 import { useLayout } from '../../../../src/composables/layout/useLayout'
+import { router as runtimeRouter } from '../../../../src/router'
+
+function getLayoutType(currentRoute: { name?: string; meta: RouteMeta }) {
+  const router = { currentRoute: ref(currentRoute) } as unknown as Router
+  return unref(useLayout({ router }).layoutType)
+}
 
 describe('useLayout', () => {
-  it.each([
-    ['login', 'bare'],
-    ['oidcCallback', 'bare'],
-    ['logout', 'plain'],
-    ['resolvePublicLink', 'plain'],
-    ['resolveGuestLink', 'plain'],
-    ['renewGuestLink', 'plain'],
-    ['accessDenied', 'plain'],
-    ['files-spaces-generic', 'application'],
-    ['files-guest-link', 'application']
-  ])('renders the %s route in the %s layout', (name, expected) => {
-    const router = { currentRoute: ref({ name }) } as unknown as Router
-    const { layoutType } = useLayout({ router })
+  it.each(['bare', 'plain', 'application'] as const)('uses the %s layout of a route', (layout) => {
+    expect(getLayoutType({ name: 'some-route', meta: { layout } })).toEqual(layout)
+  })
 
-    expect(unref(layoutType)).toEqual(expected)
+  it('uses the application layout for a route that states none', () => {
+    expect(getLayoutType({ name: 'some-route', meta: {} })).toEqual('application')
   })
 
   it('falls back to the bare layout before a route is resolved', () => {
-    const router = { currentRoute: ref({ name: undefined }) } as unknown as Router
-    const { layoutType } = useLayout({ router })
+    expect(getLayoutType({ meta: {} })).toEqual('bare')
+  })
 
-    expect(unref(layoutType)).toEqual('bare')
+  it.each([
+    ['/login', 'bare'],
+    ['/web-oidc-callback', 'bare'],
+    ['/logout', 'plain'],
+    ['/s/token', 'plain'],
+    ['/g/token', 'plain'],
+    ['/g/renew/id', 'plain'],
+    ['/access-denied', 'plain'],
+    ['/account/information', 'application'],
+    ['/f/id', 'application']
+  ])('shows %s in the %s layout', (path, expected) => {
+    const { name, meta } = runtimeRouter.resolve(path)
+    expect(getLayoutType({ name: name as string, meta })).toEqual(expected)
   })
 })
