@@ -87,7 +87,7 @@ describe('useSubpages', () => {
     expect(router.push).toHaveBeenCalledTimes(1)
   })
   it('changes nothing if the open page can not be saved', async () => {
-    useOpenPage().openPage.value = { app: null, save: () => Promise.resolve(false) }
+    useOpenPage().openPage.value = { app: null, comments: null, save: () => Promise.resolve(false) }
     const { addSubpage, nestPage, files } = setup()
     await addSubpage(space, note)
     expect(await nestPage(space, page, note)).toBe(false)

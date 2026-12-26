@@ -924,6 +924,9 @@ importers:
       '@opencloud-eu/web-test-helpers':
         specifier: workspace:*
         version: link:../web-test-helpers
+      yjs:
+        specifier: ^13.6.0
+        version: 13.6.33
 
   packages/web-app-pdf-viewer:
     dependencies:

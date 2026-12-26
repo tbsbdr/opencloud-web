@@ -9,6 +9,9 @@ import { createFileRouteOptions, createLocationSpaces } from '@opencloud-eu/web-
 /** Name of the folder view. */
 export const pagesViewMode = 'resource-pages'
 
+/** Name of the panel in the sidebar. */
+export const commentsPanelName = 'page-comments'
+
 /** Query item with the file id of the page that is open in the folder of the route. */
 export const pageIdQueryName = 'pageId'
 
