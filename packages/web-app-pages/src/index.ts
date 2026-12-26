@@ -7,6 +7,8 @@ import {
   defineWebApplication
 } from '@opencloud-eu/web-pkg'
 import translations from 'virtual:l10n'
+// TODO: from source like vite.config.ts, use '@opencloud-eu/extension-sdk/tailwind.css' once the SDK is published
+import '../../extension-sdk/src/tailwind.css'
 import { PAGE_EXTS } from './composables/pageTree'
 
 // the entry only registers the app; everything else loads on first use

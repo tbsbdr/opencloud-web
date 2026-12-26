@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="match"
-    class="pages-suggest absolute z-10 w-80 rounded-lg border bg-role-surface p-1 shadow-lg"
+    class="pages-suggest ext:absolute ext:z-10 ext:w-80 ext:rounded-lg ext:border ext:bg-role-surface ext:p-1 ext:shadow-lg"
     :style="{ top: `${pos.top}px`, left: `${pos.left}px` }"
     @mousedown.prevent
   >
@@ -9,7 +9,7 @@
       :id="listId"
       role="listbox"
       :aria-label="$gettext('Link to a page or file')"
-      class="m-0 list-none p-0"
+      class="ext:m-0 ext:list-none ext:p-0"
     >
       <li
         v-for="(o, i) in options"
@@ -17,25 +17,28 @@
         :key="o.key"
         role="option"
         :aria-selected="i === active"
-        class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5"
-        :class="{ 'bg-role-secondary-container': i === active }"
+        class="ext:flex ext:cursor-pointer ext:items-center ext:gap-2 ext:rounded-md ext:px-2 ext:py-1.5"
+        :class="{ 'ext:bg-role-secondary-container': i === active }"
         @click="choose(i)"
         @mouseenter="active = i"
       >
         <resource-icon v-if="o.resource" :resource="o.resource" size="medium" />
         <oc-icon v-else name="add" fill-type="line" />
-        <span class="flex min-w-0 flex-col">
-          <strong class="truncate">{{ o.label }}</strong>
-          <small class="truncate text-role-on-surface-variant">{{ o.hint }}</small>
+        <span class="ext:flex ext:min-w-0 ext:flex-col">
+          <strong class="ext:truncate">{{ o.label }}</strong>
+          <small class="ext:truncate ext:text-role-on-surface-variant">{{ o.hint }}</small>
         </span>
       </li>
-      <li v-if="loading && !results.length" class="px-2 py-1.5 text-role-on-surface-variant">
+      <li
+        v-if="loading && !results.length"
+        class="ext:px-2 ext:py-1.5 ext:text-role-on-surface-variant"
+      >
         {{ $gettext('Searching …') }}
       </li>
       <li
         v-if="match.query.length < 2"
         role="presentation"
-        class="px-2 py-1.5 text-role-on-surface-variant"
+        class="ext:px-2 ext:py-1.5 ext:text-role-on-surface-variant"
       >
         {{ $gettext('Type the name of a page or file') }}
       </li>

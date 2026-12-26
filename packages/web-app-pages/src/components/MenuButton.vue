@@ -15,16 +15,16 @@
     position="bottom-end"
     padding-size="small"
     close-on-click
-    class="w-auto min-w-3xs"
+    class="ext:w-auto ext:min-w-3xs"
   >
     <oc-list>
       <li v-for="item in items" :key="item.label">
         <p
           v-if="item.section"
-          class="m-0 px-2 pt-2 pb-1 text-xs font-semibold text-role-on-surface-variant"
+          class="ext:m-0 ext:px-2 ext:pt-2 ext:pb-1 ext:text-xs ext:font-semibold ext:text-role-on-surface-variant"
           v-text="item.section"
         />
-        <oc-button appearance="raw" justify-content="left" class="w-full" @click="item.run()">
+        <oc-button appearance="raw" justify-content="left" class="ext:w-full" @click="item.run()">
           <oc-icon :name="item.icon" :fill-type="item.fill || 'line'" />
           <span v-text="item.label" />
         </oc-button>

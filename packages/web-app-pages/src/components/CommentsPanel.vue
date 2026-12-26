@@ -1,18 +1,5 @@
 <template>
-  <aside
-    ref="root"
-    class="pages-comments"
-    role="dialog"
-    :aria-label="$gettext('Comments')"
-    @keydown.esc.stop="$emit('close')"
-  >
-    <header class="pages-comments-head">
-      <h2 v-text="$gettext('Comments')" />
-      <oc-button appearance="raw" :aria-label="$gettext('Close')" @click="$emit('close')">
-        <oc-icon name="close" />
-      </oc-button>
-    </header>
-
+  <side-panel :title="$gettext('Comments')" @close="$emit('close')">
     <form v-if="draft" class="pages-thread active" @submit.prevent="submitNew">
       <blockquote>{{ draft.quote }}</blockquote>
       <oc-textarea
@@ -79,15 +66,15 @@
         <p class="pages-message">{{ t.messages[0]?.author }}: {{ t.messages[0]?.text }}</p>
       </article>
     </details>
-  </aside>
+  </side-panel>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, unref, useTemplateRef, watch, type Ref } from 'vue'
+import { computed, nextTick, ref, unref, watch, type Ref } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { formatRelativeDateFromJSDate } from '@opencloud-eu/web-pkg'
 import type { CommentThreads } from '../composables/comments'
-import { useDialogFocus } from '../composables/dialogFocus'
+import SidePanel from './SidePanel.vue'
 
 const props = defineProps<{
   threads: CommentThreads
@@ -105,7 +92,6 @@ defineEmits<{
   (e: 'resolve', id: string): void
 }>()
 const { current } = useGettext()
-useDialogFocus(useTemplateRef<HTMLElement>('root'))
 const draftText = ref('')
 const replyText = ref('')
 const draftInput = ref<{ $el: HTMLElement } | null>(null)
@@ -159,37 +145,6 @@ watch(
 </script>
 
 <style scoped>
-.pages-comments {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 360px;
-  max-width: 100%;
-  z-index: 20;
-  overflow: auto;
-  box-sizing: border-box;
-  padding: 0 16px 16px;
-  background: var(--oc-role-surface, #fff);
-  border-inline-start: 1px solid var(--oc-role-outline-variant, #dbe4e8);
-  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.1);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.pages-comments-head {
-  position: sticky;
-  top: 0;
-  background: inherit;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 0 4px;
-}
-.pages-comments-head h2 {
-  font-size: 1rem;
-  margin: 0;
-}
 .pages-comments-empty {
   opacity: 0.75;
   font-size: 0.875rem;

@@ -51,7 +51,7 @@
             @upload-cover="uploadCover"
           />
           <div v-if="meta.icon" class="pages-icon" aria-hidden="true">{{ meta.icon }}</div>
-          <label class="sr-only" for="pages-title" v-text="$gettext('Page title')" />
+          <label class="ext:sr-only" for="pages-title" v-text="$gettext('Page title')" />
           <input
             id="pages-title"
             v-model="title"

@@ -1,8 +1,8 @@
 <template>
   <section class="pages-children" :aria-label="$gettext('In this folder')">
-    <div class="flex items-center justify-between">
+    <div class="ext:flex ext:items-center ext:justify-between">
       <h2 class="pages-children-title" v-text="$gettext('In this folder')" />
-      <div class="flex gap-1" role="group" :aria-label="$gettext('View')">
+      <div class="ext:flex ext:gap-1" role="group" :aria-label="$gettext('View')">
         <oc-button
           v-for="v in views"
           :key="v.id"
@@ -11,14 +11,17 @@
           size="small"
           :aria-label="v.label"
           :aria-pressed="view === v.id"
-          :class="{ 'bg-role-secondary-container': view === v.id }"
+          :class="{ 'ext:bg-role-secondary-container': view === v.id }"
           @click="setView(v.id)"
         >
           <oc-icon :name="v.icon" fill-type="line" size="small" />
         </oc-button>
       </div>
     </div>
-    <table v-if="view === 'table'" class="pages-children-table w-full border-collapse text-sm">
+    <table
+      v-if="view === 'table'"
+      class="pages-children-table ext:w-full ext:border-collapse ext:text-sm"
+    >
       <thead>
         <tr>
           <th scope="col" v-text="$gettext('Name')" />
@@ -32,11 +35,11 @@
             <router-link
               v-if="item.isFolder || isPage(item)"
               :to="linkTo(item)"
-              class="flex items-center gap-2"
+              class="ext:flex ext:items-center ext:gap-2"
             >
               <resource-icon :resource="item" size="small" />{{ pageTitle(item.name) }}
             </router-link>
-            <span v-else class="flex items-center gap-2"
+            <span v-else class="ext:flex ext:items-center ext:gap-2"
               ><resource-icon :resource="item" size="small" />{{ item.name }}</span
             >
           </td>

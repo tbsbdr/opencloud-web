@@ -1,17 +1,17 @@
 <template>
-  <table class="w-full border-collapse text-sm">
-    <caption class="sr-only" v-text="$gettext('Keyboard shortcuts')" />
+  <table class="ext:w-full ext:border-collapse ext:text-sm">
+    <caption class="ext:sr-only" v-text="$gettext('Keyboard shortcuts')" />
     <tbody>
-      <tr v-for="row in rows" :key="row[1]" class="border-b last:border-b-0">
-        <td class="py-1.5 pe-4 whitespace-nowrap">
+      <tr v-for="row in rows" :key="row[1]" class="ext:border-b ext:last:border-b-0">
+        <td class="ext:py-1.5 ext:pe-4 ext:whitespace-nowrap">
           <kbd
             v-for="k in row[0]"
             :key="k"
-            class="me-1 rounded bg-role-surface-container px-1.5 py-0.5 font-mono"
+            class="ext:me-1 ext:rounded ext:bg-role-surface-container ext:px-1.5 ext:py-0.5 ext:font-mono"
             >{{ k }}</kbd
           >
         </td>
-        <td class="py-1.5" v-text="row[1]" />
+        <td class="ext:py-1.5" v-text="row[1]" />
       </tr>
     </tbody>
   </table>

@@ -2,7 +2,7 @@
   <!-- rendered by the runtime in its sidebar (extension point app.pages.sidebar-nav.main) -->
   <nav
     v-if="space"
-    class="flex flex-col gap-2 px-3 pt-3"
+    class="ext:flex ext:flex-col ext:gap-2 ext:px-3 ext:pt-3"
     :aria-label="$gettext('Pages navigation')"
   >
     <oc-select
@@ -16,8 +16,8 @@
       @update:model-value="(s: SpaceResource) => ctx.go(s, '/')"
     />
     <router-link
-      class="pages-home flex items-center gap-2 rounded-lg py-1.5 ps-8 pe-2 no-underline text-role-on-surface"
-      :class="{ 'bg-role-secondary-container font-semibold': isHome }"
+      class="pages-home ext:flex ext:items-center ext:gap-2 ext:rounded-lg ext:py-1.5 ext:ps-8 ext:pe-2 ext:no-underline ext:text-role-on-surface"
+      :class="{ 'ext:bg-role-secondary-container ext:font-semibold': isHome }"
       :to="pageRoute(space.driveAlias, '/')"
     >
       <oc-icon name="home-4" fill-type="line" size="small" /> {{ $gettext('Start') }}

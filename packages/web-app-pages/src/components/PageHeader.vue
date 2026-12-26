@@ -1,6 +1,6 @@
 <template>
   <header class="pages-header">
-    <div ref="crumbBox" class="min-w-0 flex-1">
+    <div ref="crumbBox" class="ext:min-w-0 ext:flex-1">
       <oc-breadcrumb :items="crumbs" :max-width="crumbWidth" />
     </div>
     <yjs-status-indicator :status="yjsStatus" />

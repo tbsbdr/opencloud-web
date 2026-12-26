@@ -4,21 +4,21 @@
     :title="$gettext('New')"
     :toggle="toggle"
     drop-id="pages-new-drop"
-    class="w-auto min-w-3xs"
+    class="ext:w-auto ext:min-w-3xs"
     mode="click"
     close-on-click
     padding-size="small"
   >
-    <oc-list class="py-2 sm:first:pt-0 sm:last:pb-0">
+    <oc-list class="ext:py-2 ext:sm:first:pt-0 ext:sm:last:pb-0">
       <li>
-        <oc-button class="w-full" justify-content="left" appearance="raw" @click="ctx.newPage">
+        <oc-button class="ext:w-full" justify-content="left" appearance="raw" @click="ctx.newPage">
           <resource-icon :resource="pageIcon" />
           <span v-text="$gettext('Page')" />
         </oc-button>
       </li>
       <li>
         <oc-button
-          class="w-full"
+          class="ext:w-full"
           justify-content="left"
           appearance="raw"
           @click="ctx.newFolder(true)"
@@ -29,7 +29,7 @@
       </li>
       <li>
         <oc-button
-          class="w-full"
+          class="ext:w-full"
           justify-content="left"
           appearance="raw"
           @click="ctx.newFolder(false)"
@@ -39,9 +39,9 @@
         </oc-button>
       </li>
     </oc-list>
-    <oc-list class="py-2 sm:first:pt-0 sm:last:pb-0 border-t">
+    <oc-list class="ext:py-2 ext:sm:first:pt-0 ext:sm:last:pb-0 ext:border-t">
       <li>
-        <oc-button class="w-full" justify-content="left" appearance="raw" @click="pickFiles">
+        <oc-button class="ext:w-full" justify-content="left" appearance="raw" @click="pickFiles">
           <oc-icon name="resource-type-file-upload" size-class="size-5" />
           <span v-text="$gettext('Files Upload')" />
         </oc-button>
@@ -49,13 +49,13 @@
           ref="input"
           type="file"
           multiple
-          class="hidden"
+          class="ext:hidden"
           :aria-label="$gettext('Files Upload')"
           @change="onUpload"
         />
       </li>
       <li>
-        <oc-button class="w-full" justify-content="left" appearance="raw" @click="pickDocx">
+        <oc-button class="ext:w-full" justify-content="left" appearance="raw" @click="pickDocx">
           <oc-icon name="file-word" fill-type="line" size-class="size-5" />
           <span v-text="$gettext('Import Word document')" />
         </oc-button>
@@ -63,7 +63,7 @@
           ref="docxInput"
           type="file"
           accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-          class="hidden"
+          class="ext:hidden"
           :aria-label="$gettext('Import Word document')"
           @change="onDocx"
         />

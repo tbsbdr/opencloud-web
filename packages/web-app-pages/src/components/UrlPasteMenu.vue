@@ -14,7 +14,7 @@
       appearance="raw"
       justify-content="left"
       role="menuitem"
-      class="w-full"
+      class="ext:w-full"
       @click="close"
     >
       <oc-icon name="link" fill-type="line" size="small" /> {{ $gettext('Link') }}
@@ -23,7 +23,7 @@
       appearance="raw"
       justify-content="left"
       role="menuitem"
-      class="w-full"
+      class="ext:w-full"
       @click="choose('card')"
     >
       <oc-icon name="layout-top" fill-type="line" size="small" /> {{ $gettext('Card') }}
@@ -33,7 +33,7 @@
       appearance="raw"
       justify-content="left"
       role="menuitem"
-      class="w-full"
+      class="ext:w-full"
       @click="choose('embed')"
     >
       <oc-icon name="play-circle" fill-type="line" size="small" />

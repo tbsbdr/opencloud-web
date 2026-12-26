@@ -47,7 +47,7 @@
       <label class="pages-deco-btn">
         <oc-icon name="upload" size="small" />
         {{ $gettext('Upload image') }}
-        <input type="file" accept="image/*" class="sr-only" @change="onFile" />
+        <input type="file" accept="image/*" class="ext:sr-only" @change="onFile" />
       </label>
       <button
         v-if="hasCover"

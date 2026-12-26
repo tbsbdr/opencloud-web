@@ -2,7 +2,7 @@
   <div
     v-if="pos !== null"
     ref="root"
-    class="pages-block-menu absolute z-10 w-60 rounded-lg border bg-role-surface p-1 shadow-lg"
+    class="pages-block-menu ext:absolute ext:z-10 ext:w-60 ext:rounded-lg ext:border ext:bg-role-surface ext:p-1 ext:shadow-lg"
     :style="{ top: `${top}px`, left: `${left}px` }"
     role="menu"
     :aria-label="$gettext('Block actions')"
@@ -16,29 +16,31 @@
         v-for="item in items.filter((x) => !x.heading || sectionId)"
         :key="item.label"
         role="none"
-        class="relative"
+        class="ext:relative"
         @mouseenter="sub = item.sub || null"
       >
         <oc-button
           appearance="raw"
           justify-content="left"
           role="menuitem"
-          class="w-full"
-          :class="item.danger ? 'text-role-error' : ''"
+          class="ext:w-full"
+          :class="item.danger ? 'ext:text-role-error' : ''"
           :aria-haspopup="item.sub ? 'menu' : undefined"
           :aria-expanded="item.sub ? sub === item.sub : undefined"
           @click="item.sub ? openSub(item.sub) : run(item.run!)"
           @keydown.right="item.sub && openSub(item.sub)"
         >
           <oc-icon :name="item.icon" :fill-type="item.fill || 'line'" size="small" />
-          <span class="flex-1 text-left" v-text="item.label" />
-          <kbd v-if="item.key" class="text-xs text-role-on-surface-variant">{{ item.key }}</kbd>
+          <span class="ext:flex-1 ext:text-left" v-text="item.label" />
+          <kbd v-if="item.key" class="ext:text-xs ext:text-role-on-surface-variant">{{
+            item.key
+          }}</kbd>
           <oc-icon v-if="item.sub" name="arrow-right-s" size="small" />
         </oc-button>
         <!-- progressive disclosure: rarer choices wait in a submenu, like Loop and Notion -->
         <ul
           v-if="item.sub && sub === item.sub"
-          class="pages-submenu absolute z-10 w-56 rounded-lg border bg-role-surface p-1 shadow-lg"
+          class="pages-submenu ext:absolute ext:z-10 ext:w-56 ext:rounded-lg ext:border ext:bg-role-surface ext:p-1 ext:shadow-lg"
           role="menu"
           :aria-label="item.label"
           @keydown.left.stop="closeSub"
@@ -48,12 +50,14 @@
               appearance="raw"
               justify-content="left"
               role="menuitem"
-              class="w-full"
+              class="ext:w-full"
               @click="run(c.run!)"
             >
               <oc-icon :name="c.icon" :fill-type="c.fill || 'line'" size="small" />
-              <span class="flex-1 text-left" v-text="c.label" />
-              <kbd v-if="c.key" class="text-xs text-role-on-surface-variant">{{ c.key }}</kbd>
+              <span class="ext:flex-1 ext:text-left" v-text="c.label" />
+              <kbd v-if="c.key" class="ext:text-xs ext:text-role-on-surface-variant">{{
+                c.key
+              }}</kbd>
             </oc-button>
           </li>
         </ul>

@@ -1,112 +1,107 @@
 <template>
-  <aside
-    ref="root"
-    class="pages-publish"
-    role="dialog"
-    :aria-label="$gettext('Publish as website')"
-    @keydown.esc.stop="$emit('close')"
-  >
-    <header class="pages-publish-head">
-      <h2 v-text="$gettext('Publish as website')" />
-      <button class="pages-publish-close" :aria-label="$gettext('Close')" @click="$emit('close')">
-        <oc-icon name="close" size="small" />
-      </button>
-    </header>
+  <side-panel :title="$gettext('Publish as website')" wide @close="$emit('close')">
     <p v-if="loading" v-text="$gettext('Loading …')" />
     <template v-else>
-      <section>
-        <h3 v-text="$gettext('Scope')" />
-        <label v-if="isFolderPage" class="pages-radio">
-          <input v-model="scope" type="radio" value="section" :disabled="!!link" />
-          <span>
-            <strong v-text="$gettext('This page and all subpages')" />
-            <small v-text="$gettext('Visitors get the page tree as navigation')" />
-          </span>
-        </label>
-        <label class="pages-radio">
-          <input v-model="scope" type="radio" value="page" :disabled="!!link" />
-          <span>
-            <strong v-text="$gettext('Only this page')" />
-            <small v-text="$gettext('A single page without navigation')" />
-          </span>
-        </label>
-      </section>
+      <fieldset class="ext:m-0 ext:flex ext:flex-col ext:gap-3 ext:border-0 ext:p-0">
+        <legend class="ext:mb-2 ext:text-sm ext:font-semibold" v-text="$gettext('Scope')" />
+        <div v-for="o in scopes" :key="o.value">
+          <oc-radio v-model="scope" :option="o.value" :label="o.label" :disabled="!!link" />
+          <p
+            class="ext:m-0 ext:ms-7 ext:text-sm ext:text-role-on-surface-variant"
+            v-text="o.hint"
+          />
+        </div>
+      </fieldset>
 
-      <section>
-        <h3 v-text="$gettext('Address and access')" />
+      <section class="ext:flex ext:flex-col ext:gap-2">
+        <h3 class="ext:m-0 ext:text-sm ext:font-semibold" v-text="$gettext('Address and access')" />
         <template v-if="link">
-          <p class="pages-published">
+          <p
+            class="ext:m-0 ext:flex ext:items-center ext:gap-2 ext:font-semibold"
+          >
             <oc-icon name="checkbox-circle" size="small" /> {{ $gettext('Published') }}
           </p>
-          <code class="pages-url">{{ siteUrl }}</code>
-          <small v-if="link.hasPassword" v-text="$gettext('Visitors need the password you set.')" />
+          <code
+            class="ext:rounded-lg ext:bg-role-surface-container ext:p-2 ext:text-sm ext:break-all"
+            >{{ siteUrl }}</code
+          >
+          <p
+            v-if="link.hasPassword"
+            class="ext:m-0 ext:text-sm ext:text-role-on-surface-variant"
+            v-text="$gettext('Visitors need the password you set.')"
+          />
         </template>
-        <template v-else>
-          <label class="pages-field">
-            {{
-              passwordRequired
-                ? $gettext('Password (required by your organization)')
-                : $gettext('Password (optional)')
-            }}
-            <input v-model="password" type="password" autocomplete="new-password" />
-          </label>
-        </template>
+        <oc-text-input
+          v-else
+          v-model="password"
+          type="password"
+          autocomplete="new-password"
+          :label="$gettext('Password')"
+          :required-mark="passwordRequired"
+          :password-policy="passwordPolicy"
+          :generate-password-method="generatePassword"
+        />
       </section>
 
-      <section>
-        <h3 v-text="$gettext('Appearance')" />
-        <label class="pages-toggle">
-          <input v-model="showNav" type="checkbox" :disabled="scope === 'page'" />
-          {{ $gettext('Show page tree') }}
-        </label>
-        <label class="pages-toggle">
-          <input v-model="showUpdated" type="checkbox" />
-          {{ $gettext('Show last update') }}
-        </label>
-      </section>
+      <fieldset class="ext:m-0 ext:flex ext:flex-col ext:gap-2 ext:border-0 ext:p-0">
+        <legend class="ext:mb-2 ext:text-sm ext:font-semibold" v-text="$gettext('Appearance')" />
+        <oc-checkbox
+          v-model="showNav"
+          :label="$gettext('Show page tree')"
+          :disabled="scope === 'page'"
+        />
+        <oc-checkbox v-model="showUpdated" :label="$gettext('Show last update')" />
+      </fieldset>
 
-      <section>
-        <h3 v-text="$gettext('Preview')" />
-        <div class="pages-preview">
-          <div class="pages-preview-bar">{{ title }}</div>
-          <div class="pages-preview-body">
-            <span v-if="showNav && scope === 'section'" class="pages-preview-nav" />
-            <span class="pages-preview-text" />
+      <section class="ext:flex ext:flex-col ext:gap-2" aria-hidden="true">
+        <h3 class="ext:m-0 ext:text-sm ext:font-semibold" v-text="$gettext('Preview')" />
+        <div class="ext:overflow-hidden ext:rounded-xl ext:border">
+          <div
+            class="ext:bg-role-chrome ext:px-3 ext:py-2 ext:text-sm ext:font-semibold ext:text-role-on-chrome"
+          >
+            {{ title }}
+          </div>
+          <div class="ext:flex ext:h-24 ext:gap-3 ext:p-3">
+            <span
+              v-if="showNav && scope === 'section'"
+              class="ext:w-1/4 ext:rounded ext:bg-role-surface-container"
+            />
+            <span class="ext:flex-1 ext:rounded ext:bg-role-surface-container-high" />
           </div>
         </div>
       </section>
 
-      <footer class="pages-publish-actions">
+      <footer class="ext:mt-auto ext:flex ext:flex-wrap ext:gap-2">
         <template v-if="link">
-          <a class="pages-btn" :href="siteUrl" target="_blank" rel="noopener">
+          <oc-button type="a" :href="siteUrl" target="_blank">
             {{ $gettext('Open website') }}
-          </a>
-          <button class="pages-btn" @click="copy" v-text="$gettext('Copy link')" />
-          <button class="pages-btn danger" @click="unpublish" v-text="$gettext('Unpublish')" />
+          </oc-button>
+          <oc-button @click="copy">{{ $gettext('Copy link') }}</oc-button>
+          <oc-button @click="unpublish">{{ $gettext('Unpublish') }}</oc-button>
         </template>
-        <button
-          v-else
-          class="pages-btn primary"
-          :disabled="passwordRequired && !password"
-          @click="publish"
-          v-text="$gettext('Publish')"
-        />
+        <oc-button v-else appearance="filled" :disabled="!canPublish" @click="publish">
+          {{ $gettext('Publish') }}
+        </oc-button>
       </footer>
     </template>
-  </aside>
+  </side-panel>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, unref, useTemplateRef } from 'vue'
+import { computed, ref, unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import type { LinkShare, Resource, SpaceResource } from '@opencloud-eu/web-client'
-import { useCapabilityStore, useClientService, useMessages } from '@opencloud-eu/web-pkg'
+import {
+  useCapabilityStore,
+  useClientService,
+  useMessages,
+  usePasswordPolicyService
+} from '@opencloud-eu/web-pkg'
 import { INDEX_FILE, dirname } from '../composables/pageTree'
-import { useDialogFocus } from '../composables/dialogFocus'
 import { useCopyLink } from '../composables/clipboard'
+import SidePanel from './SidePanel.vue'
 
 const props = defineProps<{ space: SpaceResource; resource: Resource; title: string }>()
-useDialogFocus(useTemplateRef<HTMLElement>('root'))
 defineEmits<{ (e: 'close'): void }>()
 
 const SITE_LINK_NAME = 'Pages website'
@@ -128,6 +123,31 @@ const link = ref<LinkShare | null>(null)
 const target = ref<Resource | null>(null)
 const passwordRequired = computed(
   () => !!capabilityStore.sharingPublicPasswordEnforcedFor?.read_only
+)
+// the same password rules as a link created in Files
+const passwordPolicyService = usePasswordPolicyService()
+const passwordPolicy = passwordPolicyService.getPolicy({
+  enforcePassword: unref(passwordRequired)
+})
+function generatePassword() {
+  return passwordPolicyService.generatePassword()
+}
+const canPublish = computed(() =>
+  unref(password) || unref(passwordRequired) ? passwordPolicy.check(unref(password)) : true
+)
+const scopes = computed(() =>
+  [
+    isFolderPage && {
+      value: 'section',
+      label: $gettext('This page and all subpages'),
+      hint: $gettext('Visitors get the page tree as navigation')
+    },
+    {
+      value: 'page',
+      label: $gettext('Only this page'),
+      hint: $gettext('A single page without navigation')
+    }
+  ].filter(Boolean)
 )
 
 const siteUrl = computed(() => {
@@ -212,158 +232,3 @@ function copy() {
   return copyLink(unref(siteUrl))
 }
 </script>
-
-<style scoped>
-.pages-publish {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 480px;
-  max-width: 100%;
-  z-index: 20;
-  overflow: auto;
-  box-sizing: border-box;
-  padding: 0 20px 20px;
-  background: var(--oc-role-surface, #fff);
-  border-inline-start: 1px solid var(--oc-role-outline-variant, #dbe4e8);
-  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.12);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.pages-publish-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  position: sticky;
-  top: 0;
-  background: inherit;
-  padding-top: 16px;
-}
-.pages-publish-head h2 {
-  font-size: 1.1rem;
-  margin: 0;
-}
-.pages-publish-close {
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  width: 32px;
-  height: 32px;
-  color: inherit;
-}
-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-h3 {
-  font-size: 0.875rem;
-  margin: 0;
-  opacity: 0.8;
-}
-.pages-radio {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  border: 1px solid var(--oc-role-outline-variant, #dbe4e8);
-  border-radius: 12px;
-  padding: 12px 16px;
-  cursor: pointer;
-}
-.pages-radio span,
-.pages-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.pages-field input {
-  font: inherit;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--oc-role-outline, #70787c);
-}
-small {
-  opacity: 0.75;
-}
-.pages-toggle {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.pages-published {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin: 0;
-  font-weight: 600;
-}
-.pages-url {
-  word-break: break-all;
-  background: var(--oc-role-surface-container, #f6f8fa);
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 0.75rem;
-}
-.pages-preview {
-  border: 1px solid var(--oc-role-outline-variant, #dbe4e8);
-  border-radius: 12px;
-  overflow: hidden;
-}
-.pages-preview-bar {
-  background: var(--oc-role-secondary, #20434f);
-  color: var(--oc-role-primary, #e2baff);
-  font-weight: 700;
-  padding: 8px 12px;
-  font-size: 0.875rem;
-}
-.pages-preview-body {
-  display: flex;
-  gap: 12px;
-  padding: 12px;
-  height: 70px;
-}
-.pages-preview-nav {
-  width: 70px;
-  border-radius: 8px;
-  background: var(--oc-role-surface-container-high, #eef1f2);
-}
-.pages-preview-text {
-  flex: 1;
-  border-radius: 8px;
-  background: repeating-linear-gradient(
-    var(--oc-role-surface-container-high, #eef1f2) 0 8px,
-    transparent 8px 16px
-  );
-}
-.pages-publish-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: auto;
-}
-.pages-btn {
-  border: 1px solid var(--oc-role-outline-variant, #dbe4e8);
-  background: transparent;
-  border-radius: 8px;
-  padding: 8px 16px;
-  font: inherit;
-  font-weight: 600;
-  color: inherit;
-  cursor: pointer;
-  text-decoration: none;
-}
-.pages-btn.primary {
-  background: var(--oc-role-primary, #e2baff);
-  color: var(--oc-role-on-primary, #20434f);
-  border-color: transparent;
-}
-.pages-btn.primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.pages-btn.danger {
-  color: var(--oc-role-error, #ba1a1a);
-}
-</style>
