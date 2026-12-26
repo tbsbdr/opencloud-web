@@ -2,6 +2,7 @@ import { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import {
   eventBus,
   NavTreeExtension,
+  NavTreeNode,
   OcUppyFile,
   resourcesChangedEventTopic,
   useExtensionRegistry
@@ -9,7 +10,7 @@ import {
 import { defaultComponentMocks, defaultPlugins, mount } from '@opencloud-eu/web-test-helpers'
 import { enableAutoUnmount, flushPromises, RouterLinkStub } from '@vue/test-utils'
 import { mock } from 'vitest-mock-extended'
-import { defineComponent, h, ref, unref } from 'vue'
+import { defineComponent, h, PropType, ref, unref } from 'vue'
 import { RouteLocationNormalizedLoaded } from 'vue-router'
 import NavTree from '../../../../src/components/SidebarNavTree/NavTree.vue'
 import { useNavTreeReveal } from '../../../../src/composables/sidebarNavTree'
@@ -72,6 +73,48 @@ describe('files in the sidebar folder trees', () => {
     })
     expect(getNames()).toEqual(['docs', 'a.ocnote', 'sub'])
     expect(wrapper.text()).toContain('🚀')
+  })
+  it('can have controls and listeners in their rows', async () => {
+    const onKeydown = vi.fn()
+    const { wrapper } = await getWrapper({
+      navTree: {
+        setupRows: ({ getChildren }) => ({
+          getRowProps: (node) => ({ onKeydown: () => onKeydown(node.resource.path) }),
+          actions: defineComponent({
+            props: { node: { type: Object as PropType<NavTreeNode>, required: true } },
+            setup: ({ node }) => {
+              return () => h('button', getChildren(node.space, '/docs')?.length)
+            }
+          })
+        })
+      }
+    })
+    const row = wrapper.findAll('.oc-tree-item-row').at(-1)
+    expect(row.find('button:not(.oc-tree-item-toggle)').text()).toBe('2')
+    await row.trigger('keydown', { key: 'a' })
+    expect(onKeydown).toHaveBeenCalledExactlyOnceWith(note.path)
+  })
+  it('get the listeners of an extension that gets active later, only while it is', async () => {
+    const onKeydown = vi.fn()
+    const { wrapper, isActive } = await getWrapper({
+      isActive: false,
+      navTree: { setupRows: () => ({ getRowProps: () => ({ onKeydown }) }) }
+    })
+    const row = wrapper.find('.oc-tree-item-row')
+    await row.trigger('keydown', { key: 'a' })
+    expect(onKeydown).not.toHaveBeenCalled()
+    isActive.value = true
+    await row.trigger('keydown', { key: 'a' })
+    expect(onKeydown).toHaveBeenCalledTimes(1)
+  })
+  it.each([true, false])('leave a drag to the extension if it takes it (%s)', async (takesDrag) => {
+    const { wrapper } = await getWrapper({
+      navTree: { setupRows: () => ({ takesDrag: () => takesDrag }) }
+    })
+    const event = new Event('dragover', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'dataTransfer', { value: { types: ['Files'], items: [] } })
+    wrapper.find('.oc-tree-item-row').element.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(!takesDrag)
   })
   it('get loaded again after a change', async () => {
     const { getNames, listFiles } = await getWrapper()

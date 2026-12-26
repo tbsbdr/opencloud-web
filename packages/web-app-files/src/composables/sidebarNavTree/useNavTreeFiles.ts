@@ -7,17 +7,15 @@ import { navTreeExtensionPoint } from '../../extensionPoints'
 export function useNavTreeFiles() {
   const extensionRegistry = useExtensionRegistry()
 
-  const navTree = computed(() => {
-    return extensionRegistry
-      .requestExtensions(navTreeExtensionPoint)
-      .map(({ navTree }) => navTree)
-      .find(({ isActive }) => isActive())
+  const navTrees = computed(() => {
+    return extensionRegistry.requestExtensions(navTreeExtensionPoint).map(({ navTree }) => navTree)
   })
+  const navTree = computed(() => unref(navTrees).find(({ isActive }) => isActive()))
 
   /** whether the trees list a resource of a folder */
   function isListed(resource: Resource) {
     return resource.isFolder || !!unref(navTree)?.isFileListed(resource)
   }
 
-  return { navTree, isListed }
+  return { navTrees, navTree, isListed }
 }

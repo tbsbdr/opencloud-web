@@ -20,14 +20,19 @@
       <resource-icon v-else :resource="node.resource" size-class="size-5" class="shrink-0" />
       <span class="truncate" :title="node.resource.name" v-text="node.resource.name" />
     </template>
+    <template #itemActions="{ node }">
+      <component :is="rows.actions" v-if="rows?.actions" :node="node" />
+    </template>
   </oc-tree>
+  <oc-hidden-announcer ref="announcer" />
   <Teleport v-if="dragItem" to="body">
     <resource-ghost-element ref="ghostElement" :preview-items="[dragItem]" />
   </Teleport>
 </template>
 
 <script setup lang="ts">
-import { computed, unref } from 'vue'
+import { computed, unref, useTemplateRef } from 'vue'
+import { OcHiddenAnnouncer } from '@opencloud-eu/design-system/components'
 import type { TreeItemPropsGetter, TreeLoadReason } from '@opencloud-eu/design-system/helpers'
 import { isSpaceResource, Resource, SpaceResource } from '@opencloud-eu/web-client'
 import {
@@ -39,7 +44,12 @@ import {
   NavTreeNode
 } from '@opencloud-eu/web-pkg'
 import { useSidebarNavTreeStore } from '../../composables/piniaStores'
-import { useNavTreeDrop, useNavTreeFiles, useNavTreeLoader } from '../../composables/sidebarNavTree'
+import {
+  useNavTreeDrop,
+  useNavTreeFiles,
+  useNavTreeLoader,
+  useNavTreeRows
+} from '../../composables/sidebarNavTree'
 import { getNavTreeNodeKey } from '../../helpers/sidebarNavTree'
 import { navTreeDragDataType } from '../../helpers/sidebarNavTreeDrop'
 
@@ -51,10 +61,18 @@ const { roots } = defineProps<{
 }>()
 
 const navTreeStore = useSidebarNavTreeStore()
-const { loadFolders } = useNavTreeLoader()
+const { loadFolders, refreshFolder } = useNavTreeLoader()
 const { getDropTarget } = useNavTreeDrop()
 const { navTree } = useNavTreeFiles()
 const { dragItem, startDrag } = useResourceDragSource()
+const announcer = useTemplateRef<InstanceType<typeof OcHiddenAnnouncer>>('announcer')
+const { rows, getRowProps, withoutTakenDrags } = useNavTreeRows({
+  dragItem,
+  getChildren: (space, path) => navTreeStore.getFolders(getNavTreeNodeKey(space.id, path)),
+  isExpanded: (node) => navTreeStore.isExpanded(getKey(node)),
+  refreshFolder,
+  announce: (message) => unref(announcer)?.announce(message)
+})
 
 // a folder keeps its node as long as it stays in its space, so the tree knows it is the same one
 const knownNodes = new WeakMap<Resource, NavTreeNode>()
@@ -132,6 +150,7 @@ function isCurrent(node: NavTreeNode) {
 // files have nothing below them and take no drops
 function getFileItemProps(node: NavTreeNode): ReturnType<TreeItemPropsGetter<NavTreeNode>> {
   return {
+    ...getRowProps(node),
     to: unref(navTree).getFileLocation(node),
     isExpandable: false,
     isCurrent: computed(() => isCurrent(node)),
@@ -148,8 +167,9 @@ function getItemProps(node: NavTreeNode): ReturnType<TreeItemPropsGetter<NavTree
   }
   const key = getKey(node)
   const areFoldersKnown = computed(() => navTreeStore.areFoldersKnown(key))
-  const drop = getDropTarget(node)
+  const drop = withoutTakenDrags(getDropTarget(node), node)
   return {
+    ...getRowProps(node),
     to: getRoute(space, resource),
     isExpandable: computed(() => !unref(areFoldersKnown) || navTreeStore.hasFolders(key)),
     // the chevron stays for folders without subfolders, they just aren't parents in the tree
