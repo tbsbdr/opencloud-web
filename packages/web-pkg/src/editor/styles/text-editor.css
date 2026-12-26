@@ -306,6 +306,51 @@
   margin-bottom: 0;
 }
 
+/* Collapsible sections */
+.text-editor-content .ProseMirror .oc-details {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0;
+}
+.text-editor-content .ProseMirror .oc-details-toggle {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.text-editor-content .ProseMirror .oc-details-toggle::before {
+  content: '▸';
+  font-size: 14px;
+}
+.text-editor-content .ProseMirror .oc-details[data-open='true'] > .oc-details-toggle {
+  transform: rotate(90deg);
+}
+.text-editor-content .ProseMirror .oc-details-toggle:hover {
+  background: var(--oc-role-surface-container-high);
+}
+.text-editor-content .ProseMirror .oc-details-body {
+  flex: 1;
+  min-width: 0;
+}
+.text-editor-content .ProseMirror .oc-details-summary {
+  font-weight: 600;
+}
+.text-editor-content .ProseMirror .oc-details[data-open='false'] .oc-details-content {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-editor-content .ProseMirror .oc-details-toggle {
+    transition: none;
+  }
+}
+
 /* Make room for the hover controls (plus button, drag handle) beside the content when the container is narrow */
 @container (max-width: 840px) {
   .text-editor-provider .text-editor-content .ProseMirror {
