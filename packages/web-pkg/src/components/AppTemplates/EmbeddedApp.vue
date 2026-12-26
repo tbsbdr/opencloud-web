@@ -12,7 +12,7 @@ import {
   unref,
   watch
 } from 'vue'
-import { type RouteLocationRaw, routeLocationKey, routerKey } from 'vue-router'
+import { onBeforeRouteUpdate, type RouteLocationRaw, routeLocationKey, routerKey } from 'vue-router'
 import { queryItemAsString, useRouter } from '../../composables'
 import { type EmbeddedAppContext, embeddedAppContextKey } from './embeddedAppContext'
 import { createEmbeddedRouter } from './embeddedRouter'
@@ -22,8 +22,9 @@ import AppLoadingSpinner from '../AppLoadingSpinner.vue'
  * Shows a file in the app that registered for it, inside of the current view instead of on the
  * route of the app. The app itself doesn't need to know.
  *
- * It saves or asks on its own when the user leaves the route of the view. Before the view shows
- * another file or removes the app while it stays on its route, it has to await `confirmClose`.
+ * It saves or asks on its own before any navigation, also when the view stays on its route and only
+ * shows another file, e.g. from a link. A view that keeps the open file somewhere else than in the
+ * route has to await `confirmClose` before it shows another one or removes the app.
  */
 const { location } = defineProps<{
   /** The route that opens the file, from the action of its app. Another app needs another `key`. */
@@ -55,6 +56,9 @@ function confirmClose() {
   })
   return closing
 }
+
+// the app itself takes care of leaving the route
+onBeforeRouteUpdate(() => confirmClose())
 
 const outerRouter = useRouter()
 const { router, route, setLocation } = createEmbeddedRouter(outerRouter, location, {
