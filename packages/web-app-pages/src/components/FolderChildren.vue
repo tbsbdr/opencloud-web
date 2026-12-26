@@ -50,6 +50,14 @@
         </tr>
       </tbody>
     </table>
+    <folder-gallery v-else-if="view === 'gallery'" :space="space" :items="items" :meta="meta" />
+    <folder-board
+      v-else-if="view === 'board' && folderResource"
+      :space="space"
+      :folder="folderResource"
+      :items="items"
+      :meta="meta"
+    />
     <ul v-else>
       <li v-for="item in items" :key="item.fileId">
         <router-link v-if="item.isFolder || isPage(item)" :to="linkTo(item)">
@@ -90,14 +98,18 @@ import {
   useRouter
 } from '@opencloud-eu/web-pkg'
 import { isPage, treeVersion, usePagesFs } from '../composables/usePagesFs'
+import FolderGallery from './FolderGallery.vue'
+import FolderBoard from './FolderBoard.vue'
 
 const props = defineProps<{ space: SpaceResource; folder: string }>()
 const { $gettext, current } = useGettext()
 
-// "Folder as data view": the same items as a table with file details
+// "Folder as data view": the same items as cards, a table with file details, a gallery or a board
 const views = [
   { id: 'cards', icon: 'layout-grid', label: $gettext('Cards') },
-  { id: 'table', icon: 'table', label: $gettext('Table') }
+  { id: 'table', icon: 'table', label: $gettext('Table') },
+  { id: 'gallery', icon: 'gallery', label: $gettext('Gallery') },
+  { id: 'board', icon: 'layout-column', label: $gettext('Board') }
 ]
 const view = ref(localStorage.getItem('pages.folderView') || 'cards')
 function setView(v: string) {
@@ -111,6 +123,7 @@ const router = useRouter()
 const { listFolder, createPage } = usePagesFs()
 const items = ref<Resource[]>([])
 const meta = ref<FolderMeta>(emptyMeta())
+const folderResource = ref<Resource | null>(null)
 
 watch(
   () => unref(treeVersion),
@@ -118,6 +131,7 @@ watch(
     const r = await listFolder(props.space, props.folder)
     items.value = r.items
     meta.value = r.meta
+    folderResource.value = r.folder
   },
   { immediate: true }
 )
