@@ -100,6 +100,12 @@ export function useMovePage() {
     const message = showMessage({ title, timeout: undoTimeout, actions: [undoAction] })
   }
 
+  /** The folder of a page, as far as it is needed to move something there. */
+  function getFolderOf(page: Resource) {
+    const { parentFolderId, storageId } = page
+    return { id: parentFolderId, storageId, path: getFolderPath(page), isFolder: true } as Resource
+  }
+
   async function moveInSpace(space: SpaceResource, page: Resource, folder: Resource, name: string) {
     if (!(await saveIfOpen(page))) {
       return null
@@ -111,6 +117,11 @@ export function useMovePage() {
     const moved = await movePage(space, page, folder, await getFreeName(space, folder.path, name))
     await follow(moved)
     return moved
+  }
+
+  /** Like `movePageTo` within a space, but the caller tells the user about it. */
+  function moveToFolder(space: SpaceResource, page: Resource, folder: Resource, name: string) {
+    return runWhileLocked(page, () => moveInSpace(space, page, folder, name))
   }
 
   /**
@@ -127,20 +138,13 @@ export function useMovePage() {
     place: Place | null,
     name: string
   ) {
-    const folder = {
-      id: page.parentFolderId,
-      storageId: page.storageId,
-      isFolder: true
-    } as Resource
-    const oldFolder = { ...folder, path: getFolderPath(page) }
-
     if (!place || place.space.id === space.id) {
-      const moved = await moveInSpace(space, page, place?.folder ?? oldFolder, name)
+      const moved = await moveInSpace(space, page, place?.folder ?? getFolderOf(page), name)
       if (moved && moved !== page) {
         showResult(getMovedText(moved, place), async () => {
           // it could have got another name
           const current = await getFileById(webdav, space, moved.fileId)
-          await runWhileLocked(current, () => moveInSpace(space, current, oldFolder, page.name))
+          await moveToFolder(space, current, getFolderOf(page), page.name)
         })
       }
       return moved
@@ -172,5 +176,5 @@ export function useMovePage() {
       : $gettext('The page is now called »%{name}«', { name })
   }
 
-  return { canMove, movePageTo, showResult }
+  return { canMove, getFolderOf, movePageTo, moveToFolder, showResult }
 }
