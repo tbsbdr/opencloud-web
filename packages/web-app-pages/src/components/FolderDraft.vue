@@ -13,7 +13,8 @@
 <script setup lang="ts">
 import { shallowRef, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
-import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
+import { type Resource, type SpaceResource, urlJoin } from '@opencloud-eu/web-client'
+import { useFileLinkSuggestions } from '@opencloud-eu/web-pkg'
 import {
   TextEditorContent,
   type TextEditorInstance,
@@ -45,12 +46,19 @@ const emit = defineEmits<{
 
 const { $gettext } = useGettext()
 
+// the file only exists after the first change
+const { getLinkSuggestions } = useFileLinkSuggestions({
+  space: () => space,
+  resource: () => page ?? ({ path: urlJoin(folder.path, indexFileNames[0]) } as Resource)
+})
+
 const textEditor = useTextEditor({
   ariaLabel: folder.name,
   contentType: 'tiptap-json',
   currentResource: shallowRef({ name: indexFileNames[0], extension: 'ocnote' } as Resource),
   placeholder: $gettext('Write or type / for formatting options...'),
   tableOfContents: true,
+  linkSuggestions: { getItems: getLinkSuggestions },
   onUpdate: () => onChange()
 })
 
