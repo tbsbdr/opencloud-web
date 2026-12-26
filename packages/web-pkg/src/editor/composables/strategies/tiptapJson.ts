@@ -28,10 +28,13 @@ import {
   Column,
   Columns,
   DateChip,
+  Embed,
+  FileCard,
   createCodeBlockLowlight,
   createLinkExtension,
   createTableOfContentsExtension,
-  imageFileHandlerExtension
+  imageFileHandlerExtension,
+  LinkCard
 } from '../../extensions'
 import { ContentTypeStrategy, ExtensionsOptions } from './types'
 
@@ -95,7 +98,10 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
       Details.configure({ toggleLabel: $gettext('Toggle section') }),
       DetailsSummary,
       DetailsContent,
-      Callout
+      Callout,
+      LinkCard,
+      Embed,
+      FileCard
     ]
   }
 
@@ -145,6 +151,7 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
     imageUrl,
     imageUpload,
     imageCloud,
+    fileCloud,
     createTable,
     addRowBefore,
     addRowAfter,
@@ -214,6 +221,7 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
           imageUrl(),
           imageUpload(),
           imageCloud(),
+          fileCloud(),
           createTable(),
           date(),
           horizontalRule(),

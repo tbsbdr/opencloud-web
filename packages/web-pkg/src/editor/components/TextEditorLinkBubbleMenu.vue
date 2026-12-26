@@ -51,6 +51,34 @@
       >
         <oc-icon name="link-unlink" size="small" fill-type="none" />
       </oc-button>
+
+      <template v-if="canShowAsCard">
+        <div class="h-5 w-px bg-role-outline-variant" />
+
+        <oc-button
+          v-oc-tooltip="$gettext('Show as card')"
+          type="button"
+          appearance="raw"
+          class="text-editor-bubble-menu-btn h-8 w-8 shrink-0 justify-center p-0"
+          :aria-label="$gettext('Show as card')"
+          @mousedown.prevent
+          @click="showAsCard"
+        >
+          <oc-icon name="layout-top" fill-type="line" size="small" />
+        </oc-button>
+        <oc-button
+          v-if="canEmbed"
+          v-oc-tooltip="$gettext('Show content')"
+          type="button"
+          appearance="raw"
+          class="text-editor-bubble-menu-btn h-8 w-8 shrink-0 justify-center p-0"
+          :aria-label="$gettext('Show content')"
+          @mousedown.prevent
+          @click="embedLink"
+        >
+          <oc-icon name="play-circle" fill-type="line" size="small" />
+        </oc-button>
+      </template>
     </div>
   </BubbleMenu>
 </template>
@@ -62,7 +90,8 @@ import type { Editor } from '@tiptap/core'
 import { useGettext } from 'vue3-gettext'
 import { OcButton, OcIcon } from '@opencloud-eu/design-system/components'
 import type { TextEditorInstance } from '../types'
-import { normalizeLinkUrl } from '../extensions'
+import { getWebUrl, normalizeLinkUrl } from '../extensions'
+import { getEmbed } from '../helpers/embed'
 import { requestLinkPanel } from '../helpers/link'
 
 const textEditor = inject<TextEditorInstance | undefined>('textEditor')
@@ -81,6 +110,24 @@ const linkHref = computed(() => {
   const { href } = editor.getAttributes('link')
   return normalizeLinkUrl(href || '')
 })
+
+// not every format has cards
+const canShowAsCard = computed(
+  () => !!getWebUrl(unref(linkHref)) && !!unref(textEditor.editor).schema.nodes.linkCard
+)
+
+function showAsCard() {
+  unref(textEditor?.editor)?.chain().focus().turnLinkIntoCard().run()
+}
+
+// videos and maps
+const canEmbed = computed(
+  () => !!getEmbed(unref(linkHref)) && !!unref(textEditor.editor).schema.nodes.embed
+)
+
+function embedLink() {
+  unref(textEditor?.editor)?.chain().focus().turnLinkIntoEmbed().run()
+}
 
 function editLink() {
   if (!textEditor) {

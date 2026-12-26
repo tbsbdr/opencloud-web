@@ -4,6 +4,7 @@ import { createMarkdownConverter } from '../../../src/editor'
 import { Callout } from '../../../src/editor/extensions/callout'
 import { Column, Columns } from '../../../src/editor/extensions/columns'
 import { DateChip } from '../../../src/editor/extensions/dateChip'
+import { LinkCard } from '../../../src/editor/extensions/linkCard'
 import { Details, DetailsContent, DetailsSummary } from '../../../src/editor/extensions/details'
 
 const { toMarkdown, fromMarkdown } = createMarkdownConverter([
@@ -14,7 +15,8 @@ const { toMarkdown, fromMarkdown } = createMarkdownConverter([
   DateChip,
   Details,
   DetailsContent,
-  DetailsSummary
+  DetailsSummary,
+  LinkCard
 ])
 
 function text(value: string): JSONContent {
@@ -54,6 +56,13 @@ describe('createMarkdownConverter', () => {
   it('writes dates in their ISO format', () => {
     const date = { type: 'date', attrs: { date: '2027-03-31' } }
     expect(write({ type: 'paragraph', content: [text('Due '), date] })).toBe('Due 2027-03-31')
+  })
+  it('writes cards as links', () => {
+    const url = 'https://opencloud.eu/'
+    expect(write({ type: 'linkCard', attrs: { url, title: 'Open [Cloud]' } })).toBe(
+      '[Open \\[Cloud\\]](https://opencloud.eu/)'
+    )
+    expect(write({ type: 'linkCard', attrs: { url } })).toBe(`[${url}](${url})`)
   })
   it('reads Markdown', () => {
     const { content } = fromMarkdown('# Title\n\n- one\n- two\n\n**bold** text')
