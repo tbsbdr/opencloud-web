@@ -39,7 +39,7 @@ const documentExtensions = new Set([
   'odp'
 ])
 
-function getExtension(name: string) {
+export function getExtension(name: string) {
   return name.split('.').pop().toLowerCase()
 }
 

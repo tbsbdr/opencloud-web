@@ -47,7 +47,7 @@ const EmbeddedApp = defineComponent({
   template: '<div class="app" />'
 })
 const note = mock<Resource>({ id: 'note', name: 'note.md' })
-const letter = mock<Resource>({ id: 'letter', name: 'letter.docx' })
+const letter = mock<Resource>({ id: 'letter', name: 'letter.docx', permissions: 'W' })
 
 describe('PagesView', () => {
   it('shows a text as part of the page', () => {
@@ -67,6 +67,8 @@ describe('PagesView', () => {
     const { isInline, location } = wrapper.findComponent(EmbeddedApp).props()
     expect(isInline).toBe(false)
     expect(location.query).toEqual({ fileId: 'x', view_mode: 'read' })
+    expect(wrapper.text()).toContain('Read only')
+    expect(wrapper.text()).toContain('Edit original')
   })
   it.each([
     { name: 'a page that is gone', options: { pageId: 'a' }, message: 'does not exist anymore' },

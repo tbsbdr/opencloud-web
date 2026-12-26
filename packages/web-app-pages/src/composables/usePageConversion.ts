@@ -15,7 +15,7 @@ function getText({ type, text, content }: NoteContent): string {
 
 /** Turns documents of other formats into pages. */
 export function usePageConversion() {
-  const { $gettext } = useGettext()
+  const { $gettext, current: locale } = useGettext()
   const { htmlToNote, markdownToNote } = useNoteConverter()
 
   async function toNote(extension: string, data: ArrayBuffer) {
@@ -24,6 +24,22 @@ export function usePageConversion() {
         const { docxToHtml } = await import('../helpers/import/docxToHtml')
         return htmlToNote(
           await docxToHtml(data, { missingNote: $gettext('An image is only in the original.') })
+        )
+      }
+      case 'xlsx': {
+        const { xlsxToHtml } = await import('../helpers/import/xlsxToHtml')
+        const cutNote = $gettext(
+          'This sheet is too big for a page, the rest is only in the original.'
+        )
+        return htmlToNote(await xlsxToHtml(data, { locale, cutNote }))
+      }
+      case 'pptx': {
+        const { pptxToHtml } = await import('../helpers/import/pptxToHtml')
+        return htmlToNote(
+          await pptxToHtml(data, {
+            slideTitle: (number) => $gettext('Slide %{number}', { number: number.toString() }),
+            missingNote: $gettext('A chart or drawing is only in the original.')
+          })
         )
       }
       case 'md':
