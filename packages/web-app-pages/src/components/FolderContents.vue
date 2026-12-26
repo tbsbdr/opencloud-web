@@ -41,7 +41,7 @@
           class="pages-contents-add"
           @click="addSubpage(space, folder)"
         >
-          <oc-icon name="add" fill-type="none" size="small" />
+          <oc-icon name="add" fill-type="line" size="small" />
           <span v-text="$gettext('New subpage')" />
         </oc-button>
         <oc-button
