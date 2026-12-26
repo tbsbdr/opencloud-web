@@ -59,11 +59,12 @@ With `data` the tree renders its items itself and keeps track of the expanded an
 - `get-children` returns the nodes below a node, so they can stay in a store and only the first level is passed as `data`. Without it they are read from the node (`children-key`).
 - `get-id` returns what identifies a node, e.g. when that is put together from several of its properties. Without it the id is read from the node (`id-key`).
 - `item-props` gives the item of a node anything an `oc-tree-item` takes.
+- The `item` slot renders the content of a node, the `item-actions` slot controls at the end of its row, see [Actions](./OcTreeItem#actions).
 - `load-children` loads the nodes below a node, see [Loading nodes](#loading-nodes).
 
 The ids have to be unique and stay the same. Replacing `data` then keeps the items, the expanded nodes and the focus.
 
-The tree takes the type of the nodes from `data`: the keys, the functions, the events and the `item` slot are typed with it. `TreeItemPropsGetter` and `TreeNodeId` from the helpers type what gets passed to the tree.
+The tree takes the type of the nodes from `data`: the keys, the functions, the events and the slots are typed with it. `TreeItemPropsGetter` and `TreeNodeId` from the helpers type what gets passed to the tree.
 
 #### Loading nodes
 

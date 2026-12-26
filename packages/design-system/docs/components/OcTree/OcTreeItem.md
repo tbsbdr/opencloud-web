@@ -30,6 +30,12 @@ The items below an item go into its `children` slot. They only get rendered whil
 
 Attributes and listeners of the component apply to its row, e.g. `draggable` and drag listeners to make it a drag source or a drop target. `is-highlighted` and `tooltip` mark and explain the row for a tree that handles drops itself, an item with a `drop` target does both on its own. The component exposes the element of its row as `row`.
 
+### Actions
+
+Controls for an item, e.g. a button that adds something to it, go into its `actions` slot. They sit at the end of the row, next to the link and not inside of it, so using them neither follows the link nor selects the item.
+
+A tree is a single tab stop and only contains items for assistive technology. The controls are therefore for the mouse, like the one that expands the item: give them `tabindex="-1"` and `aria-hidden="true"`, and offer the same actions somewhere the keyboard gets to, e.g. in a menu.
+
 ## Examples
 
 ### Dropping onto items
