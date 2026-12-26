@@ -5,6 +5,11 @@ import { SpaceResource } from '@opencloud-eu/web-client'
 import { useAppDefaults } from '../../../../src/composables/appDefaults'
 import { useDriveResolver } from '../../../../src/composables/driveResolver'
 import { ApplicationInformation } from '../../../../src/apps'
+import { eventBus } from '../../../../src/services'
+import {
+  type EmbeddedAppContext,
+  embeddedAppContextKey
+} from '../../../../src/components/AppTemplates/embeddedAppContext'
 
 vi.mock('../../../../src/composables/driveResolver')
 
@@ -32,9 +37,36 @@ describe('useAppDefaults', () => {
       expect(fileName).toBe('notes.md')
     })
   })
+  describe('document title', () => {
+    const file = { space: mock<SpaceResource>({ webDavPath: '/spaces/a' }), item: '/notes.md' }
+
+    it.each([
+      { name: 'is the open file', embeddedContext: null, isSet: true },
+      {
+        name: 'is left to the view around an embedded app',
+        embeddedContext: mock<EmbeddedAppContext>(),
+        isSet: false
+      }
+    ])('$name', ({ embeddedContext, isSet }) => {
+      const publish = vi.spyOn(eventBus, 'publish')
+      getFileName({ ...file, embeddedContext })
+      expect(publish.mock.calls.some(([topic]) => topic === 'runtime.documentTitle.changed')).toBe(
+        isSet
+      )
+      publish.mockRestore()
+    })
+  })
 })
 
-function getFileName({ space, item }: { space: SpaceResource; item: string }) {
+function getFileName({
+  space,
+  item,
+  embeddedContext = null
+}: {
+  space: SpaceResource
+  item: string
+  embeddedContext?: EmbeddedAppContext
+}) {
   vi.mocked(useDriveResolver).mockReturnValue(
     mock<ReturnType<typeof useDriveResolver>>({
       space: ref(space),
@@ -52,7 +84,7 @@ function getFileName({ space, item }: { space: SpaceResource; item: string }) {
     },
     {
       mocks,
-      provide: mocks,
+      provide: { ...mocks, [embeddedAppContextKey as symbol]: embeddedContext },
       pluginOptions: {
         piniaOptions: {
           appsState: {
