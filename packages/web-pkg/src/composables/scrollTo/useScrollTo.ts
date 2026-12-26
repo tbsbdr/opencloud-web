@@ -27,24 +27,17 @@ export const useScrollTo = (): ScrollToResult => {
     return queryItemAsString(unref(detailsQuery))
   })
 
-  const scrollToResource = (
+  /** Returns false if the current view doesn't render the resource. */
+  function scrollToElement(
     resourceId: Resource['id'],
-    options: { forceScroll?: boolean; topbarElement: string } = {
-      forceScroll: false,
-      topbarElement: null
-    }
-  ) => {
+    options: { forceScroll?: boolean; topbarElement: string }
+  ) {
     const resourceElement = document.querySelectorAll(
       `[data-item-id='${resourceId}']`
     )[0] as HTMLElement
 
     if (!resourceElement) {
-      eventBus.publish('app.files.navigate.page', {
-        resourceId,
-        forceScroll: options.forceScroll,
-        topbarElement: options.topbarElement
-      })
-      return
+      return false
     }
 
     // files-app-bar, admin-settings-app-bar
@@ -59,12 +52,30 @@ export const useScrollTo = (): ScrollToResult => {
     ) {
       resourceElement.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
+    return true
   }
 
+  const scrollToResource = (
+    resourceId: Resource['id'],
+    options: { forceScroll?: boolean; topbarElement: string } = {
+      forceScroll: false,
+      topbarElement: null
+    }
+  ) => {
+    if (!scrollToElement(resourceId, options)) {
+      eventBus.publish('app.files.navigate.page', {
+        resourceId,
+        forceScroll: options.forceScroll,
+        topbarElement: options.topbarElement
+      })
+    }
+  }
+
+  // the answer to the event above, asking again for a view without the resource would never end
   const navigateScrollToToken = eventBus.subscribe(
     'app.files.navigate.scrollTo',
     (data: { resourceId: string; forceScroll: boolean; topbarElement: string }) =>
-      scrollToResource(data.resourceId, {
+      scrollToElement(data.resourceId, {
         forceScroll: data.forceScroll,
         topbarElement: data.topbarElement
       })
