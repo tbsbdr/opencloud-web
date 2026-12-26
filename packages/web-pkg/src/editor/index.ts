@@ -26,3 +26,4 @@ export { default as TextEditorTableBubbleMenu } from './components/TextEditorTab
 export { default as TextEditorLinkBubbleMenu } from './components/TextEditorLinkBubbleMenu.vue'
 export { createMarkdownConverter } from './markdownConverter'
 export { supportedImageMimeTypes } from './extensions/imageFileHandler'
+export { type CommentAnchor, findCommentAnchors } from './extensions/commentMark'
