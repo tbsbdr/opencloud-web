@@ -10,7 +10,8 @@ import {
   getPlainText,
   type PageContext,
   parsePlace,
-  parseTitle
+  parseTitle,
+  showsFiles
 } from '../helpers/organize'
 import type { Place } from '../helpers/places'
 import { getPageName, isIndexFile, isTextPageName } from '../helpers/pages'
@@ -29,9 +30,13 @@ export function usePageSuggestions() {
     return !page.isFolder && isTextPageName(page.name) && !isIndexFile(page) && canRead(page)
   }
 
-  async function readText(space: SpaceResource, page: Resource) {
+  async function readPage(space: SpaceResource, page: Resource) {
     const { body } = await webdav.getFileContents(space, { path: page.path })
-    return getPlainText(page.name, body)
+    return { text: getPlainText(page.name, body), hasFiles: showsFiles(page.name, body) }
+  }
+
+  async function readText(space: SpaceResource, page: Resource) {
+    return (await readPage(space, page)).text
   }
 
   function getFolderLabel(space: SpaceResource, page: Resource) {
@@ -98,5 +103,5 @@ export function usePageSuggestions() {
     return place && !isCurrent(place) ? place : null
   }
 
-  return { canOrganize, readText, suggestTitle, suggestPlace }
+  return { canOrganize, readPage, readText, suggestTitle, suggestPlace }
 }

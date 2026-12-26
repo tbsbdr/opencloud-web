@@ -2,7 +2,12 @@ import { nextTick, unref } from 'vue'
 import { defaultComponentMocks, getComposableWrapper } from '@opencloud-eu/web-test-helpers'
 import { type AiSettings, useAi } from '../../../src/composables/useAi'
 
-const settings = { url: 'http://localhost:11434/v1/', model: 'llama3.2', key: '' }
+const settings = {
+  url: 'http://localhost:11434/v1/',
+  model: 'llama3.2',
+  key: '',
+  autoOrganize: false
+}
 const createAnswer = (content: unknown) =>
   new Response(JSON.stringify({ choices: [{ message: { content } }] }))
 

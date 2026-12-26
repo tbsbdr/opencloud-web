@@ -115,6 +115,7 @@ import PageTitle from './PageTitle.vue'
 import PlacePicker from './PlacePicker.vue'
 import ReadOnlyBar from './ReadOnlyBar.vue'
 import TemplatePicker from './TemplatePicker.vue'
+import { useAutoOrganize } from '../composables/useAutoOrganize'
 import { useCurrentPage } from '../composables/useCurrentPage'
 import { useFileDrop } from '../composables/useFileDrop'
 import { useHoldPage } from '../composables/useHoldPage'
@@ -145,6 +146,7 @@ const { pageId, page } = useCurrentPage({
 })
 useHoldPage(pageId)
 watch(() => unref(page)?.id, showHeader)
+const { leavePage } = useAutoOrganize(pageId)
 
 const resourcesStore = useResourcesStore()
 const userStore = useUserStore()
@@ -292,7 +294,7 @@ watch(
 )
 onBeforeUnmount(() => {
   // the view can also go without asking, e.g. when it gets switched in another tab
-  save()
+  leavePage(save())
   openPage.value = null
 })
 </script>

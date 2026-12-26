@@ -5,7 +5,8 @@ import {
   getPlainText,
   getShortTitle,
   parsePlace,
-  parseTitle
+  parseTitle,
+  showsFiles
 } from '../../../src/helpers/organize'
 import type { Place } from '../../../src/helpers/places'
 import { bullets, doc, heading, paragraph } from '../../../src/helpers/noteContent'
@@ -33,6 +34,14 @@ describe('organize', () => {
     ])('reads "$content" of $name', ({ name, content, expected }) => {
       expect(getPlainText(name, content)).toBe(expected)
     })
+  })
+
+  it.each([
+    { name: 'a.ocnote', content: '{"type": "fileCard"}', expected: true },
+    { name: 'a.ocnote', content: '{"type":"paragraph"}', expected: false },
+    { name: 'a.md', content: '"type":"fileCard"', expected: false }
+  ])('knows if $name shows files with $content: $expected', ({ name, content, expected }) => {
+    expect(showsFiles(name, content)).toBe(expected)
   })
 
   it.each([

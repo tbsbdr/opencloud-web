@@ -15,7 +15,9 @@ export function useNewPage() {
 
   // whoever comes twice without writing gets the same page again
   async function findEmptyPage(space: SpaceResource): Promise<Resource | null> {
-    const last = getNewPages(userStore.user.id).findLast(({ spaceId }) => spaceId === space.id)
+    const last = getNewPages(userStore.user.id).findLast(
+      ({ spaceId, needsPlace }) => spaceId === space.id && needsPlace
+    )
     if (!last) {
       return null
     }
@@ -41,7 +43,7 @@ export function useNewPage() {
       return emptyPage
     }
     const page = await createPage(space, '/')
-    addNewPage(userStore.user.id, { fileId: page.fileId, spaceId: space.id })
+    addNewPage(userStore.user.id, { fileId: page.fileId, spaceId: space.id, needsPlace: true })
     return page
   }
 

@@ -9,6 +9,7 @@ import {
   useUserStore
 } from '@opencloud-eu/web-pkg'
 import { arrangePage, PagePosition } from '../helpers/folderMeta'
+import { addNewPage } from '../helpers/newPages'
 import {
   createFolderLocation,
   createPageLocation,
@@ -58,7 +59,13 @@ export function useSubpages() {
   async function createAndOpen(space: SpaceResource, create: () => Promise<Resource>) {
     try {
       if (await saveOpenPage()) {
-        await router.push(createPageLocation(space, await create()))
+        const page = await create()
+        addNewPage(userStore.user.id, {
+          fileId: page.fileId,
+          spaceId: space.id,
+          needsPlace: false
+        })
+        await router.push(createPageLocation(space, page))
       }
     } catch (error) {
       showError($gettext('Page could not be created'), error)

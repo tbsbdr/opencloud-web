@@ -20,6 +20,9 @@ vi.mock('@opencloud-eu/web-pkg', async (importOriginal) => ({
   useFileActions: vi.fn()
 }))
 vi.mock('../../../src/composables/useCurrentPage')
+vi.mock('../../../src/composables/useAutoOrganize', () => ({
+  useAutoOrganize: () => ({ leavePage: vi.fn() })
+}))
 vi.mock('../../../src/components/FolderDraft.vue', async () => {
   const { defineComponent } = await import('vue')
   return {

@@ -29,7 +29,7 @@ describe('NewPage', () => {
   it('creates a page in the personal space and opens it instead of itself', async () => {
     const { router, webdav } = await getWrapper()
     expect(webdav.putFileContents.mock.calls[0][1].path).toBe('/Untitled.ocnote')
-    expect(getNewPages('1')).toEqual([{ fileId: 'a', spaceId: 'personal' }])
+    expect(getNewPages('1')).toEqual([{ fileId: 'a', spaceId: 'personal', needsPlace: true }])
     expect(router.push).not.toHaveBeenCalled()
     expect(router.replace.mock.calls[0][0]).toMatchObject({ query: { pageId: 'a' } })
   })
@@ -69,7 +69,7 @@ async function getWrapper({
 }: { last?: Resource | null; hasFailed?: boolean } = {}) {
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
   if (last !== undefined) {
-    addNewPage('1', { fileId: 'last', spaceId: 'personal' })
+    addNewPage('1', { fileId: 'last', spaceId: 'personal', needsPlace: true })
   }
   const mocks = defaultComponentMocks()
   const webdav = vi.mocked(mocks.$clientService.webdav)
