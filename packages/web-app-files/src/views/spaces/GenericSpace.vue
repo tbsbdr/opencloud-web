@@ -14,6 +14,9 @@
         :view-modes="viewModes"
         @item-dropped="fileDropped"
       >
+        <template v-if="isFullView && folderView.controls" #controls>
+          <component :is="folderView.controls" class="me-4 self-center" />
+        </template>
         <template v-if="displayFullAppBar && (!folderNotFound || areResourcesLoading)" #actions>
           <quick-create-bar :space="space" />
         </template>

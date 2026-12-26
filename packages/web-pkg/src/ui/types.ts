@@ -32,4 +32,6 @@ export type FolderView = {
    * leave them out.
    */
   queryItems?: string[]
+  /** Buttons of the view in the app bar, next to the view options. */
+  controls?: Component
 }
