@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Editor } from '@tiptap/core'
-import { printEditorContent } from '../../../../src/editor/helpers/print'
+import { printContent, printEditorContent } from '../../../../src/editor/helpers/print'
 
 function createEditor(content: string): Editor {
   return {
@@ -77,6 +77,17 @@ describe('printEditorContent', () => {
 
     const contentCall = mockWindow.document.body.append.mock.calls[0][0]
     expect(contentCall.innerHTML).toContain('background-color: #ffffcc; color: #000000;')
+  })
+
+  it('prints other content the same way', () => {
+    const mockWindow = createMockWindow()
+    windowOpenSpy.mockReturnValue(mockWindow as any)
+
+    printContent('<h1>Title</h1>', 'My document')
+
+    expect(mockWindow.document.title).toBe('My document')
+    expect(mockWindow.document.body.append.mock.calls[0][0].innerHTML).toBe('<h1>Title</h1>')
+    expect(mockWindow.print).toHaveBeenCalledOnce()
   })
 
   it('defines print color adjustment in the stylesheet', () => {
