@@ -7,6 +7,8 @@ import {
   INDEX_FILE,
   META_FILE,
   PAGE_EXT,
+  contentTypeFor,
+  pageTitle,
   isPageName,
   PageMeta,
   dirname,
@@ -223,8 +225,12 @@ export function usePagesFs() {
     if (page.name === INDEX_FILE) {
       return dirname(page.path)
     }
+    if (contentTypeFor(page.name) !== 'tiptap-json') {
+      // the folder page is always an .ocnote; moving Markdown into it would corrupt it
+      throw new Error('Markdown files cannot have subpages')
+    }
     const parent = dirname(page.path)
-    const folderPath = page.path.slice(0, -PAGE_EXT.length - 1)
+    const folderPath = join(parent, pageTitle(page.name))
     let folder: Resource
     try {
       folder = await webdav.createFolder(space, { path: folderPath })
@@ -333,7 +339,8 @@ export function usePagesFs() {
       treeVersion.value++
       return join(target, INDEX_FILE)
     }
-    const target = join(dirname(page.path), `${name}.${PAGE_EXT}`)
+    // keeps the extension: a Markdown page stays Markdown
+    const target = join(dirname(page.path), `${name}.${page.name.split('.').pop()}`)
     await webdav.moveFiles(space, { path: page.path }, space, { path: target })
     treeVersion.value++
     return target

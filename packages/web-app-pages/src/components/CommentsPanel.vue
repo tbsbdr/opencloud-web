@@ -1,5 +1,6 @@
 <template>
   <aside
+    ref="root"
     class="pages-comments"
     role="dialog"
     :aria-label="$gettext('Comments')"
@@ -44,7 +45,15 @@
       :class="{ active: id === activeId }"
       @click="$emit('select', id)"
     >
-      <blockquote>{{ t.quote }}</blockquote>
+      <!-- the thread is selected with a click anywhere; the quote is its keyboard handle -->
+      <button
+        type="button"
+        class="pages-quote"
+        :aria-expanded="id === activeId"
+        @click.stop="$emit('select', id)"
+      >
+        {{ t.quote }}
+      </button>
       <div v-for="m in t.messages" :key="m.id" class="pages-message">
         <strong>{{ m.author }}</strong>
         <time :datetime="m.at">{{ when(m.at) }}</time>
@@ -74,26 +83,29 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, unref, useTemplateRef, watch, type Ref } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { formatRelativeDateFromJSDate } from '@opencloud-eu/web-pkg'
 import type { CommentThreads } from '../composables/comments'
+import { useDialogFocus } from '../composables/dialogFocus'
 
 const props = defineProps<{
   threads: CommentThreads
   order: string[]
   activeId: string | null
   draft: { quote: string } | null
+  // functions instead of emits: the input is only cleared once the comment is saved
+  create: (text: string) => Promise<boolean>
+  reply: (id: string, text: string) => Promise<boolean>
 }>()
-const emit = defineEmits<{
+defineEmits<{
   (e: 'close'): void
   (e: 'cancel'): void
   (e: 'select', id: string): void
   (e: 'resolve', id: string): void
-  (e: 'create', text: string): void
-  (e: 'reply', id: string, text: string): void
 }>()
 const { current } = useGettext()
+useDialogFocus(useTemplateRef<HTMLElement>('root'))
 const draftText = ref('')
 const replyText = ref('')
 const draftInput = ref<{ $el: HTMLElement } | null>(null)
@@ -112,17 +124,27 @@ function rank(id: string) {
 function when(at: string) {
   return formatRelativeDateFromJSDate(new Date(at), current)
 }
-function submitNew() {
-  if (draftText.value.trim()) {
-    emit('create', draftText.value.trim())
-    draftText.value = ''
+// one save at a time: ⌘↵ reaches both the textarea and the form
+const saving = ref(false)
+async function save(input: Ref<string>, send: (text: string) => Promise<boolean>) {
+  const text = unref(input).trim()
+  if (!text || unref(saving)) {
+    return
+  }
+  saving.value = true
+  try {
+    if (await send(text)) {
+      input.value = ''
+    }
+  } finally {
+    saving.value = false
   }
 }
+function submitNew() {
+  return save(draftText, props.create)
+}
 function submitReply(id: string) {
-  if (replyText.value.trim()) {
-    emit('reply', id, replyText.value.trim())
-    replyText.value = ''
-  }
+  return save(replyText, (text) => props.reply(id, text))
 }
 watch(
   () => props.draft,
@@ -186,7 +208,16 @@ watch(
   box-shadow: 0 0 0 1px rgb(224 176 0);
   cursor: default;
 }
-.pages-thread blockquote {
+.pages-quote {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.pages-thread :is(blockquote, .pages-quote) {
   margin: 0;
   padding-inline-start: 8px;
   border-inline-start: 3px solid rgb(224 176 0);

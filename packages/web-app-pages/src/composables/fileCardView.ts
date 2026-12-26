@@ -2,6 +2,7 @@ import '../styles/file-card.css'
 import type { Editor } from '@tiptap/vue-3'
 import type { SpaceResource } from '@opencloud-eu/web-client'
 import { formatFileSize, useClientService, usePreviewService } from '@opencloud-eu/web-pkg'
+import { safeUrl } from '@opencloud-eu/web-pkg/editor'
 
 type PmNode = Parameters<NonNullable<Editor['view']['props']['nodeViews']>[string]>[0]
 
@@ -82,7 +83,7 @@ export function useFileCardView(space: SpaceResource, t: (s: string) => string, 
       badge.textContent = (node.attrs.name.split('.').pop() || 'file').slice(0, 4).toUpperCase()
       badge.setAttribute('aria-hidden', 'true')
       const link = Object.assign(document.createElement('a'), {
-        href: node.attrs.href,
+        href: safeUrl(node.attrs.href),
         target: '_blank',
         rel: 'noopener'
       })

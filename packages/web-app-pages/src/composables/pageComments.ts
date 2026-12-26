@@ -1,4 +1,4 @@
-import { computed, ref, unref, watch, type Ref } from 'vue'
+import { computed, onScopeDispose, ref, unref, watch, type Ref } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
 import type { SpaceResource } from '@opencloud-eu/web-client'
 import { useComments } from './comments'
@@ -45,13 +45,30 @@ export function usePageComments(options: {
   function refreshOrder() {
     order.value = [...new Set(anchors().map((a) => a.id))]
   }
-  watch(editor, (e) => e?.on('update', refreshOrder), { immediate: true })
+  // walking the document on every change is only worth it while the panel shows the order
+  function onUpdate() {
+    if (unref(isOpen)) {
+      refreshOrder()
+    }
+  }
+  watch(
+    editor,
+    (e, old) => {
+      old?.off('update', onUpdate)
+      e?.on('update', onUpdate)
+    },
+    { immediate: true }
+  )
+  onScopeDispose(() => unref(editor)?.off('update', onUpdate))
 
+  /** true once saved; on failure the error is shown and the caller keeps the typed text */
   async function guard(fn: () => Promise<void>) {
     try {
       await fn()
+      return true
     } catch (e) {
       options.onError(e)
+      return false
     }
   }
 
@@ -80,14 +97,18 @@ export function usePageComments(options: {
     const e = unref(editor)
     const d = unref(draft)
     if (!e || !d) {
-      return
+      return false
     }
     const id = crypto.randomUUID()
+    // the thread is saved before the text gets its anchor, so a failed save leaves no orphan mark
+    if (!(await guard(() => store.start(id, d.quote, text)))) {
+      return false
+    }
     e.chain().setTextSelection({ from: d.from, to: d.to }).setMark('comment', { id }).run()
     draft.value = null
     activeId.value = id
     refreshOrder()
-    await guard(() => store.start(id, d.quote, text))
+    return true
   }
   function select(id: string) {
     activeId.value = id

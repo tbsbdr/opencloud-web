@@ -32,11 +32,11 @@
       :order="comments.order.value"
       :active-id="comments.activeId.value"
       :draft="comments.draft.value"
+      :create="comments.create"
+      :reply="comments.reply"
       @close="comments.close"
       @cancel="comments.draft.value = null"
       @select="comments.select"
-      @create="comments.create"
-      @reply="comments.reply"
       @resolve="comments.resolve"
     />
     <div class="pages-scroll">

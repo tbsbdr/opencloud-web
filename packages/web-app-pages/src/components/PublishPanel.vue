@@ -1,5 +1,6 @@
 <template>
   <aside
+    ref="root"
     class="pages-publish"
     role="dialog"
     :aria-label="$gettext('Publish as website')"
@@ -96,13 +97,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, unref } from 'vue'
+import { computed, ref, unref, useTemplateRef } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import type { LinkShare, Resource, SpaceResource } from '@opencloud-eu/web-client'
 import { useCapabilityStore, useClientService, useMessages } from '@opencloud-eu/web-pkg'
 import { INDEX_FILE, dirname } from '../composables/pageTree'
+import { useDialogFocus } from '../composables/dialogFocus'
 
 const props = defineProps<{ space: SpaceResource; resource: Resource; title: string }>()
+useDialogFocus(useTemplateRef<HTMLElement>('root'))
 defineEmits<{ (e: 'close'): void }>()
 
 const SITE_LINK_NAME = 'Pages website'

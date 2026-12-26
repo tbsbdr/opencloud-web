@@ -5,6 +5,16 @@ import { Node, mergeAttributes } from '@tiptap/core'
  * need the app's authenticated client); this file only defines the stored shape and a plain card.
  */
 
+/** The URL if it is a web address, else ''. Card attrs come from pasted HTML and Yjs peers, so `javascript:` and the like must never reach an href. */
+export function safeUrl(url: unknown): string {
+  try {
+    const u = new URL(String(url))
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : ''
+  } catch {
+    return ''
+  }
+}
+
 /** Only these players may be embedded, always sandboxed. */
 export function embedSrc(url: string): string | null {
   try {
@@ -32,15 +42,6 @@ export function embedSrc(url: string): string | null {
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
-    fileCard: {
-      insertFileCard: (attrs: {
-        fileId: string
-        name: string
-        href: string
-        mimeType?: string
-        size?: number
-      }) => ReturnType
-    }
     linkCard: { insertLinkCard: (url: string) => ReturnType }
     embed: { insertEmbed: (url: string) => ReturnType }
   }
@@ -66,7 +67,14 @@ export const FileCard = Node.create({
     return [
       {
         tag: 'div[data-file-card]',
-        getAttrs: (el) => JSON.parse(el.getAttribute('data-file-card') || '{}')
+        getAttrs: (el) => {
+          try {
+            const attrs = JSON.parse(el.getAttribute('data-file-card') || '{}')
+            return { ...attrs, href: safeUrl(attrs.href) }
+          } catch {
+            return false
+          }
+        }
       }
     ]
   },
@@ -77,16 +85,8 @@ export const FileCard = Node.create({
         class: 'oc-file-card',
         'data-file-card': JSON.stringify(node.attrs)
       }),
-      ['a', { href: node.attrs.href, target: '_blank', rel: 'noopener' }, node.attrs.name]
+      ['a', { href: safeUrl(node.attrs.href), target: '_blank', rel: 'noopener' }, node.attrs.name]
     ]
-  },
-  addCommands() {
-    return {
-      insertFileCard:
-        (attrs) =>
-        ({ commands }) =>
-          commands.insertContent({ type: this.name, attrs })
-    }
   }
 })
 
@@ -100,7 +100,10 @@ export const LinkCard = Node.create({
   },
   parseHTML() {
     return [
-      { tag: 'div[data-link-card]', getAttrs: (el) => ({ url: el.getAttribute('data-link-card') }) }
+      {
+        tag: 'div[data-link-card]',
+        getAttrs: (el) => ({ url: safeUrl(el.getAttribute('data-link-card')) })
+      }
     ]
   },
   renderHTML({ node, HTMLAttributes }) {
@@ -115,7 +118,7 @@ export const LinkCard = Node.create({
       mergeAttributes(HTMLAttributes, { class: 'oc-link-card', 'data-link-card': node.attrs.url }),
       [
         'a',
-        { href: node.attrs.url, target: '_blank', rel: 'noopener noreferrer' },
+        { href: safeUrl(node.attrs.url), target: '_blank', rel: 'noopener noreferrer' },
         ['strong', {}, host],
         ['span', {}, node.attrs.url]
       ]
@@ -140,7 +143,9 @@ export const Embed = Node.create({
     return { url: { default: '' } }
   },
   parseHTML() {
-    return [{ tag: 'div[data-embed]', getAttrs: (el) => ({ url: el.getAttribute('data-embed') }) }]
+    return [
+      { tag: 'div[data-embed]', getAttrs: (el) => ({ url: safeUrl(el.getAttribute('data-embed')) }) }
+    ]
   },
   renderHTML({ node, HTMLAttributes }) {
     const src = embedSrc(node.attrs.url)
@@ -158,7 +163,7 @@ export const Embed = Node.create({
         ]
       : [
           'a',
-          { href: node.attrs.url, target: '_blank', rel: 'noopener noreferrer' },
+          { href: safeUrl(node.attrs.url), target: '_blank', rel: 'noopener noreferrer' },
           node.attrs.url
         ]
     return [
