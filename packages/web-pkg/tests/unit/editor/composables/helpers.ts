@@ -92,6 +92,7 @@ export function createMockEditor(options: MockEditorOptions = {}) {
       'addColumnAfter',
       'setImage',
       'insertContent',
+      'insertFileCards',
       'command',
       'toggleHeaderRow',
       'setFrontmatter',

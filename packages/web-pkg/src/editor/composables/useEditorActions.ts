@@ -681,7 +681,15 @@ export function useEditorActions(state: TextEditorState) {
     editor.chain().focus().setImage({ src: dataUrl }).run()
   }
 
-  const openCloudImagePicker = (editor: Editor) => {
+  const openCloudFilePicker = ({
+    title,
+    allowedFileTypes = [],
+    onPick
+  }: {
+    title: string
+    allowedFileTypes?: string[]
+    onPick: (resource: Resource) => Promise<void> | void
+  }) => {
     const resource = unref(currentResource)
     if (!resource) {
       return
@@ -689,20 +697,37 @@ export function useEditorActions(state: TextEditorState) {
 
     dispatchModal({
       elementClass: 'file-picker-modal',
-      title: $gettext('Insert image from cloud'),
+      title,
       customComponent: markRaw(FilePickerModal),
       hideActions: true,
       customComponentAttrs: () => ({
-        allowedFileTypes: supportedImageMimeTypes,
+        allowedFileTypes,
         parentFolderLink: getParentFolderLink(resource),
-        callbackFn: async ({ resource }: { resource: Resource }) => {
-          if (!resource.mimeType?.startsWith('image/')) {
-            return
-          }
-          await insertImageFromCloudResource(editor, resource)
-        }
+        callbackFn: ({ resource }: { resource: Resource }) => onPick(resource)
       }),
       focusTrapInitial: false
+    })
+  }
+
+  const openCloudImagePicker = (editor: Editor) => {
+    openCloudFilePicker({
+      title: $gettext('Insert image from cloud'),
+      allowedFileTypes: supportedImageMimeTypes,
+      onPick: async (resource) => {
+        if (!resource.mimeType?.startsWith('image/')) {
+          return
+        }
+        await insertImageFromCloudResource(editor, resource)
+      }
+    })
+  }
+
+  const openFileCardPicker = (editor: Editor) => {
+    openCloudFilePicker({
+      title: $gettext('Insert file from cloud'),
+      onPick: (resource) => {
+        editor.chain().focus().insertFileCards([resource]).run()
+      }
     })
   }
 
@@ -752,6 +777,21 @@ export function useEditorActions(state: TextEditorState) {
     slashCommandAction: ({ editor, range }) => {
       editor.chain().focus().deleteRange(range).run()
       openCloudImagePicker(editor)
+    }
+  })
+
+  const fileCloud = (): EditorAction => ({
+    id: 'file-cloud',
+    title: $gettext('File from cloud'),
+    description: $gettext('Insert a card that opens one of your cloud files'),
+    icon: 'attachment-2',
+    keywords: ['file', 'attachment', 'document', 'cloud'],
+    showInSlashCommands: !unref(isPublicLinkContext),
+    showInToolbar: false,
+    toolbarAction: (editor) => openFileCardPicker(editor),
+    slashCommandAction: ({ editor, range }) => {
+      editor.chain().focus().deleteRange(range).run()
+      openFileCardPicker(editor)
     }
   })
 
@@ -1181,6 +1221,7 @@ export function useEditorActions(state: TextEditorState) {
     imageUrl,
     imageUpload,
     imageCloud,
+    fileCloud,
     horizontalRule,
     calloutInfo,
     calloutWarning,

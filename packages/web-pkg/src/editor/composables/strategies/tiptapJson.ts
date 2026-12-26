@@ -29,6 +29,7 @@ import {
   Columns,
   DateChip,
   Embed,
+  FileCard,
   createCodeBlockLowlight,
   createLinkExtension,
   createTableOfContentsExtension,
@@ -99,7 +100,8 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
       DetailsContent,
       Callout,
       LinkCard,
-      Embed
+      Embed,
+      FileCard
     ]
   }
 
@@ -149,6 +151,7 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
     imageUrl,
     imageUpload,
     imageCloud,
+    fileCloud,
     createTable,
     addRowBefore,
     addRowAfter,
@@ -218,6 +221,7 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
           imageUrl(),
           imageUpload(),
           imageCloud(),
+          fileCloud(),
           createTable(),
           date(),
           horizontalRule(),
