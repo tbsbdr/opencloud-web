@@ -32,7 +32,7 @@
       />
       <page-title
         v-if="isTextPage"
-        :key="titleResource.id"
+        :key="`title:${titleResource.id}`"
         class="pages-column mb-6"
         :space="space"
         :resource="titleResource"
@@ -42,7 +42,7 @@
       <folder-draft
         v-if="draftFolder"
         ref="draft"
-        :key="draftFolder.id"
+        :key="`draft:${draftFolder.id}`"
         :space="space"
         :folder="resourcesStore.currentFolder ?? draftFolder"
         :page="page"
@@ -61,13 +61,13 @@
       />
       <template-picker
         v-if="isTextPage && openEditor"
-        :key="titleResource.id"
+        :key="`templates:${titleResource.id}`"
         class="pages-column mt-6"
         :editor="openEditor"
       />
       <folder-contents
         v-if="isFolderPage && contents"
-        :key="contents.folder.id"
+        :key="`contents:${contents.folder.id}`"
         class="pages-column mt-10"
         :space="space"
         :folder="contents.folder"
