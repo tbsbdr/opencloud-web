@@ -31,7 +31,8 @@ import {
   createCodeBlockLowlight,
   createLinkExtension,
   createTableOfContentsExtension,
-  imageFileHandlerExtension
+  imageFileHandlerExtension,
+  LinkCard
 } from '../../extensions'
 import { ContentTypeStrategy, ExtensionsOptions } from './types'
 
@@ -95,7 +96,8 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
       Details.configure({ toggleLabel: $gettext('Toggle section') }),
       DetailsSummary,
       DetailsContent,
-      Callout
+      Callout,
+      LinkCard
     ]
   }
 

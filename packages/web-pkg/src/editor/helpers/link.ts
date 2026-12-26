@@ -1,6 +1,8 @@
 import { getMarkRange } from '@tiptap/core'
-import type { Editor, Range } from '@tiptap/core'
+import type { CommandProps, Editor, Range } from '@tiptap/core'
+import type { NodeType } from '@tiptap/pm/model'
 import type { TextEditorState } from '../types'
+import { setCursorBehind } from './cursor'
 
 export interface RequestLinkPanelOptions {
   range?: Range
@@ -21,6 +23,32 @@ function getLinkHref(editor: Editor, range: Range): string {
   const node = editor.state.doc.nodeAt(range.from)
   const mark = node?.marks.find(({ type }) => type === linkType)
   return typeof mark?.attrs.href === 'string' ? mark.attrs.href : ''
+}
+
+/** Shows the link at the cursor as a block with `url` and `title`, the text around it stays. */
+export function replaceLinkWithBlock(
+  { state, tr, dispatch }: CommandProps,
+  type: NodeType
+): boolean {
+  const linkType = state.schema.marks.link
+  const range = linkType && getMarkRange(tr.selection.$from, linkType)
+  if (!range) {
+    return false
+  }
+  const url = linkType.isInSet(tr.doc.nodeAt(range.from).marks).attrs.href
+  const text = tr.doc.textBetween(range.from, range.to)
+  if (dispatch) {
+    const isTitle = text !== url && !url.includes(`//${text}`)
+    const block = type.create({ url, title: isTitle ? text : '' })
+    tr.replaceRangeWith(range.from, range.to, block)
+    tr.doc.descendants((node, position) => {
+      if (node === block) {
+        setCursorBehind(tr, state, position + block.nodeSize)
+      }
+      return node !== block
+    })
+  }
+  return true
 }
 
 export function requestLinkPanel(
