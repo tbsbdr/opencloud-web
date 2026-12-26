@@ -50,12 +50,13 @@ function mountEditorContent({
 } = {}) {
   const setContent = vi.fn()
   const openSlashCommandMenu = vi.fn()
+  const setMeta = vi.fn()
   const registerPlugin = vi.fn()
   const unregisterPlugin = vi.fn()
 
   const textEditor = {
     editor: ref({
-      commands: { setContent, openSlashCommandMenu },
+      commands: { setContent, openSlashCommandMenu, setMeta },
       on: vi.fn(),
       off: vi.fn(),
       registerPlugin,
@@ -95,7 +96,7 @@ function mountEditorContent({
     }
   })
 
-  return { wrapper, textEditor, setContent, openSlashCommandMenu }
+  return { wrapper, textEditor, setContent, openSlashCommandMenu, setMeta }
 }
 
 describe('TextEditorContent', () => {
@@ -192,6 +193,21 @@ describe('TextEditorContent', () => {
 
     await wrapper.find('.text-editor-content').trigger('mousemove')
     expect(controlsStyle(wrapper)).not.toContain('display: none')
+  })
+
+  it('opens the block menu at the handle, which stays there meanwhile', async () => {
+    const { wrapper, setMeta } = mountEditorContent()
+    const menu = wrapper.findComponent({ name: 'TextEditorBlockMenu' })
+    const open = vi.spyOn(menu.vm.$.exposed, 'open').mockResolvedValue(undefined)
+    const handle = wrapper.find('.custom-drag-handle')
+
+    wrapper.findComponent({ name: 'DragHandle' }).vm.$emit('node-change', { pos: 4 })
+    await handle.trigger('click')
+    expect(open).toHaveBeenCalledWith(4, handle.element)
+    expect(setMeta).toHaveBeenLastCalledWith('lockDragHandle', true)
+
+    menu.vm.$emit('close')
+    expect(setMeta).toHaveBeenLastCalledWith('lockDragHandle', false)
   })
 
   it('opens slash menu when plus button is clicked', async () => {
