@@ -11,6 +11,7 @@ import {
 import { dirname, isPageName, pageRoute } from './pageTree'
 import { usePagesFs } from './usePagesFs'
 import { useDocxImport } from './docxImport'
+import { usePageFormats } from './pageFormats'
 
 /**
  * Space, path and actions of the current Pages route. The page view, the sidebar nav and the
@@ -24,6 +25,7 @@ export function usePagesContext() {
   const spacesStore = useSpacesStore()
   const { showMessage, showErrorMessage } = useMessages()
   const { docxToPage } = useDocxImport()
+  const { markdownToPage } = usePageFormats()
   const fs = usePagesFs()
   const driveAliasAndItem = useRouteParam('driveAliasAndItem')
 
@@ -89,14 +91,15 @@ export function usePagesContext() {
         )
       ),
     upload: (files: File[]) => guard(() => fs.uploadFiles(unref(space)!, currentFolder(), files)),
-    /** a new page next to the current one; the Word file itself is not kept */
-    importDocx: async (file: File) => {
+    /** a Word or Markdown file as a new page next to the current one; the file itself is not kept */
+    importDocument: async (file: File) => {
       const page = await guard(async () => {
-        const { title, content } = await docxToPage(file)
+        const toPage = /\.docx$/i.test(file.name) ? docxToPage : markdownToPage
+        const { title, content } = await toPage(file)
         return fs.createPage(unref(space)!, currentFolder(), title, null, content)
       })
       if (page) {
-        showMessage({ title: $gettext('Word document imported') })
+        showMessage({ title: $gettext('Document imported') })
         await open(page)
       }
     },

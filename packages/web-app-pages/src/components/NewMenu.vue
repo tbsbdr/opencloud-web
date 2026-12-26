@@ -55,17 +55,17 @@
         />
       </li>
       <li>
-        <oc-button class="ext:w-full" justify-content="left" appearance="raw" @click="pickDocx">
+        <oc-button class="ext:w-full" justify-content="left" appearance="raw" @click="pickImport">
           <oc-icon name="file-word" fill-type="line" size-class="size-5" />
-          <span v-text="$gettext('Import Word document')" />
+          <span v-text="$gettext('Import Word or Markdown')" />
         </oc-button>
         <input
-          ref="docxInput"
+          ref="importInput"
           type="file"
-          accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          accept=".docx,.md,.markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/markdown"
           class="ext:hidden"
-          :aria-label="$gettext('Import Word document')"
-          @change="onDocx"
+          :aria-label="$gettext('Import Word or Markdown')"
+          @change="onImport"
         />
       </li>
     </oc-list>
@@ -86,18 +86,18 @@ const folderIcon = { isFolder: true, extension: '' } as Resource
 
 const input = useTemplateRef<HTMLInputElement>('input')
 function pickFiles() {
-  input.value?.click()
+  unref(input)?.click()
 }
-const docxInput = useTemplateRef<HTMLInputElement>('docxInput')
-function pickDocx() {
-  unref(docxInput)?.click()
+const importInput = useTemplateRef<HTMLInputElement>('importInput')
+function pickImport() {
+  unref(importInput)?.click()
 }
-function onDocx(e: Event) {
+function onImport(e: Event) {
   const el = e.target as HTMLInputElement
   const file = el.files?.[0]
   el.value = ''
   if (file) {
-    ctx.importDocx(file)
+    ctx.importDocument(file)
   }
 }
 function onUpload(e: Event) {

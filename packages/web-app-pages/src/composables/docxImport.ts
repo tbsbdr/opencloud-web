@@ -1,7 +1,6 @@
-import { ref } from 'vue'
 import { generateJSON } from '@tiptap/core'
-import { type TextEditorLinkPanelRequest, useContentStrategy } from '@opencloud-eu/web-pkg/editor'
 import { downscaledDataUrl } from './images'
+import { usePageSchema } from './pageSchema'
 
 // Word's built-in styles that have a page equivalent; headings 1-6, lists, tables, bold and
 // italic are mapped by mammoth itself
@@ -40,7 +39,7 @@ export async function docxToHtml(data: ArrayBuffer, embedImage = downscaledDataU
   return value
 }
 
-type Doc = { type: string; content?: Doc[]; attrs?: Record<string, unknown>; text?: string }
+export type Doc = { type: string; content?: Doc[]; attrs?: Record<string, unknown>; text?: string }
 
 function textOf(node: Doc): string {
   return node.text ?? (node.content || []).map(textOf).join('')
@@ -57,17 +56,10 @@ export function splitTitle(doc: Doc) {
 
 /** Turns a Word document into the title and content (tiptap JSON) of a page. Call from setup. */
 export function useDocxImport() {
-  const { resolveStrategy } = useContentStrategy()
-  // only the schema is needed, not a live editor; built on first import, not on every mount
-  const strategy = resolveStrategy('tiptap-json', {
-    sourceMode: ref(false),
-    linkPanel: ref<TextEditorLinkPanelRequest | null>(null),
-    editorZoom: ref(1)
-  })
-
+  const pageExtensions = usePageSchema()
   async function docxToPage(file: File) {
     const html = await docxToHtml(await file.arrayBuffer())
-    const { title, doc } = splitTitle(generateJSON(html, strategy.extensions()) as Doc)
+    const { title, doc } = splitTitle(generateJSON(html, pageExtensions()) as Doc)
     return { title: title || file.name.replace(/\.docx$/i, ''), content: JSON.stringify(doc) }
   }
   return { docxToPage }

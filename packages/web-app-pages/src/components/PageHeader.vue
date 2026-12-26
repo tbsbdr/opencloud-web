@@ -56,6 +56,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'publish'): void
   (e: 'print'): void
+  (e: 'export', format: 'markdown' | 'docx'): void
   (e: 'toggle-toolbar'): void
   (e: 'shortcuts'): void
   (e: 'comments'): void
@@ -118,7 +119,14 @@ const moreItems = computed<MenuItem[]>(() => [
   },
   { label: $gettext('Versions'), icon: 'history', run: () => sideBar.openSideBarPanel('versions') },
   { label: $gettext('Details'), icon: 'information', run: () => sideBar.openSideBar() },
-  { label: $gettext('Print / PDF'), icon: 'printer', run: () => emit('print') },
+  {
+    section: $gettext('Export'),
+    label: $gettext('Print / PDF'),
+    icon: 'printer',
+    run: () => emit('print')
+  },
+  { label: $gettext('Markdown'), icon: 'markdown', run: () => emit('export', 'markdown') },
+  { label: $gettext('Word'), icon: 'file-word', run: () => emit('export', 'docx') },
   { label: $gettext('Keyboard shortcuts'), icon: 'keyboard', run: () => emit('shortcuts') }
 ])
 </script>

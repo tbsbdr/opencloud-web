@@ -15,6 +15,7 @@
       :comment-count="comments.openCount.value"
       @publish="publishOpen = true"
       @print="print"
+      @export="exportPage"
       @toggle-toolbar="toggleToolbar"
       @shortcuts="showShortcuts"
       @comments="comments.open(null)"
@@ -151,6 +152,7 @@ import { usePagesFs } from '../composables/usePagesFs'
 import { usePageGuards } from '../composables/pageGuards'
 import { useSectionScroll } from '../composables/sectionScroll'
 import { usePageKeys } from '../composables/pageKeys'
+import { download, usePageFormats } from '../composables/pageFormats'
 import { usePageMeta } from '../composables/pageMeta'
 import { usePageComments } from '../composables/pageComments'
 import { usePageInput } from '../composables/pageInput'
@@ -244,6 +246,23 @@ function applyTemplate(t: PageTemplate) {
   unref(textEditor.editor)?.chain().focus().setContent(t.content()).run()
 }
 
+const formats = usePageFormats()
+async function exportPage(format: 'markdown' | 'docx') {
+  const doc = unref(textEditor.editor)?.getJSON()
+  if (!doc) {
+    return
+  }
+  const name = unref(title) || $gettext('Untitled')
+  try {
+    if (format === 'markdown') {
+      download(new Blob([formats.toMarkdown(name, doc)], { type: 'text/markdown' }), `${name}.md`)
+    } else {
+      download(await formats.toDocx(name, doc), `${name}.docx`)
+    }
+  } catch (e) {
+    showErrorMessage({ title: $gettext('Page could not be exported'), errors: [e as Error] })
+  }
+}
 function print() {
   const action = textEditor
     .actionGroups()
