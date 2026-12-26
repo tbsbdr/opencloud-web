@@ -10,6 +10,7 @@ import {
 import translations from 'virtual:l10n/web-app-pages'
 import PageControls from './components/PageControls.vue'
 import PagesView from './components/PagesView.vue'
+import { useFolderMetaSync } from './composables/useFolderMetaSync'
 import { useOpenPage } from './composables/useOpenPage'
 import { useOpenPageAction } from './composables/useOpenPageAction'
 import { usePagesMode } from './composables/usePagesMode'
@@ -27,6 +28,7 @@ export default defineWebApplication({
     const { action: openPageAction } = useOpenPageAction()
     const navTree = usePagesNavTree()
     usePagesRoute()
+    useFolderMetaSync()
 
     const appInfo: ApplicationInformation = {
       name: $gettext('Pages'),
