@@ -30,7 +30,13 @@
         :resource="titleResource"
         :folder="resourcesStore.currentFolder"
       >
-        <place-picker v-if="page && canMove(page)" :key="page.id" :space="space" :page="page" />
+        <place-picker
+          v-if="page && canMove(page)"
+          :key="page.id"
+          :space="space"
+          :page="page"
+          :save="save"
+        />
       </page-decoration>
       <page-title
         v-if="isTextPage"

@@ -1,11 +1,18 @@
-import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
+import {
+  isPersonalSpaceResource,
+  type Resource,
+  type SpaceResource
+} from '@opencloud-eu/web-client'
 import { useClientService } from '@opencloud-eu/web-pkg'
 import {
+  createPlaceMessages,
   createTitleMessages,
   getPlainText,
   type PageContext,
+  parsePlace,
   parseTitle
 } from '../helpers/organize'
+import type { Place } from '../helpers/places'
 import { getPageName, isIndexFile, isTextPageName } from '../helpers/pages'
 import { getFolderPath } from './usePageFiles'
 import { usePlaces } from './usePlaces'
@@ -27,16 +34,19 @@ export function usePageSuggestions() {
     return getPlainText(page.name, body)
   }
 
+  function getFolderLabel(space: SpaceResource, page: Resource) {
+    return `[${getSpaceName(space)}] ${getFolderPath(page)}`
+  }
+
   async function getContext(
     space: SpaceResource,
     page: Resource,
     text: string
   ): Promise<PageContext> {
-    const folderPath = getFolderPath(page)
-    const { children } = await webdav.listFiles(space, { path: folderPath })
+    const { children } = await webdav.listFiles(space, { path: getFolderPath(page) })
     return {
       title: getPageName(page),
-      folderLabel: `[${getSpaceName(space)}] ${folderPath}`,
+      folderLabel: getFolderLabel(space, page),
       siblings: children
         .filter(
           (child) => child.id !== page.id && isTextPageName(child.name) && !isIndexFile(child)
@@ -60,5 +70,33 @@ export function usePageSuggestions() {
     return parseTitle(await chat(system, user))
   }
 
-  return { canOrganize, readText, suggestTitle }
+  /** Resolves to null if the page should stay where it is. */
+  async function suggestPlace(
+    space: SpaceResource,
+    page: Resource,
+    text: string,
+    places: Place[]
+  ): Promise<Place | null> {
+    // that is where pages lie that have no place yet, only people decide to leave them there
+    const candidates = places.filter(
+      (other) => !isPersonalSpaceResource(other.space) || other.folder.path !== '/'
+    )
+    if (!candidates.length) {
+      return null
+    }
+    const title = getPageName(page)
+    const isCurrent = (other: Place) =>
+      other.space.id === space.id && other.folder.path === getFolderPath(page)
+    const { system, user } = createPlaceMessages(
+      { title, folderLabel: getFolderLabel(space, page), text },
+      // its own title would be the best reason to leave it where it is
+      candidates.map((other) =>
+        isCurrent(other) ? { ...other, pages: other.pages.filter((name) => name !== title) } : other
+      )
+    )
+    const place = parsePlace(await chat(system, user), candidates)
+    return place && !isCurrent(place) ? place : null
+  }
+
+  return { canOrganize, readText, suggestTitle, suggestPlace }
 }

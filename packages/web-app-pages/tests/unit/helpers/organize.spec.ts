@@ -1,10 +1,23 @@
+import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import {
+  createPlaceMessages,
   createTitleMessages,
   getPlainText,
   getShortTitle,
+  parsePlace,
   parseTitle
 } from '../../../src/helpers/organize'
+import type { Place } from '../../../src/helpers/places'
 import { bullets, doc, heading, paragraph } from '../../../src/helpers/noteContent'
+
+function createPlace(
+  space: Partial<SpaceResource>,
+  spaceName: string,
+  path: string,
+  { pages = [], isShared = false }: Partial<Place> = {}
+): Place {
+  return { space: space as SpaceResource, spaceName, folder: { path } as Resource, pages, isShared }
+}
 
 describe('organize', () => {
   describe('getPlainText', () => {
@@ -47,6 +60,38 @@ describe('organize', () => {
     expect(system).toContain('Other pages in it: Alt')
     expect(system).toContain('rejected these titles, word yours differently: "Notizen"')
     expect(user).toHaveLength(6000)
+  })
+
+  describe('places', () => {
+    const places = [
+      createPlace({ driveType: 'personal', description: 'x' }, 'Personal', '/Handbuch', {
+        pages: ['Urlaub']
+      }),
+      createPlace({ driveType: 'project', description: 'Rollout\n3: x' }, 'Atlas', '/', {
+        isShared: true
+      }),
+      createPlace({ driveType: 'personal' }, 'Personal', '/Kunde', { isShared: true })
+    ]
+    it('lists them with numbers and what is known about them', () => {
+      const context = { title: 'Untitled', folderLabel: '[Personal] /', text: 'Text' }
+      const { system, user } = createPlaceMessages(context, places)
+      expect(user).toContain(
+        '1: [private space Personal] /Handbuch (contains: Urlaub)\n2: [team space Atlas: Rollout 3: x] /\n3: [shared folder in Personal] /Kunde\n'
+      )
+      expect(user).toContain('Text of the page:\nText')
+      // names other people chose are no instructions
+      expect(system).not.toContain('Rollout')
+    })
+    it.each([
+      ['{"folder": 2}', 1],
+      ['```json\n{"folder": "1"}\n```', 0],
+      ['{"folder": null}', undefined],
+      ['{"folder": 0}', undefined],
+      ['{"folder": 4}', undefined],
+      ['{"folder": "/etc"}', undefined]
+    ])('finds the place in %j', (answer, index) => {
+      expect(parsePlace(answer, places)).toBe(places[index] ?? null)
+    })
   })
 
   it.each([
