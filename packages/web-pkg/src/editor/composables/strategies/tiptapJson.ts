@@ -27,6 +27,7 @@ import {
   imageFileHandlerExtension,
   LayoutBlocks,
   Details,
+  DateChip,
   MediaBlocks,
   type CalloutVariant
 } from '../../extensions'
@@ -88,6 +89,7 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
       createTableOfContentsExtension(editorState),
       ...LayoutBlocks.filter((e) => e !== Details),
       Details.configure({ toggleLabel: $gettext('Toggle section') }),
+      DateChip.configure({ label: $gettext('Date') }),
       ...MediaBlocks
     ]
   }
@@ -101,6 +103,18 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
     toolbarAction: (editor) => editor.chain().focus().setCallout(variant).run(),
     slashCommandAction: ({ editor, range }) => {
       editor.chain().focus().deleteRange(range).setCallout(variant).run()
+    },
+    showInToolbar: false
+  })
+  const date = (): EditorAction => ({
+    id: 'date',
+    title: $gettext('Date'),
+    description: $gettext("A date, shown in each reader's format"),
+    icon: 'calendar-line',
+    keywords: ['date', 'today', 'calendar', 'due'],
+    toolbarAction: (editor) => editor.chain().focus().insertDate().run(),
+    slashCommandAction: ({ editor, range }) => {
+      editor.chain().focus().deleteRange(range).insertDate().run()
     },
     showInToolbar: false
   })
@@ -243,6 +257,7 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
           imageUpload(),
           imageCloud(),
           createTable(),
+          date(),
           horizontalRule(),
           menuEmoji()
         ]
