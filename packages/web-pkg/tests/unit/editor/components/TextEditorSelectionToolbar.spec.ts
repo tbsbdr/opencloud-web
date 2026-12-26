@@ -4,6 +4,7 @@ import { Editor } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import { defaultPlugins } from '@opencloud-eu/web-test-helpers'
 import TextEditorSelectionToolbar from '../../../../src/editor/components/TextEditorSelectionToolbar.vue'
+import type { EditorAction } from '../../../../src/editor/composables'
 import type { TextEditorInstance } from '../../../../src/editor/types'
 
 vi.mock('@tiptap/vue-3/menus', () => ({
@@ -36,10 +37,11 @@ describe('TextEditorSelectionToolbar', () => {
     document.body.innerHTML = ''
   })
 
-  function getWrapper({ readonly = false } = {}) {
+  function getWrapper({ readonly = false, viewActions = [] as Partial<EditorAction>[] } = {}) {
     const textEditor = {
       editor: shallowRef(editor),
-      readonly: ref(readonly)
+      readonly: ref(readonly),
+      state: { viewActions: shallowRef(viewActions) }
     } as unknown as TextEditorInstance
     const wrapper = mount(TextEditorSelectionToolbar, {
       global: { plugins: defaultPlugins(), provide: { textEditor }, stubs: { TextEditorToolbar } }
@@ -84,6 +86,11 @@ describe('TextEditorSelectionToolbar', () => {
     expect(toolbar.props('showStatus')).toBe(false)
     expect(toolbar.props('actionsToDisplay')).toContain('bold')
     expect(toolbar.props('actionsToDisplay')).not.toContain('undo')
+  })
+  it('shows the actions of the view around it', () => {
+    const { wrapper } = getWrapper({ viewActions: [{ id: 'discuss' }] })
+    const toolbar = wrapper.findComponent(TextEditorToolbar)
+    expect(toolbar.props('actionsToDisplay')).toContain('discuss')
   })
   it('does not exist in a read-only editor', () => {
     const { wrapper } = getWrapper({ readonly: true })
