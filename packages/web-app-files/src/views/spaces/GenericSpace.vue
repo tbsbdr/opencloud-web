@@ -412,6 +412,7 @@ const {
   scrollToResourceFromRoute
 } = useResourcesViewDefaults<Resource, any, any[]>({
   folderViewExtensionPoint: folderViewsFolderExtensionPoint,
+  space,
   // the view is reused when navigating to another folder, so reset the rendering
   infiniteScrollResetKey: computed(() => unref(currentFolder)?.id),
   sortFields: filesSortFields
