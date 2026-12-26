@@ -1,5 +1,15 @@
 import { mock } from 'vitest-mock-extended'
-import { defineComponent, h, nextTick, type PropType, reactive, ref, toValue, unref } from 'vue'
+import {
+  defineComponent,
+  h,
+  nextTick,
+  type PropType,
+  reactive,
+  ref,
+  shallowRef,
+  toValue,
+  unref
+} from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { createGettext } from 'vue3-gettext'
 import type { Resource, ShareSpaceResource, SpaceResource } from '@opencloud-eu/web-client'
@@ -20,6 +30,10 @@ import {
 } from '@opencloud-eu/web-test-helpers'
 
 import AppWrapper from '../../../../src/components/AppTemplates/AppWrapper.vue'
+import {
+  type EmbeddedAppContext,
+  embeddedAppContextKey
+} from '../../../../src/components/AppTemplates/embeddedAppContext'
 import type { YjsSession, YjsStatus } from '../../../../src/composables/yjs'
 import type { FileContentOptions, FileContext } from '../../../../src/composables/appDefaults'
 import type { FileAction } from '../../../../src/composables/actions'
@@ -189,7 +203,9 @@ function setup({
   errorHandler = undefined as (err: unknown) => void,
   // A real loading service, for tests about the progress bar.
   loadingService = undefined as LoadingService,
-  handleAuthError = vi.fn().mockResolvedValue(false)
+  handleAuthError = vi.fn().mockResolvedValue(false),
+  // Set for an app that is embedded in another view.
+  embeddedContext = null as EmbeddedAppContext
 } = {}) {
   const wasWrittenByRoom = vi.fn().mockResolvedValue(writtenByRoom)
   const beginSave = vi.fn()
@@ -343,7 +359,7 @@ function setup({
     global: {
       plugins: [...piniaPlugins, router],
       mocks,
-      provide: mocks,
+      provide: { ...mocks, [embeddedAppContextKey as symbol]: embeddedContext },
       stubs: { 'file-side-bar': true },
       config: { errorHandler }
     }
@@ -775,6 +791,61 @@ describe('AppWrapper — top bar extension', () => {
     s.wrapper.unmount()
 
     expect(s.unregisterAppBarExtension).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('AppWrapper — embedded in another view', () => {
+  function getContext(): EmbeddedAppContext {
+    return {
+      topBar: shallowRef<EmbeddedAppContext['topBar']['value']>(null),
+      confirmClose: shallowRef<EmbeddedAppContext['confirmClose']['value']>(null)
+    }
+  }
+
+  it('leaves the main landmark, the sidebar, the resources and the top bar to the view', async () => {
+    const embeddedContext = getContext()
+    const s = await openFile({ embeddedContext })
+
+    expect(s.wrapper.find('main').exists()).toBe(false)
+    expect(s.wrapper.find('h1').exists()).toBe(false)
+    expect(s.wrapper.find('file-side-bar-stub').exists()).toBe(false)
+    expect(useResourcesStore().initResourceList).not.toHaveBeenCalled()
+    expect(
+      unref(vi.mocked(useExtensionRegistry().registerExtensions).mock.calls.at(-1)[0])
+    ).toEqual([])
+    expect(unref(embeddedContext.topBar).resource).toEqual(FILE_A)
+  })
+  it('does not close on Escape', async () => {
+    const s = await openFile({ embeddedContext: getContext() })
+    await s.wrapper.trigger('keydown', { key: 'Escape' })
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    expect(s.closeApp).not.toHaveBeenCalled()
+  })
+  it('saves changes without asking before it closes', async () => {
+    const embeddedContext = getContext()
+    const s = await openFile({ embeddedContext })
+    await s.edit('edited content')
+
+    expect(await unref(embeddedContext.confirmClose)()).toBe(true)
+    expect(s.putFileContents).toHaveBeenCalledTimes(1)
+    expect(useModals().dispatchModal).not.toHaveBeenCalled()
+  })
+  it('asks when the changes could not be saved', async () => {
+    const embeddedContext = getContext()
+    const putFileContents = vi.fn().mockRejectedValue(new HttpError('', null, 500))
+    const s = await openFile({ embeddedContext, putFileContents })
+    await s.edit('edited content')
+
+    void unref(embeddedContext.confirmClose)()
+    await flushPromises()
+    expect(useModals().dispatchModal).toHaveBeenCalledTimes(1)
+  })
+  it('disconnects from the view when it goes away', async () => {
+    const embeddedContext = getContext()
+    const s = await openFile({ embeddedContext })
+    s.wrapper.unmount()
+    expect(unref(embeddedContext.topBar)).toBeNull()
+    expect(unref(embeddedContext.confirmClose)).toBeNull()
   })
 })
 

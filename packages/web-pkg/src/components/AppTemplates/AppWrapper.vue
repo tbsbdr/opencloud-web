@@ -1,6 +1,12 @@
 <template>
-  <main :id="applicationId" class="app-wrapper h-full rounded-xl" @keydown.esc.stop="closeApp">
-    <h1 class="sr-only" v-text="pageTitle" />
+  <component
+    :is="embeddedContext ? 'section' : 'main'"
+    :id="applicationId"
+    class="app-wrapper h-full rounded-xl"
+    :aria-label="embeddedContext ? pageTitle : undefined"
+    @keydown.esc="onEscape"
+  >
+    <h1 v-if="!embeddedContext" class="sr-only" v-text="pageTitle" />
     <oc-hidden-announcer ref="savingAnnouncer" />
     <app-loading-spinner v-if="isLoading" />
     <no-content-message
@@ -24,12 +30,12 @@
     <div v-else class="flex size-full">
       <slot
         class="app-wrapper-content size-full"
-        :class="{ 'w-[calc(100%-360px)]': isSideBarOpen && !isMobile }"
+        :class="{ 'w-[calc(100%-360px)]': isSideBarOpen && !isMobile && !embeddedContext }"
         v-bind="slotAttrs"
       />
-      <file-side-bar :space="space" />
+      <file-side-bar v-if="!embeddedContext" :space="space" />
     </div>
-  </main>
+  </component>
 </template>
 
 <script setup lang="ts">
@@ -94,6 +100,7 @@ import {
 import { AppWrapperSlotHandlers, AppWrapperSlotProps, YjsOptions } from './types'
 import { isResourceSupportedByFileExtension } from '../../apps'
 import { useAppWrapperYjs } from './useAppWrapperYjs'
+import { useEmbeddedAppContext } from './embeddedAppContext'
 import {
   Resource,
   SpaceResource,
@@ -154,6 +161,8 @@ const {
 }>()
 
 const { $gettext, current: currentLanguage } = useGettext()
+// embedded in a view that brings the sidebar, the resource list and the place for the actions
+const embeddedContext = useEmbeddedAppContext()
 const appsStore = useAppsStore()
 const { showMessage, showErrorMessage } = useMessages()
 const router = useRouter()
@@ -225,8 +234,22 @@ let appOnFlushContentCallback: (() => void | Promise<void>) | null = null
 
 const extensionRegistry = useExtensionRegistry()
 const topBarExtensionId = 'app.app-wrapper.app-top-bar'
-const appBarExtension = computed<CustomComponentExtension[]>(() => {
+const topBarProps = computed(() => {
   if (unref(loading) || unref(loadingError) || !unref(resource)) {
+    return null
+  }
+  return {
+    resource: unref(resource),
+    mainActions: [unref(topBarSaveAction)],
+    dropDownMenuSections: unref(dropDownMenuSections),
+    dropDownActionOptions: unref(actionOptions),
+    onClose: () => {
+      closeApp()
+    }
+  }
+})
+const appBarExtension = computed<CustomComponentExtension[]>(() => {
+  if (embeddedContext || !unref(topBarProps)) {
     return []
   }
   return [
@@ -235,15 +258,7 @@ const appBarExtension = computed<CustomComponentExtension[]>(() => {
       type: 'customComponent',
       extensionPointIds: ['app.runtime.header.left'],
       content: markRaw(AppTopBar),
-      componentProps: () => ({
-        resource: unref(resource),
-        mainActions: [unref(topBarSaveAction)],
-        dropDownMenuSections: unref(dropDownMenuSections),
-        dropDownActionOptions: unref(actionOptions),
-        onClose: () => {
-          closeApp()
-        }
-      })
+      componentProps: () => unref(topBarProps)
     }
   ]
 })
@@ -282,10 +297,19 @@ const {
   applicationId
 })
 
+function onEscape(event: KeyboardEvent) {
+  // an embedded app is a part of the view, there is nothing to get out of
+  if (embeddedContext) {
+    return
+  }
+  event.stopPropagation()
+  closeApp()
+}
+
 // Escape within <main> is handled there. The top bar lives in the runtime header outside of it,
 // and a click on non focusable content (e.g. a preview) leaves the focus on the body.
 function onDocumentKeydown(event: KeyboardEvent) {
-  if (event.key !== 'Escape' || event.defaultPrevented) {
+  if (embeddedContext || event.key !== 'Escape' || event.defaultPrevented) {
     return
   }
   if (document.querySelector("[aria-modal='true']")) {
@@ -607,8 +631,10 @@ function* loadResource(signal: AbortSignal) {
       graphClient: clientService.graphAuthenticated
     })
   }
-  // a copy, so store updates like renames don't change the loaded file in place
-  resourcesStore.initResourceList({ currentFolder: null, resources: [{ ...unref(resource) }] })
+  if (!embeddedContext) {
+    // a copy, so store updates like renames don't change the loaded file in place
+    resourcesStore.initResourceList({ currentFolder: null, resources: [{ ...unref(resource) }] })
+  }
   selectedResources.value = [unref(resource)]
 }
 
@@ -1028,6 +1054,10 @@ onMounted(() => {
 onBeforeUnmount(() => {
   eventBus.unsubscribe(resourcesChangedEventTopic, resourcesChangedEventToken)
   unregisterAppBarExtension()
+  if (embeddedContext) {
+    embeddedContext.topBar.value = null
+    embeddedContext.confirmClose.value = null
+  }
 
   if (unref(hasProp('url'))) {
     revokeUrl(url.value)
@@ -1205,9 +1235,13 @@ onBeforeRouteUpdate(() => {
   leaveAttempt++
 })
 // Returns instead of calling `next`: the unsaved changes modal resolves the navigation later.
-onBeforeRouteLeave(async () => {
+async function confirmLeave() {
   const attempt = ++leaveAttempt
-  const hasChanges = !isResourceDeleted && (await hasChangesToSave())
+  let hasChanges = !isResourceDeleted && (await hasChangesToSave())
+  // going from file to file within a view must not ask each time, only when saving failed
+  if (hasChanges && embeddedContext && !unref(isConflicted)) {
+    hasChanges = (await save()) === false
+  }
   // superseded by a newer navigation while waiting, the router cancels this one itself.
   // `false` would make it revert the browser history of a Back/Forward navigation.
   if (attempt !== leaveAttempt) {
@@ -1247,7 +1281,13 @@ onBeforeRouteLeave(async () => {
       }
     })
   })
-})
+}
+onBeforeRouteLeave(confirmLeave)
+
+if (embeddedContext) {
+  embeddedContext.confirmClose.value = confirmLeave
+  watch(topBarProps, (props) => (embeddedContext.topBar.value = props), { immediate: true })
+}
 
 const slotAttrs = computed<AppWrapperSlotProps & AppWrapperSlotHandlers & { key: string }>(() => ({
   key: unref(loadedResourceId),
@@ -1305,7 +1345,8 @@ const slotAttrs = computed<AppWrapperSlotProps & AppWrapperSlotHandlers & { key:
     await save()
   },
   onClose: closeApp,
-  loadFolderForFileContext,
+  // the view has the files of the folder loaded already
+  loadFolderForFileContext: embeddedContext ? () => Promise.resolve() : loadFolderForFileContext,
   revokeUrl,
   getUrlForResource
 }))
