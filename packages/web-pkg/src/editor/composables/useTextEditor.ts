@@ -10,6 +10,7 @@ import {
   triggerRef
 } from 'vue'
 import { useEditor } from '@tiptap/vue-3'
+import { useGettext } from 'vue3-gettext'
 import { Extension, type Editor as CoreEditor } from '@tiptap/core'
 import { Placeholder } from '@tiptap/extension-placeholder'
 import { Collaboration } from '@tiptap/extension-collaboration'
@@ -31,7 +32,7 @@ import type {
 import { DEFAULT_YDOC_FRAGMENT } from '../types'
 import { getYdocFinalNewline, setYdocFinalNewline } from '../yjsAdapter'
 import type { EditorAction, EditorActionGroup } from './useEditorActions'
-import { Mentions, SlashCommands } from '../extensions'
+import { Mentions, SlashCommands, slashMenuGroups } from '../extensions'
 import { useContentStrategy } from './useContentStrategy'
 import { useConfigStore } from '../../composables'
 import { useYjsCollaborators } from '../../composables/yjs'
@@ -76,6 +77,7 @@ function makeYjsCursorExtension(awareness: Awareness): Extension {
 export function useTextEditor(options: TextEditorOptions): TextEditorInstance {
   const { resolveStrategy } = useContentStrategy()
   const configStore = useConfigStore()
+  const { $gettext } = useGettext()
   const readonly = computed(() => toValue(options.readonly) ?? false)
 
   const yjsActive = computed(
@@ -172,8 +174,9 @@ export function useTextEditor(options: TextEditorOptions): TextEditorInstance {
     )
 
     if (hasSlashCommandItems) {
+      const slashGroups = slashMenuGroups(resolvedGroups, $gettext('Text style'))
       extensions.push(
-        SlashCommands.configure({ getGroups: () => resolvedGroups }) as (typeof extensions)[number]
+        SlashCommands.configure({ getGroups: () => slashGroups }) as (typeof extensions)[number]
       )
     }
   }

@@ -108,6 +108,40 @@ const moreItems = computed<MenuItem[]>(() => [
     fill: 'none',
     run: cmd((c) => c.toggleTaskList())
   },
+  // the toolbar's own sizes, so it shows them as active; Default removes the setting
+  {
+    section: $gettext('Text size'),
+    label: $gettext('Small'),
+    icon: 'font-size-2',
+    fill: 'none',
+    run: cmd((c) => c.setFontSize('14px'))
+  },
+  {
+    label: $gettext('Default'),
+    icon: 'font-size-2',
+    fill: 'none',
+    run: cmd((c) => c.unsetFontSize())
+  },
+  {
+    label: $gettext('Large'),
+    icon: 'font-size-2',
+    fill: 'none',
+    run: cmd((c) => c.setFontSize('20px'))
+  },
+  {
+    section: $gettext('Line spacing'),
+    label: $gettext('Default'),
+    icon: 'line-height',
+    fill: 'none',
+    run: cmd((c) => c.unsetLineHeight())
+  },
+  {
+    label: '1.5',
+    icon: 'line-height',
+    fill: 'none',
+    run: cmd((c) => c.setLineHeight('1.5'))
+  },
+  { label: '2', icon: 'line-height', fill: 'none', run: cmd((c) => c.setLineHeight('2')) },
   {
     section: $gettext('Insert'),
     label: $gettext('Link to page …'),

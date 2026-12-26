@@ -45,6 +45,45 @@ export interface SlashCommandMenuHandle {
   onKeyDown: (event: KeyboardEvent) => boolean
 }
 
+const INLINE_STYLES = new Set([
+  'bold',
+  'italic',
+  'underline',
+  'strikethrough',
+  'code-inline',
+  'subscript',
+  'superscript'
+])
+const SLASH_ORDER = ['formatting', 'lists', 'layout', 'insert', 'text-style', 'text-align']
+
+/**
+ * The slash menu starts a block, so block types, lists, layout and inserts come first; inline
+ * styles (their own group) and alignment follow. The toolbar keeps the original groups.
+ */
+export function slashMenuGroups(
+  groups: EditorActionGroup[],
+  textStyleTitle: string
+): EditorActionGroup[] {
+  const formatting = groups.find((g) => g.id === 'formatting')
+  const split = groups.flatMap((g) =>
+    g.id === 'formatting'
+      ? [{ ...g, actions: g.actions.filter((a) => !INLINE_STYLES.has(a.id)) }]
+      : [g]
+  )
+  if (formatting) {
+    split.push({
+      id: 'text-style',
+      title: textStyleTitle,
+      actions: formatting.actions.filter((a) => INLINE_STYLES.has(a.id))
+    })
+  }
+  function rank(g: EditorActionGroup) {
+    const i = SLASH_ORDER.indexOf(g.id)
+    return i === -1 ? SLASH_ORDER.length : i
+  }
+  return split.sort((a, b) => rank(a) - rank(b))
+}
+
 export function filterSlashCommandItems(
   groups: EditorActionGroup[],
   query: string,

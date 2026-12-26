@@ -7,6 +7,7 @@ import * as Y from 'yjs'
 import { exitSuggestion, SuggestionPluginKey } from '@tiptap/suggestion'
 import {
   filterSlashCommandItems,
+  slashMenuGroups,
   SlashCommands
 } from '../../../../src/editor/extensions/slashCommands'
 import type { EditorActionGroup } from '../../../../src/editor/composables/useEditorActions'
@@ -141,6 +142,27 @@ describe('filterSlashCommandItems', () => {
     ]
     const result = filterSlashCommandItems(minimal, 'bare', mockEditor(false))
     expect(result.map((i) => i.id)).toEqual(['bare'])
+  })
+})
+
+describe('slashMenuGroups', () => {
+  it('puts blocks first and inline styles and alignment last', () => {
+    const action = (id: string) => ({ id, title: id, icon: '' })
+    const groups: EditorActionGroup[] = [
+      { id: 'formatting', title: 'Formatting', actions: [action('heading-1'), action('bold')] },
+      { id: 'text-align', title: 'Text align', actions: [action('align-left')] },
+      { id: 'insert', title: 'Insert', actions: [action('table')] },
+      { id: 'lists', title: 'Lists', actions: [action('bullet-list')] }
+    ]
+    const result = slashMenuGroups(groups, 'Text style')
+    expect(result.map((g) => [g.id, g.actions.map((a) => a.id)])).toEqual([
+      ['formatting', ['heading-1']],
+      ['lists', ['bullet-list']],
+      ['insert', ['table']],
+      ['text-style', ['bold']],
+      ['text-align', ['align-left']]
+    ])
+    expect(groups[0].actions).toHaveLength(2)
   })
 })
 
