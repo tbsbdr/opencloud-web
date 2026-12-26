@@ -5,8 +5,17 @@ import * as Y from 'yjs'
 import { Awareness } from 'y-protocols/awareness'
 import type { Editor } from '@tiptap/vue-3'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
-import { useAuthStore, useMentionUsers, type YjsStatus } from '@opencloud-eu/web-pkg'
-import type { MentionItem, TextEditorOptions } from '@opencloud-eu/web-pkg/editor'
+import {
+  useAuthStore,
+  useEmbeddedAppContext,
+  useMentionUsers,
+  type YjsStatus
+} from '@opencloud-eu/web-pkg'
+import type {
+  MentionItem,
+  TextEditorInstance,
+  TextEditorOptions
+} from '@opencloud-eu/web-pkg/editor'
 import App from '../../src/App.vue'
 
 // The editor itself is covered by web-pkg. What App.vue owns is the decision
@@ -21,6 +30,7 @@ const selectMentionUser = vi.fn()
 vi.mock('@opencloud-eu/web-pkg', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useAuthStore: vi.fn(),
+  useEmbeddedAppContext: vi.fn(() => null),
   useMentionUsers: vi.fn()
 }))
 
@@ -104,6 +114,33 @@ describe('Text editor app', () => {
     expect(getWrapper({ isReadOnly: true }).wrapper.find('.text-editor-toolbar').exists()).toBe(
       false
     )
+  })
+
+  describe('as an inline part of another view', () => {
+    function getInlineWrapper(extension: string) {
+      const context = {
+        isInline: true,
+        editor: shallowRef<TextEditorInstance | null>(null)
+      } as ReturnType<typeof useEmbeddedAppContext>
+      vi.mocked(useEmbeddedAppContext).mockReturnValueOnce(context)
+      const resource = mock<Resource>({ extension, mimeType: '' })
+      return { ...getWrapper({ resource }), context }
+    }
+
+    it('leaves the toolbar and scrolling to the view and gives it the editor', () => {
+      const { wrapper, context } = getInlineWrapper('md')
+      expect(wrapper.find('.text-editor-toolbar').exists()).toBe(false)
+      expect(wrapper.find('.text-editor-content').classes()).toContain('overflow-visible!')
+      expect(context.editor.value).toBe(useTextEditor.mock.results.at(-1).value)
+
+      wrapper.unmount()
+      expect(context.editor.value).toBeNull()
+    })
+    it('keeps them for code and plain text', () => {
+      const { wrapper } = getInlineWrapper('ts')
+      expect(wrapper.find('.text-editor-toolbar').exists()).toBe(true)
+      expect(wrapper.find('.text-editor-content').classes()).not.toContain('overflow-visible!')
+    })
   })
 
   it('passes the yjs status into useTextEditor', () => {

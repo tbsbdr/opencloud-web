@@ -797,6 +797,8 @@ describe('AppWrapper — top bar extension', () => {
 describe('AppWrapper — embedded in another view', () => {
   function getContext(): EmbeddedAppContext {
     return {
+      isInline: false,
+      editor: shallowRef<EmbeddedAppContext['editor']['value']>(null),
       topBar: shallowRef<EmbeddedAppContext['topBar']['value']>(null),
       confirmClose: shallowRef<EmbeddedAppContext['confirmClose']['value']>(null)
     }

@@ -1,4 +1,5 @@
 export { default as AppWrapper } from './AppWrapper.vue'
 export { default as EmbeddedApp } from './EmbeddedApp.vue'
 export * from './AppWrapperRoute'
+export { useEmbeddedAppContext } from './embeddedAppContext'
 export * from './types'
