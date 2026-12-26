@@ -33,6 +33,11 @@ function getExtension(name: string) {
   return name.split('.').pop().toLowerCase()
 }
 
+/** The format of pages that can do everything, see also `indexFileNames`. */
+export function isNoteName(name: string) {
+  return getExtension(name) === 'ocnote'
+}
+
 export function isTextPageName(name: string) {
   return textPageExtensions.has(getExtension(name))
 }

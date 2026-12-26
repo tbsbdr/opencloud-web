@@ -10,6 +10,7 @@ import {
 import translations from 'virtual:l10n/web-app-pages'
 import PageControls from './components/PageControls.vue'
 import PagesView from './components/PagesView.vue'
+import { useAddSubpageAction } from './composables/useAddSubpageAction'
 import { useFolderMetaSync } from './composables/useFolderMetaSync'
 import { useOpenPage } from './composables/useOpenPage'
 import { useOpenPageAction } from './composables/useOpenPageAction'
@@ -26,6 +27,7 @@ export default defineWebApplication({
     const { canShowPages } = usePagesMode()
     const { openPage } = useOpenPage()
     const { action: openPageAction } = useOpenPageAction()
+    const { action: addSubpageAction } = useAddSubpageAction()
     const navTree = usePagesNavTree()
     usePagesRoute()
     useFolderMetaSync()
@@ -70,7 +72,14 @@ export default defineWebApplication({
       action: openPageAction
     }
 
-    const extensions = computed(() => [folderView, navTreeExtension, defaultAction])
+    const addSubpage: ActionExtension = {
+      id: `${extensionPrefix}.add-subpage`,
+      type: 'action',
+      extensionPointIds: ['global.files.context-actions'],
+      action: addSubpageAction
+    }
+
+    const extensions = computed(() => [folderView, navTreeExtension, defaultAction, addSubpage])
 
     return { appInfo, translations, extensions }
   }
