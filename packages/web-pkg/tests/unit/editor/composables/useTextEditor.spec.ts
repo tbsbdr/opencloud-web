@@ -201,6 +201,17 @@ describe('useTextEditor', () => {
       }
     })
 
+    it('offers the actions of the view around it as long as there are some', () => {
+      const { result } = createEditor({ contentType: 'plain-text', modelValue: toRef('') })
+      const getGroupIds = () => result.actionGroups().map(({ id }) => id)
+      expect(getGroupIds()).not.toContain('view')
+      result.state.viewActions.value = [{ id: 'discuss', title: 'Discuss' }]
+      expect(getGroupIds()).toContain('view')
+      const [{ actions }] = result.actionGroups()
+      expect(actions).toEqual([{ id: 'discuss', title: 'Discuss', showInToolbar: false }])
+      result.destroy()
+    })
+
     it('tracks UndoManager-originated changes so redo remains available', () => {
       const ydoc = new Y.Doc()
       const { result } = createEditor({

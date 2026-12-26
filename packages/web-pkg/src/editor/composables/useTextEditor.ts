@@ -21,6 +21,7 @@ import type { Editor } from '@tiptap/vue-3'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { UndoManager } from 'yjs'
 import { debounce } from 'lodash-es'
+import { useGettext } from 'vue3-gettext'
 import type { Resource } from '@opencloud-eu/web-client'
 import type {
   TextEditorOptions,
@@ -74,6 +75,7 @@ function makeYjsCursorExtension(awareness: Awareness): Extension {
 }
 
 export function useTextEditor(options: TextEditorOptions): TextEditorInstance {
+  const { $gettext } = useGettext()
   const { resolveStrategy } = useContentStrategy()
   const configStore = useConfigStore()
   const readonly = computed(() => toValue(options.readonly) ?? false)
@@ -94,7 +96,8 @@ export function useTextEditor(options: TextEditorOptions): TextEditorInstance {
     linkPanel: ref<TextEditorLinkPanelRequest | null>(null),
     editorZoom: ref(100),
     currentResource: options.currentResource ?? ref<Resource | null>(null),
-    tableOfContents: shallowRef<TableOfContentData>([])
+    tableOfContents: shallowRef<TableOfContentData>([]),
+    viewActions: shallowRef<EditorAction[]>([])
   }
 
   const contentType = ref(options.contentType)
@@ -121,6 +124,13 @@ export function useTextEditor(options: TextEditorOptions): TextEditorInstance {
       ...group,
       actions: filterActions(group.actions)
     }))
+
+  function actionGroups(): EditorActionGroup[] {
+    // only for selected text and blocks, the toolbar is always there
+    const actions = unref(state.viewActions).map((action) => ({ ...action, showInToolbar: false }))
+    const viewGroup = { id: 'view', title: $gettext('More actions'), actions }
+    return [...(actions.length ? [viewGroup] : []), ...editorActionGroups()]
+  }
 
   // Set by edits that bypass `setContent`, e.g. the source view. Without it
   // the strategy keeps what the last deserialized content had.
@@ -337,7 +347,7 @@ export function useTextEditor(options: TextEditorOptions): TextEditorInstance {
     yjsStatus,
     collaborators,
     showTableOfContents: options.tableOfContents ?? false,
-    actionGroups: editorActionGroups,
+    actionGroups,
     getContent,
     setContent,
     setFinalNewline,

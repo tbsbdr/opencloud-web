@@ -18,6 +18,13 @@ const bulletList: Partial<EditorAction> = {
   title: 'Bullet list',
   toolbarAction: (editor) => editor.chain().toggleBulletList().run()
 }
+const discuss = {
+  id: 'discuss',
+  title: 'Discuss',
+  toolbarAction: vi.fn(({ state: { doc, selection } }: Editor) =>
+    doc.textBetween(selection.from, selection.to, ' ')
+  )
+}
 const actions = [{ id: 'turn-into', childActions: [heading] }, bulletList, { id: 'bold' }]
 
 describe('TextEditorBlockMenu', () => {
@@ -46,6 +53,7 @@ describe('TextEditorBlockMenu', () => {
     wrapper = mountMenu({
       editor: editorRef,
       readonly: ref(false),
+      state: { viewActions: shallowRef([discuss]) },
       actionGroups: () => [{ id: 'all', title: '', actions }]
     } as unknown as TextEditorInstance)
     await wrapper.vm.open(pos, document.body.appendChild(document.createElement('button')))
@@ -87,9 +95,34 @@ describe('TextEditorBlockMenu', () => {
     await pick('turn-into-bullet-list')
     expect(editor.getHTML()).toBe('<ul><li><p>a</p></li></ul>')
   })
+  it('runs an action of the view around it with the text of the block', async () => {
+    await openMenu('<p>one</p><ul><li><p>a</p></li><li><p>b</p></li></ul>', 5)
+    await pick('action-discuss')
+    expect(discuss.toolbarAction).toHaveReturnedWith('a b')
+  })
+  it('leaves the focus to the view when one of its actions ran', async () => {
+    const input = document.body.appendChild(document.createElement('input'))
+    discuss.toolbarAction.mockImplementationOnce(() => {
+      input.focus()
+      return ''
+    })
+    await openMenu('<p>one</p>', 0)
+    await pick('action-discuss')
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    expect(document.activeElement).toBe(input)
+  })
+  it.each(['<p></p>', '<pre><code>a</code></pre>'])(
+    'offers no action of the view for %s',
+    async (content) => {
+      await openMenu(content, 0)
+      expect(document.querySelector('.block-action-duplicate')).not.toBeNull()
+      expect(document.querySelector('.block-action-discuss')).toBeNull()
+    }
+  )
   it('does not offer to turn elements without text into something', async () => {
     await openMenu('<p>one</p><hr>', 5)
     expect(document.querySelector('.block-action-duplicate')).not.toBeNull()
     expect(document.querySelector('[class*=block-turn-into]')).toBeNull()
+    expect(document.querySelector('.block-action-discuss')).toBeNull()
   })
 })

@@ -6,7 +6,7 @@ import type * as Y from 'yjs'
 import type { Awareness } from 'y-protocols/awareness'
 import type { TableOfContentData } from '@tiptap/extension-table-of-contents'
 import type { YjsCollaborator, YjsStatus } from '../composables/yjs'
-import type { EditorActionGroup } from './composables'
+import type { EditorAction, EditorActionGroup } from './composables'
 
 export type ContentType = 'plain-text' | 'markdown' | 'html' | 'tiptap-json'
 
@@ -104,6 +104,11 @@ export interface TextEditorState {
   editorZoom: Ref<number>
   currentResource?: Ref<Resource | null>
   tableOfContents?: Ref<TableOfContentData>
+  /**
+   * What the view around the editor can do with a text. Shows up in the menus of selected text and
+   * of blocks, `toolbarAction` finds the text in the selection.
+   */
+  viewActions?: ShallowRef<EditorAction[]>
 }
 
 export interface TextEditorInstance {

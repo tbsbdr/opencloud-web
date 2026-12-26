@@ -9,14 +9,14 @@
   >
     <TextEditorToolbar
       class="w-lg max-w-[calc(100vw-3rem)] rounded-md border border-role-border bg-role-surface px-1 shadow-lg"
-      :actions-to-display="actionIds"
+      :actions-to-display="[...viewActionIds, ...actionIds]"
       :show-status="false"
     />
   </BubbleMenu>
 </template>
 
 <script setup lang="ts">
-import { inject } from 'vue'
+import { computed, inject, unref } from 'vue'
 import { isTextSelection, type Editor } from '@tiptap/core'
 import { BubbleMenu } from '@tiptap/vue-3/menus'
 import type { TextEditorInstance } from '../types'
@@ -44,6 +44,10 @@ const actionIds = [
   'line-height',
   'link'
 ]
+
+const viewActionIds = computed(() =>
+  (unref(textEditor.state.viewActions) ?? []).map(({ id }) => id)
+)
 
 function shouldShow({ editor, element }: { editor: Editor; element: HTMLElement }) {
   const { selection, doc } = editor.state
