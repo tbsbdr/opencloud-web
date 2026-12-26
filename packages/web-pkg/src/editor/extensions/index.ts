@@ -1,5 +1,6 @@
 export * from './callout'
 export * from './codeBlockLowlight'
+export * from './columns'
 export * from './details'
 export * from './frontmatter'
 export * from './frontmatterHighlight'
