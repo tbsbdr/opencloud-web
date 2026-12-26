@@ -3,13 +3,13 @@ import { useGettext } from 'vue3-gettext'
 import {
   type ActionExtension,
   type ApplicationInformation,
+  defineLazyComponent,
   defineWebApplication,
   type FolderViewExtension,
   type NavTreeExtension
 } from '@opencloud-eu/web-pkg'
 import translations from 'virtual:l10n/web-app-pages'
 import PageControls from './components/PageControls.vue'
-import PagesView from './components/PagesView.vue'
 import { useFolderMetaSync } from './composables/useFolderMetaSync'
 import { useOpenPage } from './composables/useOpenPage'
 import { useOpenPageAction } from './composables/useOpenPageAction'
@@ -17,6 +17,9 @@ import { usePagesMode } from './composables/usePagesMode'
 import { usePagesNavTree } from './composables/usePagesNavTree'
 import { usePagesRoute } from './composables/usePagesRoute'
 import { isIndexFile, pageIdQueryName, pagesViewMode } from './helpers/pages'
+
+// only for those who use it, the app itself is loaded with every start
+const PagesView = defineLazyComponent(() => import('./components/PagesView.vue'))
 
 const extensionPrefix = 'com.github.opencloud-eu.web.pages'
 
