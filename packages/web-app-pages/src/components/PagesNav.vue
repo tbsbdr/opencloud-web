@@ -18,7 +18,7 @@
     <router-link
       class="pages-home flex items-center gap-2 rounded-lg py-1.5 ps-8 pe-2 no-underline text-role-on-surface"
       :class="{ 'bg-role-secondary-container font-semibold': isHome }"
-      :to="{ name: 'pages', params: { driveAliasAndItem: space.driveAlias } }"
+      :to="pageRoute(space.driveAlias, '/')"
     >
       <oc-icon name="home-4" fill-type="line" size="small" /> {{ $gettext('Start') }}
     </router-link>
@@ -41,7 +41,7 @@
 <script setup lang="ts">
 import { computed, unref } from 'vue'
 import type { SpaceResource } from '@opencloud-eu/web-client'
-import { INDEX_FILE } from '../composables/pageTree'
+import { INDEX_FILE, pageRoute } from '../composables/pageTree'
 import { usePagesContext } from '../composables/usePagesContext'
 import PageTreeNode from './PageTreeNode.vue'
 

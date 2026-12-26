@@ -8,7 +8,7 @@ import {
   useRouter,
   useSpacesStore
 } from '@opencloud-eu/web-pkg'
-import { dirname, isPageName } from './pageTree'
+import { dirname, isPageName, pageRoute } from './pageTree'
 import { usePagesFs } from './usePagesFs'
 import { useDocxImport } from './docxImport'
 
@@ -47,7 +47,7 @@ export function usePagesContext() {
   const isPageFile = computed(() => isPageName(unref(path)))
 
   function go(s: SpaceResource, p: string, replace = false) {
-    const to = { name: 'pages', params: { driveAliasAndItem: s.driveAlias + (p === '/' ? '' : p) } }
+    const to = pageRoute(s.driveAlias, p)
     return replace ? router.replace(to) : router.push(to)
   }
   async function guard<T>(fn: () => Promise<T>) {

@@ -75,7 +75,7 @@
 <script setup lang="ts">
 import { ref, unref, watch } from 'vue'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
-import { FolderMeta, INDEX_FILE, emptyMeta, pageTitle } from '../composables/pageTree'
+import { FolderMeta, INDEX_FILE, emptyMeta, pageRoute, pageTitle } from '../composables/pageTree'
 import { dragState, isPage, treeVersion, usePagesFs } from '../composables/usePagesFs'
 
 const props = withDefaults(
@@ -139,7 +139,7 @@ function isActive(item: Resource) {
   return p === item.path || p === `${item.path.replace(/\/$/, '')}/${INDEX_FILE}`
 }
 function linkFor(item: Resource) {
-  return { name: 'pages', params: { driveAliasAndItem: props.driveAlias + item.path } }
+  return pageRoute(props.driveAlias, item.path)
 }
 function filesLink(item: Resource) {
   const dir = item.path.slice(0, item.path.lastIndexOf('/'))

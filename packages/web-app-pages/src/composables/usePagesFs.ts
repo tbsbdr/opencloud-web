@@ -12,12 +12,11 @@ import {
   isPageName,
   PageMeta,
   dirname,
-  emptyMeta,
   join,
   parseMeta,
   placeInOrder,
   safeFileName,
-  sortByOrder
+  visibleChildren
 } from './pageTree'
 
 /** Bumped after every change, tree nodes reload on it. */
@@ -48,29 +47,37 @@ export function isPage(r: Resource) {
 export function usePagesFs() {
   const { webdav } = useClientService()
 
-  async function readMeta(space: SpaceResource, folder: string) {
+  /** A missing or broken file reads as `parse(undefined)`, i.e. empty. */
+  async function readJson<T>(space: SpaceResource, path: string, parse: (body: unknown) => T) {
     try {
-      const { body, headers } = await webdav.getFileContents(space, {
-        path: join(folder, META_FILE)
-      })
-      return { meta: parseMeta(body), etag: headers.ETag as string }
+      const { body, headers } = await webdav.getFileContents(space, { path })
+      return { data: parse(body), etag: headers.ETag as string }
     } catch {
-      return { meta: emptyMeta(), etag: '' }
+      return { data: parse(undefined), etag: '' }
     }
   }
 
-  /** Read-modify-write with If-Match, retried when someone else wrote in between. */
-  async function updateMeta(space: SpaceResource, folder: string, change: (m: FolderMeta) => void) {
+  /**
+   * Read-modify-write of a small JSON file with If-Match, retried when someone else wrote in
+   * between; a new file is only created if it is still missing (If-None-Match).
+   */
+  async function updateJson<T>(
+    space: SpaceResource,
+    path: string,
+    parse: (body: unknown) => T,
+    change: (data: T) => void,
+    serialize: (data: T) => unknown = (data) => data
+  ) {
     for (let attempt = 0; ; attempt++) {
-      const { meta, etag } = await readMeta(space, folder)
-      change(meta)
+      const { data, etag } = await readJson(space, path, parse)
+      change(data)
       try {
         await webdav.putFileContents(space, {
-          path: join(folder, META_FILE),
-          content: JSON.stringify(meta, null, 1),
+          path,
+          content: JSON.stringify(serialize(data), null, 1),
           previousEntityTag: etag || undefined
         })
-        return
+        return data
       } catch (e) {
         if (attempt >= 3) {
           throw e
@@ -79,17 +86,33 @@ export function usePagesFs() {
     }
   }
 
+  async function ensureAssetsFolder(space: SpaceResource) {
+    try {
+      await webdav.createFolder(space, { path: join('/', ASSETS_FOLDER), fetchFolder: false })
+    } catch {
+      // already there
+    }
+  }
+
+  async function readMeta(space: SpaceResource, folder: string) {
+    const { data } = await readJson(space, join(folder, META_FILE), parseMeta)
+    return data
+  }
+  function updateMeta(space: SpaceResource, folder: string, change: (m: FolderMeta) => void) {
+    return updateJson(space, join(folder, META_FILE), parseMeta, change)
+  }
+
   async function listFolder(space: SpaceResource, folder: string) {
-    const [{ resource, children }, { meta }] = await Promise.all([
+    const [{ resource, children }, meta] = await Promise.all([
       webdav.listFiles(space, { path: folder }),
       readMeta(space, folder)
     ])
-    const visible = children.filter((r) => !r.name.startsWith('.') && r.name !== INDEX_FILE)
-    const ids = new Set(visible.map((r) => r.fileId))
+    const items = visibleChildren(children, meta.order)
+    const ids = new Set(items.map((r) => r.fileId))
     return {
       folder: resource,
       index: children.find((r) => r.name === INDEX_FILE),
-      items: sortByOrder(visible, meta.order),
+      items,
       meta,
       // dropped ids are cleaned up on the next write
       staleIds: meta.order.filter((id) => !ids.has(id))
@@ -109,7 +132,7 @@ export function usePagesFs() {
   }
 
   async function readPageMeta(space: SpaceResource, ref: MetaRef): Promise<PageMeta> {
-    const { meta } = await readMeta(space, ref.metaFolder)
+    const meta = await readMeta(space, ref.metaFolder)
     return meta.pages[ref.id] || {}
   }
 
@@ -347,11 +370,7 @@ export function usePagesFs() {
   }
 
   async function uploadCover(space: SpaceResource, file: File) {
-    try {
-      await webdav.createFolder(space, { path: join('/', ASSETS_FOLDER), fetchFolder: false })
-    } catch {
-      // already there
-    }
+    await ensureAssetsFolder(space)
     const ext = file.name.split('.').pop() || 'png'
     const saved = await putNew(
       space,
@@ -369,6 +388,9 @@ export function usePagesFs() {
   }
 
   return {
+    readJson,
+    updateJson,
+    ensureAssetsFolder,
     listFolder,
     metaRefFor,
     readPageMeta,

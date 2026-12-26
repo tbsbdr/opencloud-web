@@ -17,7 +17,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, unref, watch } from 'vue'
 import { AppWrapperRoute, useClientService, useRoute, useSpacesStore } from '@opencloud-eu/web-pkg'
-import { INDEX_FILE, join } from '../composables/pageTree'
+import { INDEX_FILE, join, titleOf } from '../composables/pageTree'
 import { pageHooks } from '../composables/usePagesFs'
 import { usePagesContext } from '../composables/usePagesContext'
 import { makePagesYjsAdapter } from '../composables/yjs'
@@ -37,9 +37,7 @@ const editorRoute = AppWrapperRoute(PageEditor, {
 })
 
 const folderMissingPage = ref(false)
-const folderTitle = computed(() =>
-  unref(path) === '/' ? unref(space)?.name : unref(path).split('/').filter(Boolean).pop()
-)
+const folderTitle = computed(() => titleOf(join(unref(path), INDEX_FILE), unref(space)?.name || ''))
 
 // A folder opens its `_index.ocnote`, an empty route opens the personal space.
 watch(

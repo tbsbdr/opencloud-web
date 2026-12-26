@@ -64,9 +64,9 @@
 
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, unref, useTemplateRef } from 'vue'
-import { useMessages } from '@opencloud-eu/web-pkg'
 import { useGettext } from 'vue3-gettext'
 import type { Editor } from '@tiptap/vue-3'
+import { useCopyLink } from '../composables/clipboard'
 import { blockAt, deleteBlock, duplicateBlock, moveBlock } from '../composables/editorCommands'
 
 const props = defineProps<{ editor: Editor | null }>()
@@ -143,17 +143,13 @@ const turnInto: Item[] = [
   }
 ]
 const sectionId = ref<string | null>(null)
-const { showMessage, showErrorMessage } = useMessages()
+const copyLink = useCopyLink()
 // headings carry a stable id from the table of contents; the page opens scrolled to ?section=id (a #hash doesn't survive the login redirect)
-async function copySectionLink() {
-  try {
-    await navigator.clipboard.writeText(
-      `${location.origin}${location.pathname}?section=${encodeURIComponent(unref(sectionId)!)}`
-    )
-    showMessage({ title: $gettext('Link to section copied') })
-  } catch (e) {
-    showErrorMessage({ title: $gettext('Link could not be copied'), errors: [e as Error] })
-  }
+function copySectionLink() {
+  return copyLink(
+    `${location.origin}${location.pathname}?section=${encodeURIComponent(unref(sectionId)!)}`,
+    $gettext('Link to section copied')
+  )
 }
 const emit = defineEmits<{ (e: 'comment'): void }>()
 // select the whole block, then the page opens its comment draft for it

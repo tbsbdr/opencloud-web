@@ -1,7 +1,8 @@
 import { ref } from 'vue'
 import type { SpaceResource } from '@opencloud-eu/web-client'
-import { useClientService, useUserStore } from '@opencloud-eu/web-pkg'
+import { useUserStore } from '@opencloud-eu/web-pkg'
 import { ASSETS_FOLDER, join } from './pageTree'
+import { usePagesFs } from './usePagesFs'
 
 export interface CommentMessage {
   id: string
@@ -33,46 +34,17 @@ export function parseThreads(body: unknown): CommentThreads {
 
 // TODO: other people's new comments show up on the next load (panel open), no live sync
 export function useComments(space: SpaceResource, fileId: string) {
-  const { webdav } = useClientService()
+  const fs = usePagesFs()
   const userStore = useUserStore()
   const threads = ref<CommentThreads>({})
   const path = commentsPath(fileId)
 
-  async function read() {
-    try {
-      const { body, headers } = await webdav.getFileContents(space, { path })
-      return { threads: parseThreads(body), etag: headers.ETag as string }
-    } catch {
-      return { threads: {} as CommentThreads, etag: '' }
-    }
-  }
   async function load() {
-    threads.value = (await read()).threads
+    threads.value = (await fs.readJson(space, path, parseThreads)).data
   }
-  /** Read-modify-write with If-Match, like the folder meta. */
   async function update(change: (t: CommentThreads) => void) {
-    try {
-      await webdav.createFolder(space, { path: join('/', ASSETS_FOLDER), fetchFolder: false })
-    } catch {
-      // already there
-    }
-    for (let attempt = 0; ; attempt++) {
-      const current = await read()
-      change(current.threads)
-      try {
-        await webdav.putFileContents(space, {
-          path,
-          content: JSON.stringify({ threads: current.threads }, null, 1),
-          previousEntityTag: current.etag || undefined
-        })
-        threads.value = current.threads
-        return
-      } catch (e) {
-        if (attempt >= 3) {
-          throw e
-        }
-      }
-    }
+    await fs.ensureAssetsFolder(space)
+    threads.value = await fs.updateJson(space, path, parseThreads, change, (t) => ({ threads: t }))
   }
   function message(text: string): CommentMessage {
     const user = userStore.user
@@ -84,22 +56,22 @@ export function useComments(space: SpaceResource, fileId: string) {
       at: new Date().toISOString()
     }
   }
-  return {
-    threads,
-    load,
-    start: (id: string, quote: string, text: string) =>
-      update((t) => {
-        t[id] = { quote, resolved: false, messages: [message(text)] }
-      }),
-    reply: (id: string, text: string) =>
-      update((t) => {
-        t[id]?.messages.push(message(text))
-      }),
-    setResolved: (id: string, resolved: boolean) =>
-      update((t) => {
-        if (t[id]) {
-          t[id].resolved = resolved
-        }
-      })
+  function start(id: string, quote: string, text: string) {
+    return update((t) => {
+      t[id] = { quote, resolved: false, messages: [message(text)] }
+    })
   }
+  function reply(id: string, text: string) {
+    return update((t) => {
+      t[id]?.messages.push(message(text))
+    })
+  }
+  function setResolved(id: string, resolved: boolean) {
+    return update((t) => {
+      if (t[id]) {
+        t[id].resolved = resolved
+      }
+    })
+  }
+  return { threads, load, start, reply, setResolved }
 }

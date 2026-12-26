@@ -35,14 +35,14 @@ import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import {
   YjsCollaborators,
   YjsStatusIndicator,
-  useMessages,
   useSideBar,
   type YjsCollaborator,
   type YjsStatus
 } from '@opencloud-eu/web-pkg'
-import { INDEX_FILE, dirname } from '../composables/pageTree'
+import { INDEX_FILE, dirname, pageRoute } from '../composables/pageTree'
 import type { MenuItem } from '../types'
 import MenuButton from './MenuButton.vue'
+import { useCopyLink } from '../composables/clipboard'
 
 const props = defineProps<{
   space: SpaceResource
@@ -70,10 +70,9 @@ const resize = new ResizeObserver(([e]) => (crumbWidth.value = Math.floor(e.cont
 onMounted(() => crumbBox.value && resize.observe(crumbBox.value))
 onBeforeUnmount(() => resize.disconnect())
 const sideBar = useSideBar()
-const { showMessage, showErrorMessage } = useMessages()
 
 // OcBreadcrumb items
-type BreadcrumbItem = { text: string; to?: ReturnType<typeof linkTo> }
+type BreadcrumbItem = { text: string; to?: ReturnType<typeof pageRoute> }
 const crumbs = computed<BreadcrumbItem[]>(() => {
   // a folder page stands for its folder, so the folder itself is not a crumb
   const own =
@@ -89,20 +88,10 @@ const crumbs = computed<BreadcrumbItem[]>(() => {
 })
 
 function linkTo(path: string) {
-  return {
-    name: 'pages',
-    params: { driveAliasAndItem: props.space.driveAlias + (path === '/' ? '' : path) }
-  }
+  return pageRoute(props.space.driveAlias, path)
 }
 
-async function copyLink() {
-  try {
-    await navigator.clipboard.writeText(props.resource.privateLink)
-    showMessage({ title: $gettext('Link copied') })
-  } catch (e) {
-    showErrorMessage({ title: $gettext('Link could not be copied'), errors: [e as Error] })
-  }
-}
+const copyLink = useCopyLink()
 
 const shareItems = computed<MenuItem[]>(() => [
   {
@@ -113,7 +102,7 @@ const shareItems = computed<MenuItem[]>(() => [
   {
     label: $gettext('Copy link'),
     icon: 'link',
-    run: copyLink
+    run: () => copyLink(props.resource.privateLink)
   },
   {
     label: $gettext('Publish as website …'),

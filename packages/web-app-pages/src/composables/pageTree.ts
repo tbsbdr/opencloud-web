@@ -69,6 +69,14 @@ export function sortByOrder<T extends Named>(items: T[], order: string[]): T[] {
   })
 }
 
+/** What a folder shows as its children: no dot files, not the folder page, in manual order. */
+export function visibleChildren<T extends Named>(children: T[], order: string[]): T[] {
+  return sortByOrder(
+    children.filter((r) => !r.name?.startsWith('.') && r.name !== INDEX_FILE),
+    order
+  )
+}
+
 /** New order with `id` placed before/after `targetId`, or at the end if target is unknown. */
 export function placeInOrder(
   currentIds: string[],
@@ -87,6 +95,21 @@ export function placeInOrder(
 
 export function pageTitle(name: string): string {
   return isPageName(name) ? name.slice(0, name.lastIndexOf('.')) : name
+}
+
+/** Title of the page at `path`: its file name; a folder page is named after its folder. */
+export function titleOf(path: string, rootName: string): string {
+  const name = path.split('/').pop() || ''
+  if (name !== INDEX_FILE) {
+    return name ? pageTitle(name) : rootName
+  }
+  const folder = dirname(path)
+  return folder === '/' ? rootName : folder.slice(folder.lastIndexOf('/') + 1)
+}
+
+/** Route of a page or folder in Pages. */
+export function pageRoute(driveAlias: string, path: string) {
+  return { name: 'pages', params: { driveAliasAndItem: driveAlias + (path === '/' ? '' : path) } }
 }
 
 /** Characters WebDAV or sync clients choke on. */

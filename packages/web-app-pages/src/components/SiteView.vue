@@ -55,9 +55,9 @@ import {
   META_FILE,
   parseMeta,
   pageTitle,
-  sortByOrder,
   emptyMeta,
-  dirname
+  titleOf,
+  visibleChildren
 } from '../composables/pageTree'
 import { SiteAuthError, usePublicSite } from '../composables/publicSite'
 import SiteNav from './SiteNav.vue'
@@ -83,22 +83,14 @@ const item = computed(() => '/' + [unref(route).params.item].flat().filter(Boole
 const current = ref('/')
 
 const siteName = computed(() => unref(rootName) || $gettext('Website'))
-const pageName = computed(() => {
-  const p = unref(current)
-  if (!p.endsWith(INDEX_FILE)) {
-    return pageTitle(p.split('/').pop() || unref(rootName))
-  }
-  const folder = dirname(p)
-  return folder === '/' ? unref(rootName) : folder.split('/').pop()!
-})
+const pageName = computed(() => titleOf(unref(current), unref(rootName)))
 
 async function load(folder: string) {
   const [{ children }, meta] = await Promise.all([
     site.list(folder),
     site.text(`${folder === '/' ? '' : folder}/${META_FILE}`).then(parseMeta, () => emptyMeta())
   ])
-  const visible = children.filter((e) => !e.name.startsWith('.') && e.name !== INDEX_FILE)
-  return { items: sortByOrder(visible, meta.order), meta }
+  return { items: visibleChildren(children, meta.order), meta }
 }
 
 const contentType = ref<'tiptap-json' | 'markdown'>('tiptap-json')

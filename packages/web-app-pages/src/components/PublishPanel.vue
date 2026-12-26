@@ -103,6 +103,7 @@ import type { LinkShare, Resource, SpaceResource } from '@opencloud-eu/web-clien
 import { useCapabilityStore, useClientService, useMessages } from '@opencloud-eu/web-pkg'
 import { INDEX_FILE, dirname } from '../composables/pageTree'
 import { useDialogFocus } from '../composables/dialogFocus'
+import { useCopyLink } from '../composables/clipboard'
 
 const props = defineProps<{ space: SpaceResource; resource: Resource; title: string }>()
 useDialogFocus(useTemplateRef<HTMLElement>('root'))
@@ -206,9 +207,9 @@ async function unpublish() {
     showErrorMessage({ title: $gettext('Website could not be unpublished'), errors: [e as Error] })
   }
 }
-async function copy() {
-  await navigator.clipboard.writeText(unref(siteUrl))
-  showMessage({ title: $gettext('Link copied') })
+const copyLink = useCopyLink()
+function copy() {
+  return copyLink(unref(siteUrl))
 }
 </script>
 

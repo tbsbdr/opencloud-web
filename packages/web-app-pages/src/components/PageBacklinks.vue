@@ -3,9 +3,7 @@
     <h2 v-text="$gettext('Linked from')" />
     <ul>
       <li v-for="p in pages" :key="p.fileId">
-        <router-link
-          :to="{ name: 'pages', params: { driveAliasAndItem: space.driveAlias + p.path } }"
-        >
+        <router-link :to="pageRoute(space.driveAlias, p.path)">
           <oc-icon name="arrow-left-down" fill-type="line" size="small" />
           {{ title(p) }}
         </router-link>
@@ -17,7 +15,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
-import { INDEX_FILE, dirname, pageTitle } from '../composables/pageTree'
+import { pageRoute, titleOf } from '../composables/pageTree'
 import { useBacklinks } from '../composables/backlinks'
 
 const props = defineProps<{ space: SpaceResource; resource: Resource }>()
@@ -25,10 +23,7 @@ const { find } = useBacklinks()
 const pages = ref<Resource[]>([])
 
 function title(p: Resource) {
-  // a folder page is named after its folder
-  return p.name === INDEX_FILE
-    ? dirname(p.path).split('/').pop() || props.space.name
-    : pageTitle(p.name)
+  return titleOf(p.path, props.space.name)
 }
 watch(
   () => props.resource.fileId,

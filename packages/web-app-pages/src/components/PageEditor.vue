@@ -143,8 +143,9 @@ import {
   INDEX_FILE,
   type PageMeta,
   dirname,
-  pageTitle,
-  contentTypeFor
+  contentTypeFor,
+  pageRoute,
+  titleOf
 } from '../composables/pageTree'
 import { pageHooks, usePagesFs } from '../composables/usePagesFs'
 import { usePageMeta } from '../composables/pageMeta'
@@ -192,11 +193,7 @@ const bodyRef = useTemplateRef<HTMLElement>('bodyRef')
 
 const isSpaceHome = computed(() => props.resource.path === `/${INDEX_FILE}`)
 function titleFor(r: Resource) {
-  if (r.name !== INDEX_FILE) {
-    return pageTitle(r.name)
-  }
-  const folder = dirname(r.path)
-  return folder === '/' ? props.space.name : folder.slice(folder.lastIndexOf('/') + 1)
+  return titleOf(r.path, props.space.name)
 }
 const title = ref(titleFor(props.resource))
 
@@ -285,10 +282,7 @@ async function rename() {
       await props.onSave?.()
     }
     const path = await fs.renamePage(props.space, props.resource, next)
-    await router.replace({
-      name: 'pages',
-      params: { driveAliasAndItem: props.space.driveAlias + path }
-    })
+    await router.replace(pageRoute(props.space.driveAlias, path))
   } catch (e) {
     title.value = titleFor(props.resource)
     showErrorMessage({ title: $gettext('Page could not be renamed'), errors: [e as Error] })

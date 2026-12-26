@@ -78,7 +78,7 @@
 import { ref, unref, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
-import { FolderMeta, emptyMeta, pageTitle } from '../composables/pageTree'
+import { FolderMeta, emptyMeta, pageRoute, pageTitle } from '../composables/pageTree'
 import {
   ResourceIcon,
   formatFileSize,
@@ -102,7 +102,7 @@ function setView(v: string) {
   localStorage.setItem('pages.folderView', v)
 }
 function linkTo(item: Resource) {
-  return { name: 'pages', params: { driveAliasAndItem: props.space.driveAlias + item.path } }
+  return pageRoute(props.space.driveAlias, item.path)
 }
 const router = useRouter()
 const { listFolder, createPage } = usePagesFs()
@@ -129,10 +129,7 @@ async function addPage() {
       $gettext('Untitled'),
       last?.fileId || null
     )
-    await router.push({
-      name: 'pages',
-      params: { driveAliasAndItem: props.space.driveAlias + page.path }
-    })
+    await router.push(pageRoute(props.space.driveAlias, page.path))
   } catch (e) {
     showErrorMessage({ title: $gettext('Page could not be created'), errors: [e as Error] })
   }
