@@ -24,7 +24,20 @@
     <p
       v-if="scope === 'folder'"
       class="m-0 text-role-on-surface-variant"
-      v-text="$gettext('Visitors can get every file in this folder, not only its pages.')"
+      v-text="
+        $gettext(
+          'Visitors can get every file in this folder, not only its pages. The files of pages include their comments.'
+        )
+      "
+    />
+    <p
+      v-else-if="hasComments"
+      class="m-0 text-role-on-surface-variant"
+      v-text="
+        $gettext(
+          'The website doesn\'t show the comments of this page, but visitors can find them in its file.'
+        )
+      "
     />
 
     <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
@@ -108,6 +121,7 @@ const {
   url,
   showNavigation,
   showUpdated,
+  hasComments,
   publish,
   unpublish
 } = usePublishing(() => unref(space))

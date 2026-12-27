@@ -21,7 +21,12 @@
         :aria-label="$gettext('Pages')"
       >
         <website-link path="/" :is-active="path === '/'">{{ $gettext('Overview') }}</website-link>
-        <website-nav folder="/" :current-path="path" :load-folder="loadFolder" />
+        <website-nav
+          folder="/"
+          :current-path="path"
+          :load-folder="loadFolder"
+          :load-icon="loadIcon"
+        />
       </nav>
       <main id="web-content-main" class="min-w-0 flex-1" :aria-busy="state === 'loading'">
         <p v-if="state === 'failed'" role="alert" v-text="$gettext('Page could not be loaded')" />
@@ -74,7 +79,7 @@ const route = useRoute()
 const query = computed(() => unref(route).query)
 const path = computed(() => normalizePath([unref(route).params.item ?? ''].flat().join('/')))
 
-const { state, isPasswordWrong, hasNavigation, page, loadFolder, unlock } = useWebsite({
+const { state, isPasswordWrong, hasNavigation, page, loadFolder, loadIcon, unlock } = useWebsite({
   token: String(unref(route).params.token),
   path: () => unref(path)
 })

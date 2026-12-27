@@ -14,7 +14,6 @@ import {
 import translations from 'virtual:l10n/web-app-pages'
 import PageControls from './components/PageControls.vue'
 import { useAddSubpageAction } from './composables/useAddSubpageAction'
-import { useFolderMetaSync } from './composables/useFolderMetaSync'
 import { useConvertToPageAction } from './composables/useConvertToPageAction'
 import { useExportPageAction } from './composables/useExportPageAction'
 import { useImportPageAction } from './composables/useImportPageAction'
@@ -63,7 +62,6 @@ export default defineWebApplication({
     const { getTargets } = useWebsiteTargets()
     const navTree = usePagesNavTree()
     usePagesRoute()
-    useFolderMetaSync()
 
     const appInfo: ApplicationInformation = {
       name: $gettext('Pages'),

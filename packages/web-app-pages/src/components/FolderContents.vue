@@ -30,7 +30,6 @@
         v-else
         :space="space"
         :items="shownItems"
-        :meta="meta"
         v-bind="view === 'board' ? { folder } : {}"
       />
       <div class="mt-3 flex flex-wrap gap-4">
@@ -107,9 +106,9 @@ const view = computed(() =>
 )
 
 watch([() => space.id, () => folder.path], () => loadMeta(space, folder.path), { immediate: true })
-const meta = computed(() => getMeta(space.id, folder.path))
-
-const items = computed(() => sortPages(resources.filter(isListedInFolder), unref(meta).order))
+const items = computed(() =>
+  sortPages(resources.filter(isListedInFolder), getMeta(space.id, folder.path).order)
+)
 const limit = ref(pageSize)
 const shownItems = computed(() => unref(items).slice(0, unref(limit)))
 

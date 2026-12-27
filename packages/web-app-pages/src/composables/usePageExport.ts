@@ -3,7 +3,7 @@ import { useGettext } from 'vue3-gettext'
 import { escape } from 'lodash-es'
 import type { SpaceResource } from '@opencloud-eu/web-client'
 import { triggerDownloadWithFilename, useMessages, useResourcesStore } from '@opencloud-eu/web-pkg'
-import { removeCommentMarks } from '../helpers/comments'
+import { removeComments } from '../helpers/comments'
 import { getPageTitle, isIndexFile, isTextPageName } from '../helpers/pages'
 import { useOpenPage } from './useOpenPage'
 
@@ -52,7 +52,7 @@ export function usePageExport() {
         return download(new Blob([textEditor.getContent()]), `${title}.md`)
       }
       const { toMarkdown } = createMarkdownConverter(editor.options.extensions)
-      const text = toMarkdown(JSON.parse(removeCommentMarks(textEditor.getContent())))
+      const text = toMarkdown(JSON.parse(removeComments(textEditor.getContent())))
       const heading = isTitled ? '' : `# ${title}\n\n`
       return download(new Blob([`${heading}${text}\n`], { type: 'text/markdown' }), `${title}.md`)
     } catch (error) {

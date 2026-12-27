@@ -4,7 +4,7 @@ import type { Resource } from '@opencloud-eu/web-client'
 import { useLoadingService, useMessages } from '@opencloud-eu/web-pkg'
 import type { EditorAction, TextEditorInstance } from '@opencloud-eu/web-pkg/editor'
 import { type AiTask, getInstructions } from '../helpers/aiTasks'
-import { removeCommentMarks } from '../helpers/comments'
+import { removeComments } from '../helpers/comments'
 import type { NoteContent } from '../helpers/noteContent'
 import { type Editor, trackRange } from '../helpers/trackRange'
 import { useAi } from './useAi'
@@ -102,7 +102,7 @@ export function useTextAi({
     try {
       const { createMarkdownConverter } = await import('@opencloud-eu/web-pkg/editor')
       const { toMarkdown, fromMarkdown } = createMarkdownConverter(editor.options.extensions)
-      const images = hideImages(JSON.parse(removeCommentMarks(JSON.stringify(doc))))
+      const images = hideImages(JSON.parse(removeComments(JSON.stringify(doc))))
       const text = toMarkdown(images.doc).trim()
       if (!text) {
         showMessage({ title: $gettext('There is no text the AI could work with') })

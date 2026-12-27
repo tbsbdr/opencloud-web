@@ -1,5 +1,6 @@
 import type { Extension } from '@tiptap/core'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
+import type { NoteProperties } from '../../noteProperties'
 import type { EditorActionGroup } from '../useEditorActions'
 
 export interface ExtensionsOptions {
@@ -24,6 +25,8 @@ export interface SerializeOptions {
    * was deserialized elsewhere, e.g. by another Yjs peer.
    */
   finalNewline?: boolean
+  /** Only for formats with {@link ContentTypeStrategy.parseProperties}. */
+  properties?: NoteProperties
 }
 
 export interface ContentTypeStrategy {
@@ -37,6 +40,8 @@ export interface ContentTypeStrategy {
    */
   serialize(doc: ProseMirrorNode, options?: SerializeOptions): string
   deserialize(content: string): Record<string, unknown> | string
+  /** What the content holds besides its text. Missing if the format has no place for it. */
+  parseProperties?(content: string): NoteProperties
   extensions(options?: ExtensionsOptions): Extension[]
   editorActionGroups(): EditorActionGroup[]
 }

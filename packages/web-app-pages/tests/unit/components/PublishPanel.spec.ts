@@ -17,6 +17,7 @@ describe('PublishPanel', () => {
     const { wrapper } = getWrapper({ targets: { page, folder }, scope: 'folder' })
     expect(wrapper.findAll('input[type=radio]')).toHaveLength(2)
     expect(wrapper.text()).toContain('Visitors can get every file in this folder')
+    expect(wrapper.text()).toContain('include their comments')
     expect(wrapper.text()).toContain('Show navigation')
   })
   it('has nothing to choose for a single page', () => {
@@ -24,6 +25,10 @@ describe('PublishPanel', () => {
     expect(wrapper.find('input[type=radio]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('Visitors can get')
     expect(wrapper.text()).not.toContain('Show navigation')
+  })
+  it('tells that visitors can find the comments of a page', () => {
+    expect(getWrapper().wrapper.text()).not.toContain('comments')
+    expect(getWrapper({ hasComments: true }).wrapper.text()).toContain('comments')
   })
   it('publishes without a password unless it is enforced', async () => {
     const { wrapper, publish } = getWrapper()
@@ -75,13 +80,15 @@ function getWrapper({
   scope = 'page',
   link = undefined,
   state = 'ready',
-  isPasswordEnforced = false
+  isPasswordEnforced = false,
+  hasComments = false
 }: {
   targets?: Partial<Record<WebsiteScope, Resource>>
   scope?: WebsiteScope
   link?: LinkShare
   state?: 'ready' | 'failed'
   isPasswordEnforced?: boolean
+  hasComments?: boolean
 } = {}) {
   const publish = vi.fn(() => Promise.resolve())
   const unpublish = vi.fn()
@@ -95,6 +102,7 @@ function getWrapper({
     url: computed(() => 'https://cloud.test/website'),
     showNavigation: ref(true),
     showUpdated: ref(true),
+    hasComments: computed(() => hasComments),
     publish,
     unpublish
   } as unknown as ReturnType<typeof usePublishing>)

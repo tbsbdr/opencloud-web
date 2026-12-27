@@ -2,9 +2,7 @@
   <ul class="m-0 list-none p-0">
     <li v-for="entry in pages" :key="entry.path">
       <website-link :path="entry.path" :is-active="entry.path === currentPath">
-        <span v-if="meta.pages[entry.fileId]?.icon" aria-hidden="true">
-          {{ meta.pages[entry.fileId].icon }}
-        </span>
+        <span v-if="icons[entry.path]" aria-hidden="true">{{ icons[entry.path] }}</span>
         {{ getWebsitePageName(entry) }}
       </website-link>
       <website-nav
@@ -13,28 +11,32 @@
         :folder="entry.path"
         :current-path="currentPath"
         :load-folder="loadFolder"
+        :load-icon="loadIcon"
       />
     </li>
   </ul>
 </template>
 
 <script setup lang="ts">
-import { shallowRef } from 'vue'
+import { ref, shallowRef } from 'vue'
 import WebsiteLink from './WebsiteLink.vue'
-import type { WebsiteFolder } from '../../composables/useWebsite'
 import { isPathAtOrBelow } from '../../helpers/path'
-import { getWebsitePageName, WebsiteEntry } from '../../helpers/website'
+import { getWebsitePageName, type WebsiteEntry } from '../../helpers/website'
 
-const { folder, currentPath, loadFolder } = defineProps<{
+const { folder, currentPath, loadFolder, loadIcon } = defineProps<{
   folder: string
   currentPath: string
-  loadFolder: (folder: string) => Promise<WebsiteFolder>
+  loadFolder: (folder: string) => Promise<WebsiteEntry[]>
+  loadIcon: (entry: WebsiteEntry) => Promise<string | undefined>
 }>()
 
 const pages = shallowRef<WebsiteEntry[]>([])
-const meta = shallowRef<WebsiteFolder['meta']>({ order: [], pages: {} })
-loadFolder(folder).then((loaded) => {
-  pages.value = loaded.pages
-  meta.value = loaded.meta
+/** by path */
+const icons = ref<Record<string, string>>({})
+loadFolder(folder).then((entries) => {
+  pages.value = entries
+  entries.forEach(async (entry) => {
+    icons.value[entry.path] = await loadIcon(entry)
+  })
 })
 </script>

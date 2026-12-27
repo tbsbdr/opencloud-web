@@ -7,6 +7,7 @@ import type * as Y from 'yjs'
 import type { Schema } from '@tiptap/pm/model'
 import type { YjsAdapter } from '../composables/yjs/types'
 import type { ContentTypeStrategy } from './composables/strategies'
+import { getYdocProperties, getYdocPropertiesMap, setYdocProperties } from './noteProperties'
 import { DEFAULT_YDOC_FRAGMENT } from './types'
 
 // Whether the file ends with a newline. Shared through the doc, because only
@@ -105,6 +106,10 @@ export function makeTiptapYjsAdapter(
             setContentOptions()
           )
           setYdocFinalNewline(ydoc, content.endsWith('\n'), fragment)
+          const properties = toValue(strategy).parseProperties?.(content)
+          if (properties) {
+            setYdocProperties(ydoc, properties, fragment)
+          }
         })
       } finally {
         editor.destroy()
@@ -113,19 +118,27 @@ export function makeTiptapYjsAdapter(
 
     serialize(ydoc) {
       const current = toValue(strategy)
-      const doc = yXmlFragmentToProseMirrorRootNode(
-        ydoc.getXmlFragment(fragment),
-        schemaFor(current)
-      )
-      return current.serialize(doc, { finalNewline: getYdocFinalNewline(ydoc, fragment) })
+      const schema = schemaFor(current)
+      const xml = ydoc.getXmlFragment(fragment)
+      // empty as long as there are only properties, but every doc needs a block
+      const doc = xml.length
+        ? yXmlFragmentToProseMirrorRootNode(xml, schema)
+        : schema.topNodeType.createAndFill()
+      return current.serialize(doc, {
+        finalNewline: getYdocFinalNewline(ydoc, fragment),
+        properties: getYdocProperties(ydoc, fragment)
+      })
     },
 
     hasContent(ydoc) {
-      return ydoc.getXmlFragment(fragment).length > 0
+      return (
+        ydoc.getXmlFragment(fragment).length > 0 || getYdocPropertiesMap(ydoc, fragment).size > 0
+      )
     },
 
     reset(ydoc) {
       metaFor(ydoc, fragment).delete('finalNewline')
+      getYdocPropertiesMap(ydoc, fragment).clear()
       const frag = ydoc.getXmlFragment(fragment)
       if (frag.length === 0) return
       frag.delete(0, frag.length)

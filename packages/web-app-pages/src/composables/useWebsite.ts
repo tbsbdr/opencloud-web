@@ -1,7 +1,9 @@
 import { computed, ref, shallowRef, unref, watch } from 'vue'
+import PQueue from 'p-queue'
 import { dirname, urlJoin } from '@opencloud-eu/web-client'
-import { removeCommentMarks } from '../helpers/comments'
-import { FolderMeta, folderMetaFileName, parseFolderMeta, sortPages } from '../helpers/folderMeta'
+import { removeComments } from '../helpers/comments'
+import { folderMetaFileName, parseFolderMeta, sortPages } from '../helpers/folderMeta'
+import { getPageProperties } from '../helpers/pageProperties'
 import {
   findIndexFile,
   isIndexFile,
@@ -20,11 +22,6 @@ export interface WebsitePage {
   content: string
   contentType: 'tiptap-json' | 'markdown'
   modified: string
-}
-
-export interface WebsiteFolder {
-  pages: WebsiteEntry[]
-  meta: FolderMeta
 }
 
 export type Website = ReturnType<typeof useWebsite>
@@ -58,13 +55,13 @@ export function useWebsite({ token, path }: { token: string; path: () => string 
   }
 
   /** Never throws, a folder that can't be read is empty. */
-  async function loadFolder(folder: string): Promise<WebsiteFolder> {
-    let meta: FolderMeta = { order: [], pages: {} }
+  async function loadFolder(folder: string): Promise<WebsiteEntry[]> {
+    let order: string[] = []
     try {
       const { children } = await list(folder)
       if (children.some(({ name }) => name === folderMetaFileName)) {
         try {
-          meta = parseFolderMeta(await files.read(urlJoin(folder, folderMetaFileName)))
+          order = parseFolderMeta(await files.read(urlJoin(folder, folderMetaFileName))).order
         } catch (error) {
           console.error(error)
         }
@@ -72,10 +69,32 @@ export function useWebsite({ token, path }: { token: string; path: () => string 
       const pages = children.filter(
         (child) => isListedInFolder(child) && (child.isFolder || isTextPageName(child.name))
       )
-      return { pages: sortPages(pages, meta.order), meta }
+      return sortPages(pages, order)
     } catch (error) {
       console.error(error)
-      return { pages: [], meta }
+      return []
+    }
+  }
+
+  // every icon is a request, the page itself should not have to wait for them
+  const iconQueue = new PQueue({ concurrency: 4 })
+  /** The icon is in the page itself. Never throws, resolves to nothing if there is none. */
+  async function loadIcon({ path, name, isFolder }: WebsiteEntry) {
+    if (!isFolder && !isNoteName(name)) {
+      return undefined
+    }
+    try {
+      const [content, { parseNoteProperties }] = await Promise.all([
+        iconQueue.add(async () => {
+          const file = isFolder ? findIndexFile((await list(path)).children)?.path : path
+          return file && isNoteName(file) ? files.read(file) : ''
+        }),
+        import('@opencloud-eu/web-pkg/editor')
+      ])
+      return getPageProperties(parseNoteProperties(content)).icon
+    } catch (error) {
+      console.error(error)
+      return undefined
     }
   }
 
@@ -120,7 +139,7 @@ export function useWebsite({ token, path }: { token: string; path: () => string 
         path: entry.path,
         // the name of an index file says nothing
         name: isIndexFile(entry) ? '' : getWebsitePageName(entry),
-        content: isNote ? removeCommentMarks(content) : content,
+        content: isNote ? removeComments(content) : content,
         contentType: isNote ? 'tiptap-json' : 'markdown',
         modified: file?.modified ?? ''
       }
@@ -158,6 +177,7 @@ export function useWebsite({ token, path }: { token: string; path: () => string 
     hasNavigation: computed(() => unref(hasNavigation)),
     page: computed(() => unref(page)),
     loadFolder,
+    loadIcon,
     unlock
   }
 }

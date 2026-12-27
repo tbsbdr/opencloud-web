@@ -25,13 +25,7 @@
         @dragstart="onDragstart($event, file)"
         @dragend="emit('drag', null)"
       >
-        <page-link
-          class="flex-1"
-          :space="space"
-          :resource="file"
-          :icon="meta.pages[file.fileId]?.icon"
-          draggable="false"
-        />
+        <page-link class="flex-1" :space="space" :resource="file" draggable="false" />
         <slot v-if="canMove(file)" name="actions" :file="file" />
       </li>
     </ul>
@@ -79,7 +73,7 @@ const { isVisible } = useIsVisible({
   target: useTemplateRef<HTMLElement>('column'),
   root: useFilesViewScrollContainer()
 })
-const { files, meta, hasFailed } = useFolderFiles({
+const { files, hasFailed } = useFolderFiles({
   space: () => space,
   folder: () => folder,
   known: () => resources,

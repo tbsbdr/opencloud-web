@@ -108,7 +108,7 @@ function getWrapper(items = [todo, done]) {
   const mocks = defaultComponentMocks()
   mocks.$clientService.webdav.listFiles.mockResolvedValue({ resource: done, children: [] })
   const wrapper = mount(FolderBoard, {
-    props: { space, folder: wiki, items, meta: { order: [], pages: {} } },
+    props: { space, folder: wiki, items },
     attachTo: document.body,
     global: {
       plugins: defaultPlugins(),

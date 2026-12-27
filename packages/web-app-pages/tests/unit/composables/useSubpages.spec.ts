@@ -73,7 +73,7 @@ describe('useSubpages', () => {
   it('inserts a page next to another one', async () => {
     const { insertPage, updateMeta, router } = setup()
     await insertPage(space, page, 'before', ['n', 'p'])
-    const meta = { order: [] as string[], pages: {} }
+    const meta = { order: [] as string[] }
     updateMeta.mock.calls[0][2](meta)
     expect(meta.order).toEqual(['n', 'new', 'p'])
     expect(router.push).toHaveBeenCalledTimes(1)

@@ -1,63 +1,51 @@
 import { computed, unref, watch } from 'vue'
-import { useGettext } from 'vue3-gettext'
-import { dirname, isSpaceResource, Resource, SpaceResource } from '@opencloud-eu/web-client'
-import { useAbility, useMessages, useUserStore } from '@opencloud-eu/web-pkg'
-import { changePageMeta, PageMeta } from '../helpers/folderMeta'
-import { useFolderMeta } from './useFolderMeta'
+import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
+import type { TextEditorInstance } from '@opencloud-eu/web-pkg/editor'
+import { getPageProperties, PageProperties } from '../helpers/pageProperties'
+import { usePageProperties } from './usePageProperties'
 
-/** What makes a page recognizable, it is stored in the folder the page lies in. */
+/** Icon, cover and website options of the open page. They are part of the note, like its text. */
 export function usePageDecoration({
   space,
   resource,
-  folder
+  textEditor
 }: {
   space: () => SpaceResource
   /** the file, or the folder for the page of a folder */
   resource: () => Resource | undefined
-  /** the folder that is open */
-  folder: () => Resource | null
+  /** the editor of the open page, null until it is there */
+  textEditor: () => TextEditorInstance | null | undefined
 }) {
-  const { $gettext } = useGettext()
-  const userStore = useUserStore()
-  const ability = useAbility()
-  const { showErrorMessage } = useMessages()
-  const { getMeta, loadMeta, updateMeta } = useFolderMeta()
+  const { getProperties, setProperties, loadProperties } = usePageProperties()
 
-  // a root has no parent, it describes itself
-  const isRoot = computed(() => {
-    const { path = '/' } = resource() ?? {}
-    return path === '/' || isSpaceResource(resource())
-  })
-  const metaPath = computed(() => (unref(isRoot) ? '/' : dirname(resource().path) || '/'))
-  watch([() => space().id, metaPath], () => loadMeta(space(), unref(metaPath)), {
-    immediate: true
-  })
-  const meta = computed<PageMeta>(
-    () => getMeta(space().id, unref(metaPath)).pages[resource()?.fileId] ?? {}
+  // everything else that shows the page follows right away
+  watch(
+    [resource, () => unref(textEditor()?.properties)],
+    ([page, properties]) => {
+      if (!page) {
+        return
+      }
+      if (properties) {
+        setProperties(space(), page, getPageProperties(properties))
+      } else {
+        // the editor takes a moment
+        loadProperties(space(), page)
+      }
+    },
+    // after rendering, until then it can still be the editor of the page before
+    { immediate: true, flush: 'post' }
   )
+  const properties = computed(() => (resource() ? getProperties(space(), resource()) : {}))
 
-  const canDecorate = computed(() => {
-    if (!resource()) {
-      return false
-    }
-    const { user } = userStore
-    // who may rename a folder may also write next to it
-    return resource().isFolder && !unref(isRoot)
-      ? !!resource().canRename?.({ user, ability })
-      : !!folder()?.canUpload?.({ user })
-  })
+  // Markdown has no place for them
+  const canDecorate = computed(() => !!textEditor()?.hasProperties && !unref(textEditor().readonly))
 
-  async function decorate(patch: PageMeta) {
-    const { fileId } = resource()
-    try {
-      await updateMeta(space(), unref(metaPath), (folderMeta) =>
-        changePageMeta(folderMeta, fileId, patch)
-      )
-    } catch (error) {
-      console.error(error)
-      showErrorMessage({ title: $gettext('Page could not be changed'), errors: [error] })
-    }
+  /** Empty values get removed. */
+  function decorate(patch: PageProperties) {
+    Object.entries(patch).forEach(([name, value]) =>
+      textEditor().setProperty(name, value || undefined)
+    )
   }
 
-  return { meta, canDecorate, decorate }
+  return { properties, canDecorate, decorate }
 }

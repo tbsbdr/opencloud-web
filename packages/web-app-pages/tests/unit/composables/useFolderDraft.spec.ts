@@ -54,6 +54,22 @@ describe('useFolderDraft', () => {
     expect(chain.setContent).toHaveBeenCalledExactlyOnceWith({ content: ['text'] })
     expect(onDone).toHaveBeenCalledExactlyOnceWith({ reload: false })
   })
+  it('creates the page for an icon and hands it over', async () => {
+    const { onChange, openApp, webdav } = getWrapper({ content: '', properties: { icon: '🚀' } })
+    await onChange()
+    expect(webdav.putFileContents).toHaveBeenCalledTimes(1)
+    const { chain, setProperty } = openApp({ isEmpty: false })
+    await vi.advanceTimersByTimeAsync(200)
+    expect(setProperty).toHaveBeenCalledExactlyOnceWith('icon', '🚀')
+    expect(chain.insertContentAt).not.toHaveBeenCalled()
+  })
+  it('keeps the icon somebody else chose meanwhile', async () => {
+    const { onChange, openApp } = getWrapper({ properties: { icon: '🚀' } })
+    await onChange()
+    const { setProperty } = openApp({ properties: { icon: '🌍' } })
+    await vi.advanceTimersByTimeAsync(200)
+    expect(setProperty).not.toHaveBeenCalled()
+  })
   it('waits for an open menu and for the link it creates', async () => {
     const { onChange, openApp, onDone, dom, storage } = getWrapper()
     dom.innerHTML = '<span class="suggestion">[[pl</span>'
@@ -154,7 +170,14 @@ describe('useFolderDraft', () => {
   })
 })
 
-function getEditor({ isEmpty }: { isEmpty: boolean }) {
+function getEditor({
+  isEmpty,
+  properties = {}
+}: {
+  isEmpty: boolean
+  properties?: Record<string, unknown>
+}) {
+  const setProperty = vi.fn()
   const chain = {
     setContent: vi.fn(() => chain),
     insertContentAt: vi.fn(() => chain),
@@ -178,22 +201,27 @@ function getEditor({ isEmpty }: { isEmpty: boolean }) {
   const instance = {
     editor: shallowRef(editor),
     readonly: ref(false),
+    properties: shallowRef(properties),
+    setProperty,
     getContent: () => text
   } as unknown as TextEditorInstance
   function write(newText: string) {
     text = newText
   }
-  return { chain, instance, write }
+  return { chain, instance, setProperty, write }
 }
 
-function getWrapper({ content = 'text' } = {}) {
+function getWrapper({
+  content = 'text',
+  properties = {}
+}: { content?: string; properties?: Record<string, unknown> } = {}) {
   let currentFolder = folder
   const mocks = defaultComponentMocks()
   const { webdav } = mocks.$clientService
   webdav.putFileContents.mockResolvedValue(index as Resource)
   let appEditor: TextEditorInstance | null = null
   const onDone = vi.fn()
-  const { instance: draft, write } = getEditor({ isEmpty: !content })
+  const { instance: draft, write } = getEditor({ isEmpty: !content, properties })
   let result: ReturnType<typeof useFolderDraft>
   getComposableWrapper(
     () => {
@@ -208,10 +236,13 @@ function getWrapper({ content = 'text' } = {}) {
     { mocks, provide: mocks }
   )
 
-  function openApp({ isEmpty = true } = {}) {
-    const app = getEditor({ isEmpty })
+  function openApp({
+    isEmpty = true,
+    properties: appProperties = {}
+  }: { isEmpty?: boolean; properties?: Record<string, unknown> } = {}) {
+    const app = getEditor({ isEmpty, properties: appProperties })
     appEditor = app.instance
-    return { chain: app.chain, editor: unref(app.instance.editor) }
+    return { chain: app.chain, setProperty: app.setProperty, editor: unref(app.instance.editor) }
   }
   function renameFolder(path: string) {
     currentFolder = { ...folder, path }

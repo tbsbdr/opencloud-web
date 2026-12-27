@@ -20,7 +20,7 @@ A note `X.ocnote` that gets its first subpage becomes `X/_index.ocnote`. The fil
 # Consequences
 
 - The note keeps its file id, and with it versions and shares.
-- Its place in the order and its icon move to the new folder, because these belong to the id that is listed.
+- Its place in the order moves to the new folder, because it belongs to the id that is listed. The folder shows the icon of its index file.
 - Only notes can become a folder. Markdown files can't have subpages, although `_index.md` is read.
 - Renaming the page of a folder renames the folder.
 - An index file can't be moved, sorted or named on its own. Code that lists pages has to leave it out with `isIndexFile`.

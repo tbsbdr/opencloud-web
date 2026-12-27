@@ -10,22 +10,25 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import { ResourceIcon } from '@opencloud-eu/web-pkg'
+import { usePageProperties } from '../composables/usePageProperties'
 import { createFolderLocation, createPageLocation, getPageName } from '../helpers/pages'
 
-const {
-  space,
-  resource,
-  icon = ''
-} = defineProps<{
+const { space, resource } = defineProps<{
   space: SpaceResource
   /** a file or folder */
   resource: Resource
-  /** an emoji, by default the icon of the format */
-  icon?: string
 }>()
+
+const { getProperties, loadProperties } = usePageProperties()
+watch(
+  () => resource,
+  () => loadProperties(space, resource),
+  { immediate: true }
+)
+const icon = computed(() => getProperties(space, resource).icon)
 
 const location = computed(() =>
   resource.isFolder ? createFolderLocation(space, resource) : createPageLocation(space, resource)

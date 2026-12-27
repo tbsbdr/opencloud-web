@@ -9,7 +9,7 @@
       aria-hidden="true"
     >
       <template v-if="!coverStyle">
-        <span v-if="pageMeta.icon" v-text="pageMeta.icon" />
+        <span v-if="properties.icon" v-text="properties.icon" />
         <resource-icon v-else :resource="resource" size="xlarge" />
       </template>
     </div>
@@ -17,25 +17,24 @@
       class="p-3 text-sm after:absolute after:inset-0"
       :space="space"
       :resource="resource"
-      :icon="pageMeta.icon"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { unref, useTemplateRef } from 'vue'
+import { computed, unref, useTemplateRef } from 'vue'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import { useIsVisible } from '@opencloud-eu/design-system/composables'
 import { ResourceIcon, useFilesViewScrollContainer } from '@opencloud-eu/web-pkg'
 import PageLink from './PageLink.vue'
 import { useCoverStyle } from '../composables/useCoverStyle'
-import type { PageMeta } from '../helpers/folderMeta'
+import { usePageProperties } from '../composables/usePageProperties'
 
-const { space, resource, pageMeta } = defineProps<{
-  space: SpaceResource
-  resource: Resource
-  pageMeta: PageMeta
-}>()
+const { space, resource } = defineProps<{ space: SpaceResource; resource: Resource }>()
+
+// the link in it loads them
+const { getProperties } = usePageProperties()
+const properties = computed(() => getProperties(space, resource))
 
 // only what the user gets to see costs requests
 const { isVisible } = useIsVisible({
@@ -44,7 +43,7 @@ const { isVisible } = useIsVisible({
 })
 const { coverStyle } = useCoverStyle({
   space: () => space,
-  cover: () => (unref(isVisible) ? pageMeta.cover : undefined),
+  cover: () => unref(properties).cover,
   file: () => (unref(isVisible) && !resource.isFolder ? resource : undefined),
   dimensions: [400, 400]
 })

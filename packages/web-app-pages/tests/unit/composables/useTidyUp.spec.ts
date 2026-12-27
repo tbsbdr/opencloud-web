@@ -2,13 +2,11 @@ import { mock } from 'vitest-mock-extended'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import { useMessages } from '@opencloud-eu/web-pkg'
 import { defaultComponentMocks, getComposableWrapper } from '@opencloud-eu/web-test-helpers'
-import { useFolderMeta } from '../../../src/composables/useFolderMeta'
 import { useMovePage } from '../../../src/composables/useMovePage'
 import { usePageFiles } from '../../../src/composables/usePageFiles'
 import { useTidyUp } from '../../../src/composables/useTidyUp'
 import type { TidyUpChange } from '../../../src/helpers/tidyUp'
 
-vi.mock('../../../src/composables/useFolderMeta')
 vi.mock('../../../src/composables/useMovePage')
 vi.mock('../../../src/composables/usePageFiles', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -66,7 +64,7 @@ describe('useTidyUp', () => {
   })
   describe('undo', () => {
     it('brings the files back and removes the new folder', async () => {
-      const { applyChanges, undo, moveToFolder, moveMeta, webdav } = setup()
+      const { applyChanges, undo, moveToFolder, webdav } = setup()
       await applyChanges(space, [createChange('b.pdf')])
       webdav.listFiles.mockResolvedValue({
         resource: trips,
@@ -76,10 +74,6 @@ describe('useTidyUp', () => {
       expect(moveToFolder.mock.lastCall[2].path).toBe('/w')
       expect(moveToFolder.mock.lastCall[3]).toBe('b.pdf')
       expect(webdav.deleteFile).toHaveBeenCalledExactlyOnceWith(space, trips)
-      // the icons are in it until then
-      expect(moveMeta.mock.invocationCallOrder[0]).toBeLessThan(
-        webdav.deleteFile.mock.invocationCallOrder[0]
-      )
     })
     it('keeps the new folder if there is something else in it', async () => {
       const { applyChanges, undo, webdav } = setup()
@@ -102,8 +96,6 @@ describe('useTidyUp', () => {
 })
 
 function setup() {
-  const moveMeta = vi.fn().mockResolvedValue(undefined)
-  vi.mocked(useFolderMeta).mockReturnValue(mock<ReturnType<typeof useFolderMeta>>({ moveMeta }))
   const moveToFolder = vi.fn<ReturnType<typeof useMovePage>['moveToFolder']>(
     (_space, page, folder, name) =>
       Promise.resolve({ ...page, name, path: `${folder.path}/${name}` } as Resource)
@@ -129,5 +121,5 @@ function setup() {
     { mocks, provide: mocks }
   )
   const undo = () => showResult.mock.calls[0][1]()
-  return { ...result, undo, moveMeta, moveToFolder, showResult, webdav }
+  return { ...result, undo, moveToFolder, showResult, webdav }
 }

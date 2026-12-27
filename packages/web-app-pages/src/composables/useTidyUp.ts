@@ -4,9 +4,8 @@ import { useClientService, useMessages } from '@opencloud-eu/web-pkg'
 import { folderMetaFileName } from '../helpers/folderMeta'
 import { getFileById } from '../helpers/fileById'
 import type { TidyUpChange } from '../helpers/tidyUp'
-import { useFolderMeta } from './useFolderMeta'
 import { useMovePage } from './useMovePage'
-import { getFolderPath, usePageFiles } from './usePageFiles'
+import { usePageFiles } from './usePageFiles'
 
 interface Move {
   /** the file where it was */
@@ -20,7 +19,6 @@ export function useTidyUp() {
   const { $gettext, $ngettext } = useGettext()
   const { webdav } = useClientService()
   const { showErrorMessage } = useMessages()
-  const { moveMeta } = useFolderMeta()
   const { getFolderOf, moveToFolder, showResult } = useMovePage()
   const { hideResource, showResource } = usePageFiles()
 
@@ -92,8 +90,6 @@ export function useTidyUp() {
         // it could be somewhere else meanwhile
         const current = await getFileById(webdav, space, to.fileId)
         await move(space, current, getFolderOf(from), from.name)
-        // they follow on their own, but the folder must not go before they did
-        await moveMeta(space, getFolderPath(current), getFolderPath(from), [from.fileId])
       } catch (error) {
         console.error(error)
         errors.push(error)

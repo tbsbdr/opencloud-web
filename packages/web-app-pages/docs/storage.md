@@ -1,70 +1,86 @@
 ---
 type: Data Format
 title: 'Stored files'
-description: 'The hidden files Pages writes next to the documents, and what it keeps in the browser.'
+description: 'What Pages stores in a note and next to it, and what it keeps in the browser.'
 tags: [storage, format]
 status: draft
 generated: { by: claude-code/claude-opus-5-6, at: '2026-12-27T12:30:24Z' }
 ---
 
-Pages stores everything about a page as files in the same space. See [ADR 2](adr/0002-files-are-the-only-storage.md) for the reason and [ADR 6](adr/0006-metadata-in-hidden-json-files.md) for how these files are written.
+Everything about a page is in the file of the page. See [ADR 2](adr/0002-files-are-the-only-storage.md) and [ADR 6](adr/0006-metadata-in-the-note.md) for the reasons.
 
 # Files in a space
 
-| Path                                            | Content                                                                                      |
-| :---------------------------------------------- | :------------------------------------------------------------------------------------------- |
-| `<name>.ocnote`                                 | A note, the JSON document of the editor                                                      |
-| `<folder>/_index.ocnote`, `<folder>/_index.md`  | The page of the folder, the first one wins                                                   |
-| `<folder>/.pages.json`                          | Order, icons, covers and website options of what is directly in the folder                   |
-| `/.pages/comments-<file id>.json`               | The comments of one note. Other characters than letters, digits and `-` in the id become `_` |
-| `/.pages/cover-<timestamp or uuid>.<extension>` | An uploaded cover                                                                            |
+| Path                                           | Content                                                                                 |
+| :--------------------------------------------- | :-------------------------------------------------------------------------------------- |
+| `<name>.ocnote`                                | A note: the JSON document of the editor, with icon, cover, website options and comments |
+| `<folder>/_index.ocnote`, `<folder>/_index.md` | The page of the folder, the first one wins                                              |
+| `<folder>/.pages.json`                         | The manual order of what is directly in the folder                                      |
 
-# Schema
+# Properties of a note
 
-`.pages.json`, from [folderMeta.ts](../src/helpers/folderMeta.ts):
+They are in the key `properties` of the note, next to `type` and `content`. The editor of web-pkg reads and writes them for every app that opens notes, it doesn't know what they mean. Pages uses these names, from [pageProperties.ts](../src/helpers/pageProperties.ts) and [comments.ts](../src/helpers/comments.ts):
+
+| Name           | Value                                                                       |
+| :------------- | :-------------------------------------------------------------------------- |
+| `icon`         | An emoji                                                                    |
+| `cover`        | `color:#rrggbb`, or an image as data URL, at most 1200 pixels wide and high |
+| `website`      | `{ hideNavigation?: boolean, hideUpdated?: boolean }`                       |
+| `comment:<id>` | One comment or answer                                                       |
 
 ```ts
-interface FolderMeta {
-  /** file ids, can hold ids of pages that are gone */
-  order: string[]
-  /** by file id */
-  pages: Record<string, PageMeta>
-}
-interface PageMeta {
-  /** an emoji */
-  icon?: string
-  /** `color:#rrggbb`, or `file:<fileId>` of an image */
-  cover?: string
-  website?: { hideNavigation?: boolean; hideUpdated?: boolean }
+interface PageComment {
+  author: string
+  authorId: string
+  text: string
+  /** ISO date */
+  at: string
+  /** only for the first comment of a thread: the text it is about */
+  quote?: string
+  resolved?: boolean
+  /** only for an answer: the id of the first comment */
+  replyTo?: string
 }
 ```
 
-The comments of a note, from [comments.ts](../src/helpers/comments.ts):
-
-```ts
-interface PageCommentsFile {
-  /** by the id in the comment marks of the note */
-  threads: Record<string, CommentThread>
-}
-interface CommentThread {
-  /** the text it was about at the start */
-  quote: string
-  resolved: boolean
-  messages: { id: string; author: string; authorId: string; text: string; at: string }[]
-}
-```
-
-The note itself only marks the text with the id of the thread. A website removes these marks before it shows the text.
+The text is marked with the id of the first comment.
 
 # Examples
 
+A note:
+
 ```json
 {
-  "order": ["storage$space!page-b", "storage$space!page-a"],
-  "pages": {
-    "storage$space!page-a": { "icon": "🚀", "cover": "color:#20434f" }
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "Start in May",
+          "marks": [{ "type": "comment", "attrs": { "id": "a1" } }]
+        }
+      ]
+    }
+  ],
+  "properties": {
+    "comment:a1": {
+      "author": "Ada",
+      "authorId": "ada",
+      "text": "Or in June?",
+      "at": "2026-01-01T10:00:00Z",
+      "quote": "Start in May"
+    },
+    "icon": "🚀"
   }
 }
+```
+
+`.pages.json`, with file ids. It can hold ids of pages that are gone:
+
+```json
+{ "order": ["storage$space!page-b", "storage$space!page-a"] }
 ```
 
 # In the browser

@@ -32,24 +32,25 @@ There are two routes of its own: `/pages/new` creates a page in the personal spa
 
 # Where to look
 
-| Topic                                        | Start here                                                                                                                                                                              |
-| :------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What counts as a page, names, routes         | [helpers/pages.ts](../src/helpers/pages.ts)                                                                                                                                             |
-| Creating files, turning a page into a folder | [usePageFiles.ts](../src/composables/usePageFiles.ts), [useSubpages.ts](../src/composables/useSubpages.ts)                                                                              |
-| Order, icons, covers                         | [useFolderMeta.ts](../src/composables/useFolderMeta.ts)                                                                                                                                 |
-| Moving and undo                              | [useMovePage.ts](../src/composables/useMovePage.ts), [useSpaceTransfer.ts](../src/composables/useSpaceTransfer.ts)                                                                      |
-| Requests to the AI service                   | [useAi.ts](../src/composables/useAi.ts)                                                                                                                                                 |
-| Prompts and reading the answers              | [organize.ts](../src/helpers/organize.ts), [tidyUp.ts](../src/helpers/tidyUp.ts), [aiTasks.ts](../src/helpers/aiTasks.ts)                                                               |
-| Titles, places, tidying up                   | [usePageSuggestions.ts](../src/composables/usePageSuggestions.ts), [useAutoOrganize.ts](../src/composables/useAutoOrganize.ts), [useTidyUpPlan.ts](../src/composables/useTidyUpPlan.ts) |
-| Website                                      | [useWebsite.ts](../src/composables/useWebsite.ts), [usePublicFiles.ts](../src/composables/usePublicFiles.ts), [usePublishing.ts](../src/composables/usePublishing.ts)                   |
-| Import and export                            | [usePageConversion.ts](../src/composables/usePageConversion.ts), [usePageExport.ts](../src/composables/usePageExport.ts), `helpers/import`, `helpers/docx`                              |
+| Topic                                        | Start here                                                                                                                                                                                                                |
+| :------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| What counts as a page, names, routes         | [helpers/pages.ts](../src/helpers/pages.ts)                                                                                                                                                                               |
+| Creating files, turning a page into a folder | [usePageFiles.ts](../src/composables/usePageFiles.ts), [useSubpages.ts](../src/composables/useSubpages.ts)                                                                                                                |
+| Icon, cover, comments                        | [usePageDecoration.ts](../src/composables/usePageDecoration.ts), [usePageComments.ts](../src/composables/usePageComments.ts), for pages that are not open [usePageProperties.ts](../src/composables/usePageProperties.ts) |
+| Order of a folder                            | [useFolderMeta.ts](../src/composables/useFolderMeta.ts)                                                                                                                                                                   |
+| Moving and undo                              | [useMovePage.ts](../src/composables/useMovePage.ts), [useSpaceTransfer.ts](../src/composables/useSpaceTransfer.ts)                                                                                                        |
+| Requests to the AI service                   | [useAi.ts](../src/composables/useAi.ts)                                                                                                                                                                                   |
+| Prompts and reading the answers              | [organize.ts](../src/helpers/organize.ts), [tidyUp.ts](../src/helpers/tidyUp.ts), [aiTasks.ts](../src/helpers/aiTasks.ts)                                                                                                 |
+| Titles, places, tidying up                   | [usePageSuggestions.ts](../src/composables/usePageSuggestions.ts), [useAutoOrganize.ts](../src/composables/useAutoOrganize.ts), [useTidyUpPlan.ts](../src/composables/useTidyUpPlan.ts)                                   |
+| Website                                      | [useWebsite.ts](../src/composables/useWebsite.ts), [usePublicFiles.ts](../src/composables/usePublicFiles.ts), [usePublishing.ts](../src/composables/usePublishing.ts)                                                     |
+| Import and export                            | [usePageConversion.ts](../src/composables/usePageConversion.ts), [usePageExport.ts](../src/composables/usePageExport.ts), `helpers/import`, `helpers/docx`                                                                |
 
 # Rules to keep
 
 - **Shared packages don't know Pages.** The editor blocks, `EmbeddedApp` and the extension points are in `web-pkg` and `web-app-files`, where other apps use them too. Something only Pages needs belongs in this package.
 - **Load on demand.** `index.ts` is loaded with every start of OpenCloud. Whatever brings the editor or a converter along has to be a lazy import.
 - **Save before moving.** The open page writes to its old path as long as it has changes. Call `save()` of the open page before you rename or move it, and stop if it resolves to `false`.
-- **Write shared JSON files only through** [useJsonFile.ts](../src/composables/useJsonFile.ts), and order and icons only through `useFolderMeta`. See [stored files](storage.md).
+- **Keep together what belongs together.** What describes a page is a property of its note, not another file. Only the order of a folder has one, change it only through `useFolderMeta`. See [stored files](storage.md).
 - **Leave vaults alone.** Nothing from a vault goes to the AI service, into a website or to another folder.
 - **Check write permission on the target** with `canUpload` before you offer it.
 

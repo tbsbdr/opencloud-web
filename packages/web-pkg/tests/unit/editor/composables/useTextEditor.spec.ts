@@ -126,6 +126,67 @@ describe('useTextEditor', () => {
     })
   })
 
+  describe('properties', () => {
+    const doc = { type: 'doc', content: [{ type: 'paragraph' }] }
+    const note = JSON.stringify({ ...doc, properties: { icon: '🚀' } })
+
+    it('are read and written with a note', () => {
+      const { result } = createEditor({ contentType: 'tiptap-json', modelValue: toRef(note) })
+      expect(result.hasProperties).toBe(true)
+      expect(result.properties.value).toEqual({ icon: '🚀' })
+
+      result.setProperty('cover', 'blue')
+      expect(JSON.parse(result.getContent())).toMatchObject({
+        properties: { cover: 'blue', icon: '🚀' }
+      })
+
+      result.setProperty('icon', undefined)
+      result.setProperty('cover', undefined)
+      expect(JSON.parse(result.getContent())).not.toHaveProperty('properties')
+    })
+    it('are replaced with the content', () => {
+      const { result } = createEditor({ contentType: 'tiptap-json', modelValue: toRef(note) })
+      result.setContent(JSON.stringify(doc))
+      expect(result.properties.value).toEqual({})
+    })
+    it('tell about a change', () => {
+      vi.useFakeTimers()
+      const onUpdate = vi.fn()
+      const { result } = createEditor({
+        contentType: 'tiptap-json',
+        modelValue: toRef(JSON.stringify(doc)),
+        onUpdate
+      })
+      result.setProperty('icon', '🚀')
+      vi.runAllTimers()
+      vi.useRealTimers()
+      expect(JSON.parse(onUpdate.mock.lastCall[0]).properties).toEqual({ icon: '🚀' })
+    })
+    it('are shared with peers and stay when the user undoes something', () => {
+      const ydoc = new Y.Doc()
+      const { result } = createEditor({ contentType: 'tiptap-json', ydoc })
+      const { result: peer } = createEditor({ contentType: 'tiptap-json', ydoc })
+      try {
+        result.editor.value.commands.insertContent('hello')
+        result.setProperty('icon', '🚀')
+        expect(peer.properties.value).toEqual({ icon: '🚀' })
+        result.editor.value.commands.undo()
+        expect(result.editor.value.getText()).toBe('')
+        expect(result.properties.value).toEqual({ icon: '🚀' })
+      } finally {
+        result.destroy()
+        peer.destroy()
+        ydoc.destroy()
+      }
+    })
+    it('have no place in Markdown', () => {
+      const { result } = createEditor({ contentType: 'markdown', modelValue: toRef('hello') })
+      expect(result.hasProperties).toBe(false)
+      result.setProperty('icon', '🚀')
+      expect(result.getContent()).toBe('hello')
+    })
+  })
+
   describe('slash commands', () => {
     it('does not register the slash commands extension when slashCommands is false', () => {
       const { result } = createEditor({ slashCommands: false })

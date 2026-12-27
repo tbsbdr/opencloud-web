@@ -177,8 +177,7 @@ function setup({ pageId }: { pageId?: string } = {}) {
     space,
     page,
     targetSpace: team,
-    copy: { ...moved, id: 'c', fileId: 'c' } as Resource,
-    extras: []
+    copy: { ...moved, id: 'c', fileId: 'c' } as Resource
   })
   vi.mocked(useSpaceTransfer).mockReturnValue(transfers)
   const mocks = defaultComponentMocks({

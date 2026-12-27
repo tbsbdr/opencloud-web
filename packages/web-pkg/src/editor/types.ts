@@ -7,6 +7,7 @@ import type { Awareness } from 'y-protocols/awareness'
 import type { TableOfContentData } from '@tiptap/extension-table-of-contents'
 import type { YjsCollaborator, YjsStatus } from '../composables/yjs'
 import type { EditorAction, EditorActionGroup } from './composables'
+import type { NoteProperties } from './noteProperties'
 
 export type ContentType = 'plain-text' | 'markdown' | 'html' | 'tiptap-json'
 
@@ -159,6 +160,15 @@ export interface TextEditorInstance {
    * the source view. Shared with all peers when bound to a Y.Doc.
    */
   setFinalNewline(value: boolean): void
+  /**
+   * What the document holds besides its text. Reactive, and shared with all peers when bound to a
+   * Y.Doc.
+   */
+  properties: Readonly<ShallowRef<NoteProperties>>
+  /** Whether the format can store {@link properties}. */
+  hasProperties: boolean
+  /** Undefined removes it. Can't be undone by the user. */
+  setProperty(name: string, value: unknown): void
   isEmpty: Ref<boolean>
   isFocused: Ref<boolean>
   focus(): void

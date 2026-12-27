@@ -55,9 +55,9 @@ describe('usePageFiles', () => {
         path: '/a/Trip/_index.ocnote'
       })
 
-      const meta: FolderMeta = { order: ['x', 'n', 'y'], pages: { n: { icon: '🚀' } } }
+      const meta: FolderMeta = { order: ['x', 'n', 'y'] }
       updateMeta.mock.calls[0][2](meta)
-      expect(meta).toEqual({ order: ['x', 'f', 'y'], pages: { f: { icon: '🚀' } } })
+      expect(meta).toEqual({ order: ['x', 'f', 'y'] })
     })
     it('leaves no empty folder behind if the note can not be moved', async () => {
       const { turnIntoFolder, webdav, updateMeta } = setup()

@@ -10,6 +10,7 @@ vi.mock('vue3-gettext', () => ({
 }))
 
 import { makeTiptapYjsAdapter } from '../../../src/editor/yjsAdapter'
+import { getYdocProperties, setYdocProperties } from '../../../src/editor/noteProperties'
 import { useStrategyMarkdown } from '../../../src/editor/composables/strategies/markdown'
 import { useStrategyPlainText } from '../../../src/editor/composables/strategies/plainText'
 import { useStrategyTiptapJson } from '../../../src/editor/composables/strategies/tiptapJson'
@@ -271,6 +272,48 @@ describe('makeTiptapYjsAdapter', () => {
 
       expect(adapter.serialize(ydoc)).toBe(content)
       ydoc.destroy()
+    })
+  })
+
+  describe('properties of a note', () => {
+    const content = [
+      { type: 'paragraph', attrs: { textAlign: null }, content: [{ type: 'text', text: 'a' }] }
+    ] as unknown[]
+    const note = JSON.stringify({
+      type: 'doc',
+      content,
+      properties: { cover: 'blue', icon: '🚀' }
+    })
+
+    it('round-trip through the shared doc', () => {
+      const adapter = makeTiptapYjsAdapter(useStrategyTiptapJson(createState()))
+      const ydoc = new Y.Doc()
+      adapter.hydrate(ydoc, note)
+      expect(adapter.serialize(ydoc)).toBe(note)
+      ydoc.destroy()
+    })
+    it('are written in the same order by everybody', () => {
+      const adapter = makeTiptapYjsAdapter(useStrategyTiptapJson(createState()))
+      const ydoc = new Y.Doc()
+      adapter.hydrate(ydoc, JSON.stringify({ type: 'doc', content }))
+      setYdocProperties(ydoc, { icon: '🚀', cover: 'blue' })
+      expect(adapter.serialize(ydoc)).toBe(note)
+      ydoc.destroy()
+    })
+    it('are content, also without a text', () => {
+      const adapter = makeTiptapYjsAdapter(useStrategyTiptapJson(createState()))
+      const ydoc = new Y.Doc()
+      setYdocProperties(ydoc, { icon: '🚀' })
+      expect(adapter.hasContent(ydoc)).toBe(true)
+
+      const reopened = new Y.Doc()
+      adapter.hydrate(reopened, adapter.serialize(ydoc))
+      expect(getYdocProperties(reopened)).toEqual({ icon: '🚀' })
+
+      adapter.reset(ydoc)
+      expect(adapter.hasContent(ydoc)).toBe(false)
+      ydoc.destroy()
+      reopened.destroy()
     })
   })
 

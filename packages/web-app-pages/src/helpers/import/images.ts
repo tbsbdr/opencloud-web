@@ -1,8 +1,8 @@
-// notes hold their images in the text, a photo in full size would make them slow
-const maxSize = 1600
-
-/** An image as data URL, not bigger than a page needs it. */
-export async function toDataUrl(image: Blob) {
+/**
+ * An image as data URL, not bigger than a page needs it. Notes hold their images themselves, a photo
+ * in full size would make them slow.
+ */
+export async function toDataUrl(image: Blob, maxSize = 1600) {
   const bitmap = await createImageBitmap(image)
   const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')

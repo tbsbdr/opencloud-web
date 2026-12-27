@@ -1,5 +1,4 @@
 import { mock } from 'vitest-mock-extended'
-import { flushPromises } from '@vue/test-utils'
 import { HttpError, SpaceResource } from '@opencloud-eu/web-client'
 import { defaultComponentMocks, getComposableWrapper } from '@opencloud-eu/web-test-helpers'
 import type { FolderMeta } from '../../../src/helpers/folderMeta'
@@ -11,7 +10,7 @@ describe('useFolderMeta', () => {
   it('knows nothing about a folder without the file', async () => {
     const { getMeta, loadMeta, space, webdav } = setup()
     await loadMeta(space, '/', { exists: false })
-    expect(getMeta(space.id, '/')).toEqual({ order: [], pages: {} })
+    expect(getMeta(space.id, '/')).toEqual({ order: [] })
     expect(webdav.getFileContents).not.toHaveBeenCalled()
   })
   it('creates the file with the first change', async () => {
@@ -19,7 +18,7 @@ describe('useFolderMeta', () => {
     await updateMeta(space, '/wiki', (meta) => (meta.order = ['a']))
     expect(webdav.putFileContents).toHaveBeenCalledWith(space, {
       path: '/wiki/.pages.json',
-      content: '{"order":["a"],"pages":{}}',
+      content: '{"order":["a"]}',
       overwrite: false
     })
   })
@@ -32,7 +31,7 @@ describe('useFolderMeta', () => {
   it('adds a change to the one somebody else made meanwhile', async () => {
     const { getMeta, updateMeta, space, files } = setup({ '/.pages.json': '{"order":["a"]}' })
     files.onNextWrite = () => {
-      files.set('/.pages.json', '{"order":["a","b"],"pages":{}}')
+      files.set('/.pages.json', '{"order":["a","b"]}')
       return 412
     }
     await updateMeta(space, '/', ({ order }) => order.push('c'))
@@ -64,30 +63,6 @@ describe('useFolderMeta', () => {
     files.onNextWrite = () => 507
     await expect(updateMeta(space, '/', (meta) => (meta.order = ['b']))).rejects.toThrow()
     expect(getMeta(space.id, '/').order).toEqual(['a'])
-  })
-
-  describe('moving pages', () => {
-    const content = '{"order":["a","b"],"pages":{"a":{"icon":"🚀"}}}'
-
-    it('takes the icons along', async () => {
-      const { moveMeta, space, files } = setup({ '/.pages.json': content })
-      await moveMeta(space, '/', '/sub', ['a', 'b'])
-      expect(files.read('/sub/.pages.json').pages).toEqual({ a: { icon: '🚀' } })
-      expect(files.read('/.pages.json').pages).toEqual({})
-    })
-    it('finds the old place and icon again when it gets undone', async () => {
-      const { getMeta, moveMeta, space, files } = setup({ '/.pages.json': content })
-      await moveMeta(space, '/', '/sub', ['a'])
-      await moveMeta(space, '/sub', '/', ['a'])
-      expect(files.read('/.pages.json')).toEqual(JSON.parse(content))
-      expect(getMeta(space.id, '/').order).toEqual(['a', 'b'])
-    })
-    it('writes nothing for pages without an icon', async () => {
-      const { moveMeta, space, webdav } = setup({ '/.pages.json': content })
-      await moveMeta(space, '/', '/sub', ['b'])
-      await flushPromises()
-      expect(webdav.putFileContents).not.toHaveBeenCalled()
-    })
   })
 })
 

@@ -1,5 +1,5 @@
 import { mock } from 'vitest-mock-extended'
-import { unref } from 'vue'
+import { ref, shallowRef, unref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import {
   LinkShare,
@@ -10,6 +10,7 @@ import {
   SpaceResource
 } from '@opencloud-eu/web-client'
 import { useModals, useSharesStore } from '@opencloud-eu/web-pkg'
+import type { NoteProperties } from '@opencloud-eu/web-pkg/editor'
 import {
   defaultComponentMocks,
   getComposableWrapper,
@@ -17,7 +18,6 @@ import {
 } from '@opencloud-eu/web-test-helpers'
 import { type OpenPage, useOpenPage } from '../../../src/composables/useOpenPage'
 import { usePublishing } from '../../../src/composables/usePublishing'
-import { useFolderMeta } from '../../../src/composables/useFolderMeta'
 
 const getResource = (name: string, options: Partial<Resource> = {}) =>
   ({
@@ -61,7 +61,7 @@ describe('usePublishing', () => {
     ])('are empty if $name', async ({ options }) => {
       expect(unref((await setup(options as Parameters<typeof setup>[0])).targets)).toEqual({})
     })
-    it('never include the root of a space, which has the comments', async () => {
+    it('never include the root of a space, that would be everything in it', async () => {
       const root = { ...folder, path: '/' }
       expect(unref((await setup({ file: index, currentFolder: root })).targets)).toEqual({
         page: index
@@ -85,7 +85,7 @@ describe('usePublishing', () => {
     expect(unref(url)).toBe('')
   })
   it('makes the look part of the address and remembers it', async () => {
-    const { url, showNavigation, showUpdated, mocks, getMeta } = await setup({
+    const { url, showNavigation, showUpdated, mocks, setProperty } = await setup({
       file: index,
       links: [getLink(folder.id)]
     })
@@ -93,15 +93,30 @@ describe('usePublishing', () => {
     await flushPromises()
     expect(unref(showNavigation)).toBe(false)
     expect(unref(showUpdated)).toBe(true)
-    expect(getMeta(space.id, '/').pages[folder.id].website).toEqual({
-      hideNavigation: true
-    })
+    expect(setProperty).toHaveBeenCalledWith('website', { hideNavigation: true })
     unref(url)
     expect(mocks.$router.resolve).toHaveBeenLastCalledWith({
       name: 'pages-website',
       params: { token: 'token' },
       query: { title: 'wiki', nav: '0' }
     })
+  })
+  it('makes the look of a Markdown page part of the address', async () => {
+    const { url, showUpdated, mocks, setProperty } = await setup({
+      file: page,
+      links: [getLink(page.id)]
+    })
+    showUpdated.value = false
+    unref(url)
+    expect(mocks.$router.resolve).toHaveBeenLastCalledWith(
+      expect.objectContaining({ query: { title: 'page', updated: '0' } })
+    )
+    expect(setProperty).not.toHaveBeenCalled()
+  })
+  it('knows whether visitors can find comments in the file', async () => {
+    expect(unref((await setup({ file: index })).hasComments)).toBe(false)
+    const properties = { 'comment:a': { text: 'a', at: '2026-01-01T00:00:00Z' } }
+    expect(unref((await setup({ file: index, properties })).hasComments)).toBe(true)
   })
   it('names the page of a folder after the folder', async () => {
     const { url, mocks } = await setup({ file: index, links: [getLink(index.id)] })
@@ -158,7 +173,8 @@ async function setup({
   currentFolder = folder,
   links = [],
   canCreateLinks = true,
-  failsToLoad = false
+  failsToLoad = false,
+  properties: initialProperties = {}
 }: {
   file?: Resource
   space?: SpaceResource
@@ -166,9 +182,21 @@ async function setup({
   links?: LinkShare[]
   canCreateLinks?: boolean
   failsToLoad?: boolean
+  /** those of the open note */
+  properties?: NoteProperties
 }) {
   const { openPage } = useOpenPage()
-  openPage.value = { ...mock<OpenPage>(), file }
+  const properties = shallowRef(initialProperties)
+  const setProperty = vi.fn((name: string, value: unknown) => {
+    properties.value = { ...unref(properties), [name]: value }
+  })
+  const hasProperties = file?.extension === 'ocnote'
+  const editor = { properties, hasProperties, setProperty, readonly: ref(false) }
+  openPage.value = {
+    ...mock<OpenPage>(),
+    file,
+    app: { editor } as unknown as OpenPage['app']
+  }
   const mocks = defaultComponentMocks()
   mocks.$router.resolve.mockReturnValue(
     mock<RouteLocation & { href: string }>({ href: '/website' })
@@ -183,11 +211,9 @@ async function setup({
     headers: { ETag: '1' }
   } as any)
   let publishing: ReturnType<typeof usePublishing>
-  let getMeta: ReturnType<typeof useFolderMeta>['getMeta']
   getComposableWrapper(
     () => {
       publishing = usePublishing(() => usedSpace)
-      ;({ getMeta } = useFolderMeta())
     },
     {
       mocks,
@@ -202,5 +228,5 @@ async function setup({
     }
   )
   await flushPromises()
-  return { ...publishing, mocks, getMeta }
+  return { ...publishing, mocks, setProperty }
 }
