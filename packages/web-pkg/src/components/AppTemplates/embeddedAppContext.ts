@@ -10,6 +10,8 @@ export interface EmbeddedAppContext {
    * the toolbar. Apps that can't do that ignore it.
    */
   isInline: boolean
+  /** What the view calls the file, for screen readers. The name of the file if there is nothing. */
+  label?: () => string | undefined
   /** The text editor of the app, for a view with its own toolbar. Null for all other apps. */
   editor: ShallowRef<TextEditorInstance | null>
   /** What the app would show in the top bar, null as long as it has no file. */

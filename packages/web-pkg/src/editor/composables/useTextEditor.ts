@@ -275,7 +275,6 @@ export function useTextEditor(options: TextEditorOptions): TextEditorInstance {
   if (options.ariaLabel) {
     editorAttributes.role = 'textbox'
     editorAttributes['aria-multiline'] = 'true'
-    editorAttributes['aria-label'] = options.ariaLabel
   }
   if (options.placeholder) {
     editorAttributes['aria-placeholder'] = options.placeholder
@@ -283,10 +282,13 @@ export function useTextEditor(options: TextEditorOptions): TextEditorInstance {
   }
 
   editorOptions.editorProps = {
-    // a function, so ProseMirror re-reads it when the readonly state flips. Tiptap always renders
+    // a function, so ProseMirror re-reads it when the readonly state or the name changes. Tiptap always renders
     // a textbox, so a read-only one has to say so or screen readers announce an editable field.
-    attributes: () =>
-      unref(readonly) ? { ...editorAttributes, 'aria-readonly': 'true' } : editorAttributes,
+    attributes: () => ({
+      ...editorAttributes,
+      ...(options.ariaLabel && { 'aria-label': toValue(options.ariaLabel) }),
+      ...(unref(readonly) && { 'aria-readonly': 'true' })
+    }),
     handleDOMEvents: {
       auxclick(view: Editor['view'], event: Event) {
         const target = event.target

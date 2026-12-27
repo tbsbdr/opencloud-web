@@ -93,7 +93,7 @@ if (mentionsEnabled) {
 }
 
 const textEditor = useTextEditor({
-  ariaLabel: resource.name,
+  ariaLabel: () => embeddedContext?.label?.() || resource.name,
   contentType: unref(contentType),
   currentResource: toRef(() => resource),
   readonly: () => isReadOnly,

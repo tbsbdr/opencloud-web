@@ -70,6 +70,7 @@
         :key="`${page.id}:${editorAction.name}:${reloadCount}`"
         :location="editorLocation"
         :is-inline="isTextPage"
+        :label="getPageTitle(space, titleResource)"
         :class="isTextPage ? 'h-auto!' : 'min-h-0 flex-1'"
         @file-changed="openFile"
       />
@@ -124,7 +125,13 @@ import { useOpenPage } from '../composables/useOpenPage'
 import { usePageComments } from '../composables/usePageComments'
 import { useSectionLinks } from '../composables/useSectionLinks'
 import { useTextAi } from '../composables/useTextAi'
-import { isIndexFile, isTextPageName, pageIdQueryName, sectionQueryName } from '../helpers/pages'
+import {
+  getPageTitle,
+  isIndexFile,
+  isTextPageName,
+  pageIdQueryName,
+  sectionQueryName
+} from '../helpers/pages'
 import '../styles/prose.css'
 
 const { resources, space, isLoading } = defineProps<{

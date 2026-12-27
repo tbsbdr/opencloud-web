@@ -75,7 +75,7 @@ export interface TextEditorOptions {
   renderHtml?: boolean
   placeholder?: string
   /** Accessible name for the editor's role="textbox" element (aria-label). */
-  ariaLabel?: string
+  ariaLabel?: MaybeRefOrGetter<string>
   /**
    * Action ids to exclude from the toolbar and slash commands (e.g. 'image-upload'),
    * including nested dropdown children.
