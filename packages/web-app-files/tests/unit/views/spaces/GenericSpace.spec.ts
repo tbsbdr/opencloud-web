@@ -139,6 +139,20 @@ describe('GenericSpace view', () => {
       expect(mocks.$uppyService.addFiles).not.toHaveBeenCalled()
     })
   })
+  it('shows the controls of a folder view in the app bar', () => {
+    const { wrapper } = getMountedWrapper({
+      folderView: {
+        name: 'full-view',
+        label: 'Full view',
+        icon: { name: 'book-open' },
+        component: markRaw(defineComponent({ template: '<div />' })),
+        layout: 'full',
+        controls: markRaw(defineComponent({ template: '<button class="view-control" />' }))
+      },
+      stubs: { 'app-bar': { template: '<div class="bar"><slot name="controls" /></div>' } }
+    })
+    expect(wrapper.find('.bar .view-control').exists()).toBe(true)
+  })
   describe('folder view with an open file', () => {
     const file = mock<Resource>({ id: 'file', name: 'note.md', extension: 'md' })
     const folderView: FolderView = {

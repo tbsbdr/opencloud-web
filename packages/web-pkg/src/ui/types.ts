@@ -38,6 +38,8 @@ export type FolderView = {
    * leave them out.
    */
   queryItems?: string[]
+  /** Buttons of the view in the app bar, next to the view options. */
+  controls?: Component
 }
 
 /** An entry of the folder trees in the sidebar and the space it is shown in. */
