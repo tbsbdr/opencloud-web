@@ -9,13 +9,14 @@ import {
   defineWebApplication,
   type FolderViewExtension,
   type NavTreeExtension,
-  type SidebarPanelExtension,
-  useResourcesStore
+  type SidebarPanelExtension
 } from '@opencloud-eu/web-pkg'
 import translations from 'virtual:l10n/web-app-pages'
 import PageControls from './components/PageControls.vue'
 import { useAddSubpageAction } from './composables/useAddSubpageAction'
 import { useFolderMetaSync } from './composables/useFolderMetaSync'
+import { useExportPageAction } from './composables/useExportPageAction'
+import { useIsOpenPage } from './composables/useIsOpenPage'
 import { useOpenPage } from './composables/useOpenPage'
 import { useOpenPageAction } from './composables/useOpenPageAction'
 import { usePagesMode } from './composables/usePagesMode'
@@ -44,12 +45,13 @@ export default defineWebApplication({
     const { $gettext } = useGettext()
     const { canShowPages } = usePagesMode()
     const { openPage } = useOpenPage()
+    const isOpenPage = useIsOpenPage()
     const { action: openPageAction } = useOpenPageAction()
     const { action: addSubpageAction } = useAddSubpageAction()
     const { action: publishAction } = usePublishAction()
+    const { action: exportPageAction } = useExportPageAction()
     const { getTargets } = useWebsiteTargets()
     const navTree = usePagesNavTree()
-    const resourcesStore = useResourcesStore()
     usePagesRoute()
     useFolderMetaSync()
 
@@ -100,16 +102,6 @@ export default defineWebApplication({
       action: addSubpageAction
     }
 
-    /** The sidebar shows the open page or its folder, unless the user selected something else. */
-    function isOpenPage(items: Resource[] = []) {
-      const file = unref(openPage)?.file
-      return (
-        !!file &&
-        items.length === 1 &&
-        [file.id, resourcesStore.currentFolder?.id].includes(items[0].id)
-      )
-    }
-
     const commentsPanel: SidebarPanelExtension<SpaceResource, Resource, Resource> = {
       id: `${extensionPrefix}.comments`,
       type: 'sidebarPanel',
@@ -123,6 +115,12 @@ export default defineWebApplication({
       }
     }
 
+    const exportPage: ActionExtension = {
+      id: `${extensionPrefix}.export`,
+      type: 'action',
+      extensionPointIds: ['global.files.context-actions'],
+      action: exportPageAction
+    }
     const publish: ActionExtension = {
       id: `${extensionPrefix}.publish`,
       type: 'action',
@@ -149,6 +147,7 @@ export default defineWebApplication({
       defaultAction,
       addSubpage,
       commentsPanel,
+      exportPage,
       publish,
       publishPanel
     ])
