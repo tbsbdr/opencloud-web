@@ -15,6 +15,7 @@ import {
 } from '@opencloud-eu/web-pkg'
 import { useGettext } from 'vue3-gettext'
 import { useSidebarNavTreeStore } from '../piniaStores'
+import { useNavTreeFiles } from './useNavTreeFiles'
 import { normalizePath } from '../../helpers/path'
 import { getNavTreeNodeKey, isNavTreeVaultPath } from '../../helpers/sidebarNavTree'
 
@@ -36,8 +37,9 @@ export function useNavTreeLoader() {
   const { $gettext } = useGettext()
   const navTreeStore = useSidebarNavTreeStore()
   const spacesStore = useSpacesStore()
+  const { isListed } = useNavTreeFiles()
 
-  // the subfolders the tree lists, vaults stay out
+  // the subfolders the tree lists, and files if an extension lists them, vaults stay out
   async function listSubfolders(
     space: SpaceResource,
     path: string,
@@ -49,7 +51,7 @@ export function useNavTreeLoader() {
       { depth: 1, davProperties, signal }
     )
     return children.filter((child) => {
-      return child.isFolder && !isNavTreeVaultPath(extensionRegistry, space, child.path)
+      return isListed(child) && !isNavTreeVaultPath(extensionRegistry, space, child.path)
     })
   }
 

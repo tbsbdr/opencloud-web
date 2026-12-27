@@ -4,6 +4,7 @@ import {
   ExtensionPoint,
   FloatingActionButtonExtension,
   FolderViewExtension,
+  NavTreeExtension,
   SidebarPanelExtension
 } from '@opencloud-eu/web-pkg'
 import { computed } from 'vue'
@@ -70,6 +71,13 @@ export const fileSideBarActionsExtensionPoint: ExtensionPoint<ActionExtension> =
 const floatingActionButtonExtension: ExtensionPoint<FloatingActionButtonExtension> = {
   id: 'app.files.floating-action-button',
   extensionType: 'floatingActionButton'
+}
+
+/** Files in the folder trees of the sidebar, the first active extension decides about them. */
+export const navTreeExtensionPoint: ExtensionPoint<NavTreeExtension> = {
+  id: 'app.files.nav-tree',
+  extensionType: 'navTree',
+  multiple: true
 }
 
 export const folderViewsFolderExtensionPoint: ExtensionPoint<FolderViewExtension> = {
@@ -152,6 +160,7 @@ export const extensionPoints = () => {
       resourceTableActionsExtensionPoint,
       fileSideBarExtensionPoint,
       fileSideBarActionsExtensionPoint,
+      navTreeExtensionPoint,
       folderViewsFolderExtensionPoint,
       folderViewsFavoritesExtensionPoint,
       folderViewsProjectSpacesExtensionPoint,
