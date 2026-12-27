@@ -27,6 +27,7 @@ import { usePagesNavTree } from './composables/usePagesNavTree'
 import { usePagesRoute } from './composables/usePagesRoute'
 import { usePublishAction } from './composables/usePublishAction'
 import { useWebsiteTargets } from './composables/usePublishing'
+import { useTidyUpAction } from './composables/useTidyUpAction'
 import { websiteRouteName } from './helpers/website'
 import {
   commentsPanelName,
@@ -56,6 +57,7 @@ export default defineWebApplication({
     const { action: exportPageAction } = useExportPageAction()
     const { action: importPageAction } = useImportPageAction()
     const { action: pageAiAction } = usePageAiAction()
+    const { action: tidyUpAction } = useTidyUpAction()
     const { getTargets } = useWebsiteTargets()
     const navTree = usePagesNavTree()
     usePagesRoute()
@@ -145,6 +147,12 @@ export default defineWebApplication({
       extensionPointIds: ['global.files.context-actions'],
       action: pageAiAction
     }
+    const tidyUp: ActionExtension = {
+      id: `${extensionPrefix}.tidy-up`,
+      type: 'action',
+      extensionPointIds: ['global.files.context-actions'],
+      action: tidyUpAction
+    }
     const publish: ActionExtension = {
       id: `${extensionPrefix}.publish`,
       type: 'action',
@@ -175,6 +183,7 @@ export default defineWebApplication({
       convertToPage,
       exportPage,
       pageAi,
+      tidyUp,
       publish,
       publishPanel
     ])
