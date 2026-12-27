@@ -21,6 +21,7 @@ import { useGettext } from 'vue3-gettext'
 import { EditorActionGroup, useEditorActions } from '../useEditorActions'
 import { TextEditorState } from '../../types'
 import {
+  Callout,
   createCodeBlockLowlight,
   createLinkExtension,
   createTableOfContentsExtension,
@@ -81,7 +82,14 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
       FontSize,
       LineHeight,
       FindAndReplace,
-      createTableOfContentsExtension(editorState)
+      createTableOfContentsExtension(editorState),
+      Callout.configure({
+        labels: {
+          info: $gettext('Info box'),
+          warning: $gettext('Warning box'),
+          success: $gettext('Success box')
+        }
+      })
     ]
   }
 
@@ -117,6 +125,9 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
     alignRight,
     alignJustify,
     horizontalRule,
+    calloutInfo,
+    calloutWarning,
+    calloutSuccess,
     link,
     menuEmoji,
     image,
@@ -197,6 +208,11 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
           horizontalRule(),
           menuEmoji()
         ]
+      },
+      {
+        id: 'layout',
+        title: $gettext('Layout'),
+        actions: [calloutInfo(), calloutWarning(), calloutSuccess()]
       },
       {
         id: 'table-tools',
