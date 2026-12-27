@@ -8,9 +8,13 @@ import {
 import {
   createFileRouteOptions,
   createLocationSpaces,
+  indexFileNames,
+  isIndexFile,
   queryItemAsString
 } from '@opencloud-eu/web-pkg'
 import type { RouteLocation } from 'vue-router'
+
+export { indexFileNames, isIndexFile }
 
 /** Name of the folder view. */
 export const pagesViewMode = 'resource-pages'
@@ -24,9 +28,6 @@ export const pageIdQueryName = 'pageId'
 
 /** Query item with the id of the heading to scroll to, a hash would not survive the login. */
 export const sectionQueryName = 'section'
-
-/** Names of the file that holds the content of its folder, the first one wins. */
-export const indexFileNames = ['_index.ocnote', '_index.md']
 
 /** What gets shown and edited as a text with a title, Markdown stays Markdown on disk. */
 const textPageExtensions = new Set(['ocnote', 'md', 'markdown'])
@@ -78,10 +79,6 @@ export function getPageTitle(space: SpaceResource, resource: Resource) {
     return space.name
   }
   return resource.isFolder ? resource.name : extractNameWithoutExtension(resource)
-}
-
-export function isIndexFile({ isFolder, name }: Pick<Resource, 'isFolder' | 'name'>) {
-  return !isFolder && indexFileNames.includes(name.toLowerCase())
 }
 
 /** Whether a folder shows it as its content, in contrast to hidden files and its own page. */

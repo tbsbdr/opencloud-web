@@ -1,5 +1,5 @@
 import { HttpError, SpaceResource } from '@opencloud-eu/web-client'
-import { useClientService } from '@opencloud-eu/web-pkg'
+import { useClientService } from '../clientService'
 
 const maxAttempts = 4
 
