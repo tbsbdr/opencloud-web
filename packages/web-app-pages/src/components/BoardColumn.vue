@@ -4,6 +4,7 @@
     class="pages-board-column w-64 shrink-0 rounded-xl bg-role-surface-container p-2"
     :class="{ 'outline-2 outline-role-secondary': isDropTarget }"
     :aria-labelledby="headingId"
+    tabindex="-1"
     @dragover="onDragover"
     @dragleave="onDragleave"
     @drop="onDrop"

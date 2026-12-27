@@ -1,6 +1,6 @@
 <!-- the folder and its subfolders are the columns, moving a card moves the file -->
 <template>
-  <div class="flex items-start gap-4 overflow-x-auto p-0.5 pb-2">
+  <div ref="board" class="flex items-start gap-4 overflow-x-auto p-0.5 pb-2">
     <board-column
       v-for="column in columns"
       :key="column.folder.id"
@@ -17,7 +17,7 @@
           v-if="getTargets(column.folder).length"
           :file="file"
           :targets="getTargets(column.folder)"
-          @move="move(file, $event)"
+          @move="moveWithMenu(file, $event)"
         />
       </template>
     </board-column>
@@ -25,7 +25,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, shallowRef, unref } from 'vue'
+import { computed, shallowRef, unref, useTemplateRef } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { HttpError, type Resource, type SpaceResource } from '@opencloud-eu/web-client'
 import {
@@ -72,6 +72,17 @@ function getTargets(source: Resource) {
     (column) =>
       column.folder.id !== source.id && column.folder.canUpload?.({ user: userStore.user })
   )
+}
+
+// the menu disappears together with the card, the focus goes along to the other column
+const board = useTemplateRef<HTMLElement>('board')
+async function moveWithMenu(file: Resource, target: Resource) {
+  await move(file, target)
+  const index = unref(columns).findIndex(({ folder: { id } }) => id === target.id)
+  const { activeElement } = document
+  if (activeElement === document.body || unref(board)?.contains(activeElement)) {
+    unref(board)?.querySelectorAll<HTMLElement>('.pages-board-column')[index]?.focus()
+  }
 }
 
 async function move(file: Resource, target: Resource) {

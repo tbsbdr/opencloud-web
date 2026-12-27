@@ -1,5 +1,5 @@
 import { mock } from 'vitest-mock-extended'
-import { flushPromises } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { HttpError, type Resource, type SpaceResource } from '@opencloud-eu/web-client'
 import { getVaultClaim, useMessages, type VaultClaim } from '@opencloud-eu/web-pkg'
 import { defaultComponentMocks, defaultPlugins, mount } from '@opencloud-eu/web-test-helpers'
@@ -32,6 +32,8 @@ const wiki = getItem('/wiki', { isFolder: true })
 const todo = getItem('/wiki/a.md')
 const done = getItem('/wiki/Done', { isFolder: true })
 
+enableAutoUnmount(afterEach)
+
 describe('FolderBoard', () => {
   beforeEach(() => {
     vi.mocked(getVaultClaim).mockReset()
@@ -58,6 +60,12 @@ describe('FolderBoard', () => {
     menu.vm.$emit('move', done)
     await flushPromises()
     expect(movePage).toHaveBeenCalledWith(space, todo, done)
+  })
+  it('takes the focus along to the other column', async () => {
+    const { wrapper } = getWrapper()
+    wrapper.findComponent(MoveCardMenu).vm.$emit('move', done)
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.findAll('.pages-board-column')[1].element)
   })
   it('does not offer to move what the user may not move', () => {
     const { wrapper } = getWrapper([getItem('/wiki/a.md', { canWrite: false }), done])
@@ -101,6 +109,7 @@ function getWrapper(items = [todo, done]) {
   mocks.$clientService.webdav.listFiles.mockResolvedValue({ resource: done, children: [] })
   const wrapper = mount(FolderBoard, {
     props: { space, folder: wiki, items, meta: { order: [], pages: {} } },
+    attachTo: document.body,
     global: {
       plugins: defaultPlugins(),
       mocks,
