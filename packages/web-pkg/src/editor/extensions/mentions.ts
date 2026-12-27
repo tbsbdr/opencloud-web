@@ -3,9 +3,9 @@ import type { Node } from '@tiptap/pm/model'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import { escapeRegExp } from 'lodash-es'
-import Suggestion, { type SuggestionKeyDownProps, type SuggestionProps } from '@tiptap/suggestion'
-import { VueRenderer } from '@tiptap/vue-3'
+import Suggestion from '@tiptap/suggestion'
 import MentionMenu from '../components/MentionMenu.vue'
+import { renderSuggestionMenu } from '../helpers/suggestionMenu'
 import type { MentionItem, TextEditorMentionsOptions } from '../types'
 import { MentionSuggestionPluginKey } from './mentionSuggestionKey'
 
@@ -14,11 +14,6 @@ export { MentionSuggestionPluginKey } from './mentionSuggestionKey'
 export const MentionHighlightPluginKey = new PluginKey<DecorationSet>('mentionHighlight')
 
 export const mentionHighlightClass = 'text-editor-mention'
-
-export interface MentionMenuHandle {
-  onUpdate: (props: SuggestionProps<MentionItem>) => void
-  onKeyDown: (event: KeyboardEvent) => boolean
-}
 
 function mentionDecorations(doc: Node, labels: string[]): DecorationSet {
   if (!labels.length) {
@@ -163,37 +158,7 @@ export const Mentions = TipTapExtension.create<TextEditorMentionsOptions>({
             this.options.onSelect(props)
           }
         },
-        render: () => {
-          let renderer: VueRenderer | null = null
-
-          function getHandle(): MentionMenuHandle | null {
-            return (renderer?.ref as MentionMenuHandle | undefined) ?? null
-          }
-
-          return {
-            onStart: (props) => {
-              renderer = new VueRenderer(MentionMenu, {
-                props: { ...props, hint },
-                editor: props.editor
-              })
-              if (renderer.el) {
-                document.body.appendChild(renderer.el)
-              }
-            },
-            onUpdate: (props) => {
-              renderer?.updateProps({ ...props, hint })
-              getHandle()?.onUpdate(props)
-            },
-            onKeyDown: (props: SuggestionKeyDownProps) => {
-              return getHandle()?.onKeyDown(props.event) ?? false
-            },
-            onExit: () => {
-              renderer?.el?.remove()
-              renderer?.destroy()
-              renderer = null
-            }
-          }
-        }
+        render: renderSuggestionMenu<MentionItem>(MentionMenu, { hint })
       })
     ]
   }

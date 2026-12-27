@@ -19,7 +19,7 @@
                 :class="{
                   'text-editor-slash-menu__item--selected': entry.index === selectedIndex
                 }"
-                @click="runItem(entry.item)"
+                @click="command(entry.item)"
               >
                 <oc-icon
                   v-if="entry.item.icon"
@@ -49,35 +49,20 @@
 </template>
 
 <script setup lang="ts">
-import {
-  ComponentPublicInstance,
-  computed,
-  nextTick,
-  onMounted,
-  ref,
-  useTemplateRef,
-  watch
-} from 'vue'
-import { exitSuggestion, SuggestionProps } from '@tiptap/suggestion'
+import { ComponentPublicInstance, computed, useTemplateRef } from 'vue'
+import { SuggestionPluginKey, type SuggestionProps } from '@tiptap/suggestion'
 import { FlatSlashCommandItem } from '../extensions'
 import { OcDrop } from '@opencloud-eu/design-system/components'
-
-interface VirtualElement {
-  getBoundingClientRect: () => DOMRect
-  contextElement: HTMLElement
-}
+import { useSuggestionMenu } from '../composables/useSuggestionMenu'
 
 const props = defineProps<SuggestionProps<FlatSlashCommandItem>>()
 
-const dropRef = useTemplateRef<ComponentPublicInstance<typeof OcDrop>>('dropRef')
-const selectedIndex = ref(0)
-
-watch(
-  () => props.items,
-  () => {
-    selectedIndex.value = 0
-  }
-)
+const { selectedIndex, onKeyDown, onUpdate, closeMenu } = useSuggestionMenu({
+  props,
+  drop: useTemplateRef<ComponentPublicInstance<typeof OcDrop>>('dropRef'),
+  selectedClass: 'text-editor-slash-menu__item--selected',
+  pluginKey: SuggestionPluginKey
+})
 
 interface RenderedEntry {
   item: FlatSlashCommandItem
@@ -100,71 +85,6 @@ const grouped = computed<RenderedGroup[]>(() => {
     currentGroup.entries.push({ item, index })
   })
   return groups
-})
-
-const runItem = (item: FlatSlashCommandItem) => {
-  props.command(item)
-}
-
-const onKeyDown = (event: KeyboardEvent): boolean => {
-  if (event.key === 'Escape') {
-    event.stopPropagation()
-    return false
-  }
-
-  const itemCount = props.items.length
-  if (itemCount === 0) {
-    return false
-  }
-
-  switch (event.key) {
-    case 'ArrowDown':
-      event.preventDefault()
-      selectedIndex.value = (selectedIndex.value + 1) % itemCount
-      return true
-    case 'ArrowUp':
-      event.preventDefault()
-      selectedIndex.value = (selectedIndex.value - 1 + itemCount) % itemCount
-      return true
-    case 'Enter':
-      event.preventDefault()
-      runItem(props.items[selectedIndex.value])
-      return true
-    default:
-      return false
-  }
-}
-
-watch(selectedIndex, async () => {
-  await nextTick()
-  const el = document.querySelector('.text-editor-slash-menu__item--selected')
-  el?.scrollIntoView({ block: 'nearest' })
-})
-
-const onUpdate = () => {
-  dropRef.value?.update?.({ anchorElement: anchorElement() })
-}
-
-const anchorElement = (): VirtualElement | null => {
-  const rect = props.clientRect?.()
-  if (!rect) {
-    return null
-  }
-  return {
-    getBoundingClientRect: () => rect,
-    contextElement: props.editor.view.dom
-  }
-}
-
-const closeMenu = () => {
-  if (!props.editor.isDestroyed) {
-    exitSuggestion(props.editor.view)
-  }
-}
-
-onMounted(async () => {
-  await nextTick()
-  dropRef.value?.show?.({ anchorElement: anchorElement(), noFocus: true })
 })
 
 defineExpose({ onUpdate, onKeyDown })
