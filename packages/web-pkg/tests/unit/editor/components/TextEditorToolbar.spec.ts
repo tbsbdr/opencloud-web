@@ -24,7 +24,8 @@ function mountToolbar(
   includeSearchAction = false,
   collaborationStatus: 'connecting' | 'connected' | 'disconnected' | 'local' | null = null,
   collaborators: YjsCollaborator[] = [],
-  actionsOverride?: EditorAction[]
+  actionsOverride?: EditorAction[],
+  showStatus?: boolean
 ) {
   createTestingPinia()
   const showSpy = vi.fn()
@@ -82,6 +83,7 @@ function mountToolbar(
 
   const wrapper = mount(TextEditorToolbar, {
     attachTo: document.body,
+    props: { showStatus },
     global: {
       provide: { textEditor, textEditorTeleport: ref<string>() },
       directives: { 'oc-tooltip': () => {}, ocTooltip: () => {} },
@@ -483,6 +485,19 @@ describe('TextEditorToolbar', () => {
       wrapper.unmount()
     })
 
+    it('renders nothing if the status is shown somewhere else', () => {
+      const me = { id: 'me', name: 'Me', color: '#111111', isSelf: true }
+      const { wrapper } = mountToolbar(
+        false,
+        'markdown',
+        false,
+        'connected',
+        [me],
+        undefined,
+        false
+      )
+      expect(wrapper.find('.text-editor-toolbar-status').exists()).toBe(false)
+    })
     it('renders nothing without a visible status and without collaborators', () => {
       const { wrapper } = mountToolbar(false, 'markdown', false, 'local')
       expect(wrapper.find('.text-editor-toolbar-status').exists()).toBe(false)

@@ -2,6 +2,7 @@
   <div class="oc-text-editor size-full" :class="{ 'overflow-auto': isReadOnly && !isInline }">
     <TextEditorProvider :editor="textEditor">
       <TextEditorToolbar v-if="!isReadOnly && !isInline" />
+      <TextEditorSelectionToolbar v-if="!isReadOnly && isInline" />
       <TextEditorContent :class="{ 'overflow-visible!': isInline }" />
     </TextEditorProvider>
   </div>
@@ -22,6 +23,7 @@ import {
   useTextEditor,
   TextEditorProvider,
   TextEditorContent,
+  TextEditorSelectionToolbar,
   TextEditorToolbar,
   type ContentType,
   type TextEditorLinkSuggestionOptions,

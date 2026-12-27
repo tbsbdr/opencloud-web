@@ -95,7 +95,7 @@
       </oc-drop>
     </div>
     <div
-      v-if="hasVisibleYjsStatus(yjsStatus) || collaborators.length"
+      v-if="showStatus && (hasVisibleYjsStatus(yjsStatus) || collaborators.length)"
       class="text-editor-toolbar-status flex shrink-0 items-center ms-2 pe-2"
     >
       <div
@@ -140,8 +140,10 @@ import { Key, Modifier, useKeyboardActions } from '../../composables/keyboardAct
 import { hasVisibleYjsStatus, YjsStatus } from '../../composables/yjs'
 import { useModals } from '../../composables/piniaStores'
 
-const { actionsToDisplay = undefined } = defineProps<{
+const { actionsToDisplay = undefined, showStatus = true } = defineProps<{
   actionsToDisplay?: string[]
+  /** Whether the toolbar shows who else is in the document. */
+  showStatus?: boolean
 }>()
 
 const textEditor = inject<TextEditorInstance>('textEditor')!
