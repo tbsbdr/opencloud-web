@@ -277,5 +277,5 @@
   border-bottom: 2px solid rgb(224 176 0);
 }
 .text-editor-content .ProseMirror[contenteditable] .oc-comment-active {
-  background-color: rgb(224 176 0 / 45%);
+  background-color: rgb(224 176 0 / 30%);
 }
