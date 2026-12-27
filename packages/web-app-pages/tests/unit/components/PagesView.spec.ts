@@ -8,6 +8,7 @@ import {
   mount,
   RouteLocation
 } from '@opencloud-eu/web-test-helpers'
+import PageTitle from '../../../src/components/PageTitle.vue'
 import PagesView from '../../../src/components/PagesView.vue'
 import { useOpenPage } from '../../../src/composables/useOpenPage'
 import { useCurrentPage } from '../../../src/composables/useCurrentPage'
@@ -35,6 +36,14 @@ describe('PagesView', () => {
   it('shows a text as part of the page', () => {
     const { wrapper } = getWrapper({ page: note, action: 'editor-text-editor' })
     expect(wrapper.findComponent(EmbeddedApp).props('isInline')).toBe(true)
+  })
+  it('names the page of a folder through the folder', () => {
+    const { wrapper } = getWrapper({ page: { ...note, name: '_index.md', isFolder: false } })
+    expect(wrapper.findComponent(PageTitle).props('resource')).toMatchObject({ id: 'folder' })
+  })
+  it('leaves the title of other formats to their app', () => {
+    const { wrapper } = getWrapper({ page: letter })
+    expect(wrapper.findComponent(PageTitle).exists()).toBe(false)
   })
   it('opens office files for reading', () => {
     const { wrapper } = getWrapper({ page: letter, action: 'editor-external-collabora' })
@@ -108,7 +117,18 @@ function getWrapper({
   })
   const wrapper = mount(PagesView, {
     props: { resources: [], space: mock<SpaceResource>(), isLoading },
-    global: { plugins: defaultPlugins(), mocks, provide: mocks, stubs: { EmbeddedApp } }
+    global: {
+      plugins: defaultPlugins({
+        piniaOptions: {
+          resourcesStore: {
+            currentFolder: { id: 'folder', name: 'wiki', path: '/wiki' } as Resource
+          }
+        }
+      }),
+      mocks,
+      provide: mocks,
+      stubs: { EmbeddedApp, PageTitle: true }
+    }
   })
   return { wrapper, mocks }
 }
