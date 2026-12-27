@@ -74,6 +74,21 @@ describe('useFilePreview', () => {
     wrapper.unmount()
     expect(webdav.revokeUrl).toHaveBeenCalledWith('https://cloud.example/file')
   })
+  it('keeps scaled images, they belong to a cache and get shown again', async () => {
+    const { result, webdav, loadPreview, wrapper } = getWrapper({ mimeType: 'image/png' })
+    loadPreview.mockResolvedValue('blob:cached')
+    await result.load('a$b!c')
+    wrapper.unmount()
+    expect(webdav.revokeUrl).not.toHaveBeenCalledWith('blob:cached')
+  })
+  it('gives the memory back if the file arrives too late', async () => {
+    const { result, webdav, wrapper } = getWrapper({ mimeType: 'application/pdf' })
+    const loading = result.load('a$b!c')
+    wrapper.unmount()
+    await loading
+    expect(webdav.revokeUrl).toHaveBeenCalledWith('https://cloud.example/file')
+    expect(unref(result.preview)).toBeNull()
+  })
 })
 
 function getWrapper(file: Partial<Resource>, userContextReady = true) {

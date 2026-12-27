@@ -33,7 +33,19 @@ export function useFilePreview() {
 
   const preview = shallowRef<{ kind: FilePreviewKind; url: string } | null>(null)
   const hasFailed = shallowRef(false)
+  // to give back, unlike scaled images: those belong to the cache of the preview service
+  let fileUrl: string | undefined
   let isDisposed = false
+
+  async function getFileUrl(...args: Parameters<typeof getUrlForResource>) {
+    const url = await getUrlForResource(...args)
+    if (isDisposed) {
+      revokeUrl(url)
+      return undefined
+    }
+    fileUrl = url
+    return url
+  }
 
   async function getImageUrl(space: SpaceResource, resource: Resource) {
     const url = await loadPreview({
@@ -45,7 +57,7 @@ export function useFilePreview() {
     })
     // formats the server can't scale, e.g. SVG
     return !url && resource.mimeType?.startsWith('image/')
-      ? getUrlForResource(space, resource, { disposition: 'inline' })
+      ? getFileUrl(space, resource, { disposition: 'inline' })
       : url
   }
 
@@ -54,13 +66,13 @@ export function useFilePreview() {
       return getImageUrl(space, resource)
     }
     if (kind !== 'pdf') {
-      return getUrlForResource(space, resource)
+      return getFileUrl(space, resource)
     }
     if (Number(resource.size) > maxPdfSize) {
       return undefined
     }
     // always as PDF: as a document of the same origin anything else could run scripts
-    return getUrlForResource(space, resource, {
+    return getFileUrl(space, resource, {
       disposition: 'inline',
       mimeType: 'application/pdf'
     })
@@ -78,10 +90,6 @@ export function useFilePreview() {
       const resource = { ...context.resource, path }
       const kind = getFilePreviewKind(resource.mimeType)
       const url = await getUrl(kind, space, resource)
-      if (isDisposed) {
-        revokeUrl(url)
-        return
-      }
       preview.value = url ? { kind, url } : null
       hasFailed.value = !url
     } catch (error) {
@@ -92,7 +100,7 @@ export function useFilePreview() {
 
   onScopeDispose(() => {
     isDisposed = true
-    revokeUrl(unref(preview)?.url)
+    revokeUrl(fileUrl)
   })
 
   return { preview, hasFailed, load }
