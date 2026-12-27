@@ -25,6 +25,7 @@ import {
 } from '@opencloud-eu/web-pkg'
 import { useBreadcrumbsFromPathMock } from '../../../mocks/useBreadcrumbsFromPathMock'
 import { BreadcrumbItem } from '@opencloud-eu/design-system/helpers'
+import { resourceOpenedEventTopic } from '@opencloud-eu/web-pkg'
 import { flushPromises } from '@vue/test-utils'
 import type { MockInstance } from 'vitest'
 
@@ -70,6 +71,15 @@ describe('GenericSpace view', () => {
   it('renders the generic space header extension point', () => {
     const { wrapper } = getMountedWrapper({ stubs: { 'custom-component-target': true } })
     expect(wrapper.find('custom-component-target-stub').exists()).toBeTruthy()
+  })
+  it('reports the opened folder', async () => {
+    const onOpened = vi.fn()
+    const token = eventBus.subscribe(resourceOpenedEventTopic, onOpened)
+    getMountedWrapper()
+    await flushPromises()
+    eventBus.unsubscribe(resourceOpenedEventTopic, token)
+    expect(onOpened).toHaveBeenCalledOnce()
+    expect(onOpened.mock.calls[0][0].resource).toBeDefined()
   })
   describe('different files view states', () => {
     it('shows the loading spinner during loading', () => {

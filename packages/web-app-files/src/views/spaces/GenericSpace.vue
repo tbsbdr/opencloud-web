@@ -172,7 +172,7 @@ import QuickActions from '../../components/FilesList/QuickActions.vue'
 import ResourceDetails from '../../components/FilesList/ResourceDetails.vue'
 import WhitespaceContextMenu from '../../components/Spaces/WhitespaceContextMenu.vue'
 import QuickCreateBar from '../../components/AppBar/QuickCreate/QuickCreateBar.vue'
-import { eventBus } from '@opencloud-eu/web-pkg'
+import { eventBus, publishResourceOpened } from '@opencloud-eu/web-pkg'
 import { useFileUpload, useResourcesMove, useResourcesViewDefaults } from '../../composables'
 import { BreadcrumbItem } from '@opencloud-eu/design-system/helpers'
 import {
@@ -473,6 +473,9 @@ const performLoaderTask = async (sameRoute: boolean, path?: string, fileId?: str
   }
 
   // no current folder means nothing was loaded (e.g. an error or a redirect to the parent folder)
+  if (unref(currentFolder)) {
+    publishResourceOpened({ space: unref(space), resource: unref(currentFolder) })
+  }
   if (unref(currentFolder) && !unref(displayResourceAsSingleResource)) {
     // when a single resource is shown (e.g. a public link to a file), the file list table
     // - and therefore the row to scroll to - is not rendered, so there is nothing to scroll to

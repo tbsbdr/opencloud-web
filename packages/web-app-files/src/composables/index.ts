@@ -1,4 +1,5 @@
 export * from './actions'
+export * from './recent'
 export * from './resourcesMove'
 export * from './resourcesViewDefaults'
 export * from './shares'

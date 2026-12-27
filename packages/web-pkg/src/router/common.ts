@@ -3,16 +3,18 @@ import { RouteLocationNamedRaw, RouteRecordRaw } from 'vue-router'
 import { createLocation, isLocationActiveDirector } from './utils'
 import { $gettext } from '../utils/dummyGettext'
 
-type commonTypes = 'files-common-favorites' | 'files-common-search'
+type commonTypes = 'files-common-favorites' | 'files-common-recent' | 'files-common-search'
 
 export const createLocationCommon = (name: commonTypes, location = {}): RouteLocationNamedRaw =>
   createLocation(name, location)
 
 const locationFavorites = createLocationCommon('files-common-favorites')
+const locationRecent = createLocationCommon('files-common-recent')
 const locationSearch = createLocationCommon('files-common-search')
 
 export const isLocationCommonActive = isLocationActiveDirector<commonTypes>(
   locationFavorites,
+  locationRecent,
   locationSearch
 )
 
@@ -39,6 +41,22 @@ export const buildRoutes = (components: RouteComponents): RouteRecordRaw[] => [
             'scope',
             'useScope'
           ]
+        }
+      }
+    ]
+  },
+  {
+    path: '/recent',
+    component: components.App,
+    children: [
+      {
+        name: locationRecent.name,
+        path: '',
+        component: components.Recent,
+        meta: {
+          authContext: 'user',
+          title: $gettext('Recent files'),
+          contextQueryItems: ['q_type']
         }
       }
     ]

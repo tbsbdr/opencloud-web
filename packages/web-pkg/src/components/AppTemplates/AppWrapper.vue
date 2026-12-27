@@ -125,6 +125,7 @@ import {
   formatFileSize,
   getLocaleFromLanguage,
   getSharedDriveItem,
+  publishResourceOpened,
   renameResource,
   type ResourcesChangedEvent,
   resourcesChangedEventTopic,
@@ -636,6 +637,7 @@ function* loadResource(signal: AbortSignal) {
     resourcesStore.initResourceList({ currentFolder: null, resources: [{ ...unref(resource) }] })
   }
   selectedResources.value = [unref(resource)]
+  publishResourceOpened({ space: unref(space), resource: unref(resource) })
 }
 
 const loadFileTask = useTask(function* (signal) {
