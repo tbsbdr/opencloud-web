@@ -12,6 +12,7 @@
     </div>
     <!-- stays reachable by keyboard while it is hidden, and comes back when it gets the focus -->
     <div
+      v-show="!isFocusMode"
       id="web-content-header"
       ref="header"
       class="shrink-0 basis-auto grow-0 transition-[margin] duration-200 motion-reduce:transition-none"
@@ -26,7 +27,8 @@
     </div>
     <div
       id="web-content-main"
-      class="flex flex-col items-start justify-start grow shrink basis-auto px-2 pb-2 overflow-y-hidden"
+      class="flex flex-col items-start justify-start grow shrink basis-auto overflow-y-hidden"
+      :class="{ 'px-2 pb-2': !isFocusMode }"
     >
       <!-- relative for the floating action button, so it stays inside the app content, e.g. above the embed actions -->
       <div
@@ -34,9 +36,9 @@
       >
         <app-loading-spinner v-if="isLoading" />
         <template v-else>
-          <sidebar-nav v-if="isSidebarVisible" :nav-items="navItems" />
-          <sidebar-nav-resize-handle v-if="isSidebarVisible" />
-          <app-floating-action-button />
+          <sidebar-nav v-if="isSidebarVisible" v-show="!isFocusMode" :nav-items="navItems" />
+          <sidebar-nav-resize-handle v-if="isSidebarVisible" v-show="!isFocusMode" />
+          <app-floating-action-button v-show="!isFocusMode" />
           <router-view
             v-for="name in ['default', 'app', 'fullscreen']"
             :key="`router-view-${name}`"
@@ -72,7 +74,8 @@ import {
   useActiveApp,
   useAppHeader,
   useEmbedMode,
-  useExtensionRegistry
+  useExtensionRegistry,
+  useFocusMode
 } from '@opencloud-eu/web-pkg'
 import { useIsMobile } from '@opencloud-eu/design-system/composables'
 import TopBar from '../components/Topbar/TopBar.vue'
@@ -97,6 +100,7 @@ const { isLoading: isGlobalProgressActive, currentProgress: globalProgress } = u
 
 const { height: headerHeight } = useElementSize(useTemplateRef<HTMLElement>('header'))
 const { isHeaderHidden, showHeader } = useAppHeader()
+const { isFocusMode } = useFocusMode()
 const { isEnabled: isEmbedModeEnabled } = useEmbedMode()
 
 const requiredAuthContext = useRouteMeta('authContext')

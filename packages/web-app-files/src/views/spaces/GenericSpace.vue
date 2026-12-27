@@ -4,6 +4,7 @@
     <whitespace-context-menu :space="space" />
     <files-view-wrapper :class="{ 'absolute inset-0': isFullView }">
       <app-bar
+        v-if="!isFocusMode"
         :breadcrumbs="breadcrumbs"
         :breadcrumbs-context-actions-items="[openFile ?? currentFolder]"
         :has-bulk-actions="displayFullAppBar"
@@ -136,6 +137,7 @@ import {
   getVaultClaim,
   useExtensionRegistry,
   useFileActions,
+  useFocusMode,
   useLoadPreview,
   useMessages,
   useResourcesStore,
@@ -604,6 +606,8 @@ const displayFullAppBar = computed(() => {
 })
 
 // the view takes care of everything below the breadcrumbs itself
+// the view shows its controls itself then
+const { isFocusMode } = useFocusMode()
 const isFullView = computed(() => {
   return unref(folderView)?.layout === 'full' && !unref(displayResourceAsSingleResource)
 })
