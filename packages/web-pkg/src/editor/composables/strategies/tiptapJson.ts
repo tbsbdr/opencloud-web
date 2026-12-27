@@ -28,6 +28,7 @@ import {
   Column,
   Columns,
   DateChip,
+  Embed,
   CommentableCode,
   CommentMark,
   createCodeBlockLowlight,
@@ -108,6 +109,7 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
         }
       }),
       LinkCard,
+      Embed,
       CommentMark
     ]
   }
