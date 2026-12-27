@@ -10,6 +10,9 @@ const collaborationCursorLabel = '.collaboration-cursor__label'
 const saveConflictDialog = '.oc-modal'
 const filesListUrl = /.*\/files\/(spaces|shares|link|search)\/.*/
 const errorNotification = '.oc-notification-message-danger'
+const slashMenuItem = '.text-editor-slash-menu__item'
+const filePickerFrame = '.file-picker-modal iframe'
+const fileCard = '.text-editor-file-card'
 const yjsStatusIndicator = '[data-test-yjs-status]'
 const notification = '.oc-notification-message:not(.oc-notification-message-danger)'
 const saveConflictDialogButtons: Record<string, string> = {
@@ -101,3 +104,36 @@ export const resolveSaveConflict = async (page: Page, action: string): Promise<v
   await navigationPromise
   await page.locator('#app-loading-spinner').waitFor({ state: 'detached' })
 }
+
+export const fileCardLocator = (page: Page, name: string): Locator =>
+  page.locator(fileCard, { hasText: name })
+
+export const insertFileFromCloud = async (page: Page, name: string): Promise<void> => {
+  await page.locator(textEditorContent).press('ControlOrMeta+End')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('/attachment')
+  await page.locator(slashMenuItem, { hasText: 'File from cloud' }).click()
+  await page
+    .frameLocator(filePickerFrame)
+    .locator(`[data-test-resource-name="${name}"]`)
+    .first()
+    .click()
+  await fileCardLocator(page, name).waitFor()
+}
+
+export const toggleFilePreview = async (
+  page: Page,
+  name: string,
+  action: 'hides' | 'shows'
+): Promise<void> => {
+  const button = action === 'hides' ? 'Hide preview' : 'Show preview'
+  await fileCardLocator(page, name).getByRole('button', { name: button }).click()
+}
+
+/** An image element also exists while its source is broken, only a loaded one has a size. */
+export const hasLoadedImagePreview = (page: Page, name: string): Promise<boolean> =>
+  fileCardLocator(page, name)
+    .getByRole('img', { name })
+    .evaluateAll((images: HTMLImageElement[]) =>
+      images.some(({ complete, naturalWidth }) => complete && naturalWidth > 0)
+    )

@@ -365,3 +365,36 @@ When(
     await editor.resolveSaveConflict(page, action)
   }
 )
+
+When(
+  '{string} inserts the file {string} from the cloud into the note',
+  async ({ world }: { world: World }, stepUser: string, name: string): Promise<void> => {
+    await editor.insertFileFromCloud(actorPage(world, stepUser), name)
+  }
+)
+
+When(
+  /^"([^"]*)" (hides|shows) the preview of the file "([^"]*)" in the note$/,
+  async (
+    { world }: { world: World },
+    stepUser: string,
+    action: 'hides' | 'shows',
+    name: string
+  ): Promise<void> => {
+    await editor.toggleFilePreview(actorPage(world, stepUser), name, action)
+  }
+)
+
+Then(
+  /^"([^"]*)" (should|should not) see the image of the file "([^"]*)" in the note$/,
+  async (
+    { world }: { world: World },
+    stepUser: string,
+    actionType: string,
+    name: string
+  ): Promise<void> => {
+    const page = actorPage(world, stepUser)
+    await expect(editor.fileCardLocator(page, name)).toBeVisible()
+    await expect.poll(() => editor.hasLoadedImagePreview(page, name)).toBe(actionType === 'should')
+  }
+)
