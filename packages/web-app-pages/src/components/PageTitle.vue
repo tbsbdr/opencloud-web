@@ -1,9 +1,23 @@
 <template>
-  <div>
+  <div class="relative flex items-start gap-2">
+    <!-- keeps the focus in the title, leaving it would rename the page meanwhile -->
+    <oc-button
+      v-if="canRename && canSuggest()"
+      v-oc-tooltip="$gettext('Suggest a title')"
+      class="pages-suggest-title top-0.5 p-2 lg:absolute lg:end-full lg:me-1.5"
+      appearance="raw"
+      :aria-label="$gettext('Suggest a title')"
+      :aria-busy="isSuggesting"
+      @mousedown.prevent
+      @click="suggestTitle"
+    >
+      <oc-spinner v-if="isSuggesting" size="small" />
+      <oc-icon v-else name="sparkling" fill-type="line" />
+    </oc-button>
     <label class="sr-only" :for="titleId" v-text="$gettext('Page title')" />
     <!-- the copy of the title behind the field gives it the height of all its lines -->
     <div
-      class="pages-prose-title grid after:invisible after:[grid-area:1/1] after:min-w-0 after:whitespace-pre-wrap after:wrap-anywhere after:content-[attr(data-title)_'_']"
+      class="pages-prose-title grid min-w-0 flex-1 after:invisible after:[grid-area:1/1] after:min-w-0 after:whitespace-pre-wrap after:wrap-anywhere after:content-[attr(data-title)_'_']"
       :data-title="title || $gettext('Untitled')"
     >
       <textarea
@@ -24,6 +38,7 @@
 import { useId } from 'vue'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import { usePageTitle } from '../composables/usePageTitle'
+import { useSuggestTitle } from '../composables/useSuggestTitle'
 
 const { space, resource, save } = defineProps<{
   space: SpaceResource
@@ -42,6 +57,11 @@ const titleId = useId()
 const { title, canRename, rename } = usePageTitle({
   space: () => space,
   resource: () => resource,
+  save
+})
+const { canSuggest, isSuggesting, suggestTitle } = useSuggestTitle({
+  space: () => space,
+  page: () => resource,
   save
 })
 </script>

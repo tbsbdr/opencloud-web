@@ -64,6 +64,11 @@ export function getPageName(resource: Resource) {
     : resource.name
 }
 
+/** Without characters WebDAV or sync clients choke on. */
+export function getSafeFileName(title: string) {
+  return title.replace(/[\\/:*?"<>|]/g, '-').trim()
+}
+
 /** What a page is called, `resource` is the folder for the page of a folder. */
 export function getPageTitle(space: SpaceResource, resource: Resource) {
   if (isSpaceResource(resource) || resource.path === '/') {
