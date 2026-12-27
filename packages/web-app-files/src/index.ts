@@ -80,18 +80,6 @@ export const navItems = (
 
   return [
     {
-      name: $gettext('Recent'),
-      icon: 'time',
-      route: {
-        path: `/${appInfo.id}/recent`
-      },
-      isVisible() {
-        // the list of opened files lies in the personal space
-        return !spacesStores.spacesInitialized || !!spacesStores.personalSpace
-      },
-      priority: 5
-    },
-    {
       name() {
         return $gettext('Personal')
       },
@@ -118,6 +106,19 @@ export const navItems = (
         return hasNavTrees() ? unref(personalDrop) : undefined
       },
       priority: 10
+    },
+    {
+      name: $gettext('Recent'),
+      icon: 'time',
+      route: {
+        path: `/${appInfo.id}/recent`
+      },
+      isVisible() {
+        // the list of opened files lies in the personal space
+        return !spacesStores.spacesInitialized || !!spacesStores.personalSpace
+      },
+      // the first entry is the start page, that stays the personal space
+      priority: 15
     },
     {
       name: $gettext('Favorites'),
