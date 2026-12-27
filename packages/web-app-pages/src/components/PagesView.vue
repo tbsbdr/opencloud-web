@@ -56,6 +56,12 @@
         :class="isTextPage ? 'h-auto!' : 'min-h-0 flex-1'"
         @file-changed="openFile"
       />
+      <template-picker
+        v-if="isTextPage && openEditor"
+        :key="titleResource.id"
+        class="pages-column mt-6"
+        :editor="openEditor"
+      />
       <folder-contents
         v-if="isFolderPage && contents"
         :key="contents.folder.id"
@@ -86,6 +92,7 @@ import FolderContents from './FolderContents.vue'
 import FolderDraft from './FolderDraft.vue'
 import PageDecoration from './PageDecoration.vue'
 import PageTitle from './PageTitle.vue'
+import TemplatePicker from './TemplatePicker.vue'
 import { useCurrentPage } from '../composables/useCurrentPage'
 import { useOpenPage } from '../composables/useOpenPage'
 import { isIndexFile, isTextPageName, pageIdQueryName } from '../helpers/pages'
@@ -118,6 +125,10 @@ const app = useTemplateRef<InstanceType<typeof EmbeddedApp>>('app')
 const draft = useTemplateRef<InstanceType<typeof FolderDraft>>('draft')
 const draftFolder = shallowRef<Resource | null>(null)
 const reloadCount = ref(0)
+// what the user writes in right now
+const openEditor = computed(() =>
+  unref(draftFolder) ? unref(draft)?.textEditor : unref(app)?.editor
+)
 watch(
   [page, pageId, () => isLoading, () => resourcesStore.currentFolder],
   () => {
