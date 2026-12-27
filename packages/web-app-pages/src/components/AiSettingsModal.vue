@@ -23,6 +23,20 @@
       :label="$gettext('API key')"
       :description-message="$gettext('Optional, local services like Ollama need none.')"
     />
+    <div>
+      <oc-switch
+        v-model:checked="autoOrganize"
+        :label="$gettext('Name and sort new pages automatically')"
+      />
+      <p
+        class="m-0 mt-1 text-xs text-role-on-surface-variant"
+        v-text="
+          $gettext(
+            'Once you leave a page without a name, it gets one. A quick page also gets a place in a private folder. You get asked first if it fits better where others can see it.'
+          )
+        "
+      />
+    </div>
     <p
       class="m-0 text-xs text-role-on-surface-variant"
       v-text="
@@ -38,8 +52,9 @@
 <script setup lang="ts">
 import { computed, ref, unref, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
-import type { Modal } from '@opencloud-eu/web-pkg'
+import { type Modal, useUserStore } from '@opencloud-eu/web-pkg'
 import { useAi } from '../composables/useAi'
+import { forgetNewPages } from '../helpers/newPages'
 
 defineProps<{ modal: Modal }>()
 const emit = defineEmits<{
@@ -48,10 +63,12 @@ const emit = defineEmits<{
 }>()
 
 const { $gettext } = useGettext()
+const userStore = useUserStore()
 const { settings } = useAi()
 const url = ref(unref(settings).url)
 const model = ref(unref(settings).model)
 const key = ref(unref(settings).key)
+const autoOrganize = ref(unref(settings).autoOrganize)
 
 const urlError = computed(() => {
   const value = unref(url).trim()
@@ -69,11 +86,16 @@ function submit() {
 
 // the modal waits for a promise
 function onConfirm() {
+  // what was there before stays as it is
+  if (unref(autoOrganize) && !unref(settings).autoOrganize) {
+    forgetNewPages(userStore.user.id)
+  }
   settings.value = {
     ...unref(settings),
     url: unref(url).trim(),
     model: unref(model).trim(),
-    key: unref(key).trim()
+    key: unref(key).trim(),
+    autoOrganize: unref(autoOrganize)
   }
   return Promise.resolve()
 }

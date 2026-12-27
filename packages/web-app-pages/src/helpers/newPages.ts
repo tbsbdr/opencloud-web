@@ -4,6 +4,8 @@ import { extractNameWithoutExtension, type Resource } from '@opencloud-eu/web-cl
 export interface NewPage {
   fileId: string
   spaceId: string
+  /** whether nobody chose the folder it is in */
+  needsPlace: boolean
 }
 
 const maxPages = 50
@@ -37,6 +39,18 @@ export function removeNewPage(userId: string, fileId: string) {
   if (others.length !== pages.length) {
     setNewPages(userId, others)
   }
+}
+
+/** For when a page moved to another space, it has another id there. Somebody chose that place. */
+export function replaceNewPage(userId: string, fileId: string, copy: Omit<NewPage, 'needsPlace'>) {
+  if (getNewPages(userId).some((page) => page.fileId === fileId)) {
+    removeNewPage(userId, fileId)
+    addNewPage(userId, { ...copy, needsPlace: false })
+  }
+}
+
+export function forgetNewPages(userId: string) {
+  setNewPages(userId, [])
 }
 
 /** Whether nobody gave the page a name yet, also for numbered ones like "Untitled (2)". */

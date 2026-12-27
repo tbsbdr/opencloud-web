@@ -10,6 +10,8 @@ export interface AiSettings {
   model: string
   /** services like Ollama need none */
   key: string
+  /** whether new pages get a name and a place on their own */
+  autoOrganize: boolean
 }
 
 /** What the service answered instead of a text, e.g. that it doesn't know the model or the key. */
@@ -34,7 +36,7 @@ export function useAi() {
   const userStore = useUserStore()
   const settings = useLocalStorage<AiSettings>(
     () => `oc_pagesAi_${userStore.user?.id ?? ''}`,
-    { url: '', model: '', key: '' },
+    { url: '', model: '', key: '', autoOrganize: false },
     { mergeDefaults: true, writeDefaults: false }
   )
   const isConfigured = computed(() => !!unref(settings).url && !!unref(settings).model)

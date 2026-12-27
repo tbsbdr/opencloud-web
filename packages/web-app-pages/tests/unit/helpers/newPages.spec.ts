@@ -1,7 +1,14 @@
 import type { Resource } from '@opencloud-eu/web-client'
-import { addNewPage, getNewPages, isUntitled, removeNewPage } from '../../../src/helpers/newPages'
+import {
+  addNewPage,
+  forgetNewPages,
+  getNewPages,
+  isUntitled,
+  removeNewPage,
+  replaceNewPage
+} from '../../../src/helpers/newPages'
 
-const page = { fileId: 'a', spaceId: 's' }
+const page = { fileId: 'a', spaceId: 's', needsPlace: true }
 
 describe('newPages', () => {
   beforeEach(() => localStorage.clear())
@@ -14,9 +21,18 @@ describe('newPages', () => {
     removeNewPage('1', 'a')
     expect(getNewPages('1')).toEqual([])
   })
+  it('follows a page into another space', () => {
+    addNewPage('1', page)
+    replaceNewPage('1', 'a', { fileId: 'b', spaceId: 't' })
+    expect(getNewPages('1')).toEqual([{ fileId: 'b', spaceId: 't', needsPlace: false }])
+    replaceNewPage('1', 'x', { fileId: 'y', spaceId: 't' })
+    expect(getNewPages('1')).toHaveLength(1)
+    forgetNewPages('1')
+    expect(getNewPages('1')).toEqual([])
+  })
   it('forgets the oldest ones', () => {
     for (let index = 0; index < 51; index++) {
-      addNewPage('1', { fileId: `${index}`, spaceId: 's' })
+      addNewPage('1', { fileId: `${index}`, spaceId: 's', needsPlace: true })
     }
     expect(getNewPages('1')).toHaveLength(50)
     expect(getNewPages('1')[0].fileId).toBe('1')

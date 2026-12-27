@@ -12,6 +12,7 @@ import { useMovePage } from '../../../src/composables/useMovePage'
 import { type OpenPage, useOpenPage } from '../../../src/composables/useOpenPage'
 import { usePageFiles } from '../../../src/composables/usePageFiles'
 import { useSpaceTransfer } from '../../../src/composables/useSpaceTransfer'
+import { addNewPage, getNewPages } from '../../../src/helpers/newPages'
 import type { Place } from '../../../src/helpers/places'
 
 vi.mock('../../../src/composables/usePageFiles', async (importOriginal) => ({
@@ -108,6 +109,15 @@ describe('useMovePage', () => {
     expect(await follow(moved)).toBe(true)
     vi.mocked(router.replace).mockResolvedValue({ type: 4 } as NavigationFailure)
     expect(await follow(moved)).toBe(false)
+  })
+  it('still knows a new page after it went to another space', async () => {
+    addNewPage('1', { fileId: 'p', spaceId: 's', needsPlace: true })
+    const { movePageTo, transfer } = setup({ pageId: 'p' })
+    await movePageTo(space, page, createPlace(team))
+    const [, follow] = transfer.mock.calls[0]
+    await follow({ ...moved, fileId: 'c' } as Resource)
+    expect(getNewPages('1')).toEqual([{ fileId: 'c', spaceId: team.id, needsPlace: false }])
+    localStorage.clear()
   })
   it('only renames without a place', async () => {
     const { movePageTo, files } = setup()

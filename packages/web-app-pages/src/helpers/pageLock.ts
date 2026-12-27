@@ -24,3 +24,9 @@ export function runUnlessOpen<T>(fileId: string, run: () => Promise<T>): Promise
     lock ? run() : undefined
   )
 }
+
+/** Whether another tab opened a page while `runUnlessOpen` is at work with it. */
+export async function isOpening(fileId: string) {
+  const { pending } = (await navigator.locks?.query()) ?? {}
+  return pending?.some(({ name }) => name === getLockName(fileId)) ?? false
+}

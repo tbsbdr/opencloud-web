@@ -1,8 +1,15 @@
 import { unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { Resource, SpaceResource, urlJoin } from '@opencloud-eu/web-client'
-import { type Action, useClientService, useMessages, useRouter } from '@opencloud-eu/web-pkg'
+import {
+  type Action,
+  useClientService,
+  useMessages,
+  useRouter,
+  useUserStore
+} from '@opencloud-eu/web-pkg'
 import { getFileById } from '../helpers/fileById'
+import { replaceNewPage } from '../helpers/newPages'
 import { createPageLocation, getPageName, isIndexFile, isPageInRoute } from '../helpers/pages'
 import { getPlaceLabel, type Place } from '../helpers/places'
 import { useOpenPage } from './useOpenPage'
@@ -18,6 +25,7 @@ export function useMovePage() {
   const router = useRouter()
   const { webdav } = useClientService()
   const { showMessage, showErrorMessage, removeMessage } = useMessages()
+  const userStore = useUserStore()
   const { openPage } = useOpenPage()
   const { getFreeName, movePage } = usePageFiles()
   const { transfer, undoTransfer } = useSpaceTransfer()
@@ -48,6 +56,10 @@ export function useMovePage() {
     return async (to: Resource) => {
       if (!isOpen(from)) {
         return true
+      }
+      if (to.fileId !== from.fileId) {
+        const { fileId } = to
+        replaceNewPage(userStore.user?.id, from.fileId, { fileId, spaceId: toSpace.id })
       }
       // it resolves to what stopped it, e.g. text that can't be saved
       return !(await router.replace(createPageLocation(toSpace, to)))
