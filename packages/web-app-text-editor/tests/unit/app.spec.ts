@@ -156,6 +156,20 @@ describe('Text editor app', () => {
     })
   })
 
+  it('is named after the file, or what the view around it calls the file', () => {
+    const resource = mock<Resource>({ name: '_index.md', extension: 'md', mimeType: '' })
+    getWrapper({ resource })
+    expect(toValue(lastOptions().ariaLabel)).toBe('_index.md')
+
+    vi.mocked(useEmbeddedAppContext).mockReturnValueOnce({
+      isInline: true,
+      label: () => 'Garden',
+      editor: shallowRef<TextEditorInstance | null>(null)
+    } as ReturnType<typeof useEmbeddedAppContext>)
+    getWrapper({ resource })
+    expect(toValue(lastOptions().ariaLabel)).toBe('Garden')
+  })
+
   it('passes the yjs status into useTextEditor', () => {
     getWrapper({ yjsStatus: 'connected' })
     expect(toValue(lastOptions().yjsStatus)).toBe('connected')

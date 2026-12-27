@@ -600,6 +600,14 @@ describe('useTextEditor', () => {
       expect(dom.hasAttribute('aria-readonly')).toBe(false)
     })
 
+    it('follows a name that changes', () => {
+      const name = ref('Notes')
+      const { result } = createEditor({ ariaLabel: name })
+      name.value = 'Garden'
+      result.editor.value.commands.insertContent('a')
+      expect(result.editor.value.view.dom.getAttribute('aria-label')).toBe('Garden')
+    })
+
     it('does not add aria attributes when no aria-label or placeholder is given', () => {
       const { result } = createEditor()
       const dom = result.editor.value!.view.dom

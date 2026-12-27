@@ -26,11 +26,17 @@ import AppLoadingSpinner from '../AppLoadingSpinner.vue'
  * shows another file, e.g. from a link. A view that keeps the open file somewhere else than in the
  * route has to await `confirmClose` before it shows another one or removes the app.
  */
-const { location, isInline = false } = defineProps<{
+const {
+  location,
+  isInline = false,
+  label = undefined
+} = defineProps<{
   /** The route that opens the file, from the action of its app. Another app needs another `key`. */
   location: RouteLocationRaw
   /** Shows a text without toolbar and scrollbar, as a part of a longer view. Can't change later. */
   isInline?: boolean
+  /** What the view calls the file, if that is not its name. For screen readers. */
+  label?: string
 }>()
 
 const emit = defineEmits<{
@@ -40,6 +46,7 @@ const emit = defineEmits<{
 
 const context: EmbeddedAppContext = {
   isInline,
+  label: () => label,
   editor: shallowRef<EmbeddedAppContext['editor']['value']>(null),
   topBar: shallowRef<EmbeddedAppContext['topBar']['value']>(null),
   confirmClose: shallowRef<EmbeddedAppContext['confirmClose']['value']>(null)
