@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, defineComponent, markRaw, ref } from 'vue'
 import { mock, mockDeep } from 'vitest-mock-extended'
 import { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import GenericSpace from '../../../../src/views/spaces/GenericSpace.vue'
@@ -17,6 +17,7 @@ import {
 import {
   AppBar,
   eventBus,
+  FolderView,
   ResourceTable,
   useBreadcrumbsFromPath,
   useMessages,
@@ -85,6 +86,63 @@ describe('GenericSpace view', () => {
       expect(wrapper.find('.no-content-message').exists()).toBeFalsy()
       expect(wrapper.find('resource-table-stub').exists()).toBeTruthy()
     })
+  })
+  describe('folder view with a full layout', () => {
+    const FullView = defineComponent({
+      name: 'FullView',
+      props: {
+        resources: { type: Array, required: true },
+        space: { type: Object, required: true },
+        isLoading: { type: Boolean, required: true }
+      },
+      template: '<div />'
+    })
+    const folderView: FolderView = {
+      name: 'full-view',
+      label: 'Full view',
+      icon: { name: 'book-open' },
+      component: markRaw(FullView),
+      layout: 'full'
+    }
+
+    it('gets all resources and the space below the breadcrumbs', () => {
+      const files = Array.from({ length: 30 }, (_, i) => mock<Resource>({ name: `${i}.md` }))
+      const { wrapper } = getMountedWrapper({
+        folderView,
+        files: [...files, mock<Resource>({ name: 'readme.md' })]
+      })
+
+      expect(wrapper.findComponent(FullView).props('resources')).toHaveLength(31)
+      expect(wrapper.find('list-header-stub').exists()).toBe(false)
+      expect(wrapper.find('drop-zone-stub').exists()).toBe(false)
+      expect(wrapper.findComponent<typeof AppBar>('app-bar-stub').props('showActionsBar')).toBe(
+        false
+      )
+    })
+    it('is there for an empty folder', () => {
+      const { wrapper } = getMountedWrapper({ folderView })
+      expect(wrapper.findComponent(FullView).exists()).toBe(true)
+      expect(wrapper.find('.no-content-message').exists()).toBe(false)
+    })
+    it('stays while the folder loads', () => {
+      const { wrapper } = getMountedWrapper({ folderView, loading: true, currentFolder: null })
+      expect(wrapper.findComponent(FullView).props('isLoading')).toBe(true)
+      expect(wrapper.find('oc-spinner-stub').exists()).toBe(false)
+    })
+    it('is not shown for a folder that was not found', () => {
+      const { wrapper } = getMountedWrapper({ folderView, currentFolder: null })
+      expect(wrapper.findComponent(FullView).exists()).toBe(false)
+    })
+    it('leaves pasted files to the view', () => {
+      const { mocks } = getMountedWrapper({ folderView, currentFolder: writableFolder })
+      pasteFile()
+      expect(mocks.$uppyService.addFiles).not.toHaveBeenCalled()
+    })
+  })
+  it('uploads pasted files', () => {
+    const { mocks } = getMountedWrapper({ currentFolder: writableFolder })
+    pasteFile()
+    expect(mocks.$uppyService.addFiles).toHaveBeenCalled()
   })
   describe('quick create bar', () => {
     const stubs = {
@@ -502,6 +560,14 @@ describe('GenericSpace view', () => {
   })
 })
 
+const writableFolder = mock<Resource>({ canUpload: () => true })
+
+function pasteFile() {
+  const getAsFile = () => new File([], 'image.png')
+  const clipboardData = { items: [{ kind: 'file', getAsFile }] }
+  document.dispatchEvent(Object.assign(new Event('paste'), { clipboardData }))
+}
+
 function getMountedWrapper({
   mocks = {},
   props = {},
@@ -519,7 +585,8 @@ function getMountedWrapper({
   breadcrumbsFromPath = [],
   vaultRoots = [],
   stubs = {},
-  isGuest = false
+  isGuest = false,
+  folderView = undefined
 }: {
   mocks?: Record<string, unknown>
   props?: PartialComponentProps<typeof GenericSpace>
@@ -533,6 +600,7 @@ function getMountedWrapper({
   vaultRoots?: string[]
   stubs?: any
   isGuest?: boolean
+  folderView?: FolderView
 } = {}) {
   extensionRegistryMock.extensions.value = vaultRoots.length
     ? [
@@ -572,7 +640,8 @@ function getMountedWrapper({
     paginatedResources: ref(files.slice(0, 20)),
     selectedResources: ref(selectedResources),
     areResourcesLoading: ref(loading),
-    storeItems: ref(files)
+    storeItems: ref(files),
+    ...(folderView && { folderView: computed(() => folderView) })
   })
   vi.mocked(useResourcesViewDefaults).mockImplementation(() => resourcesViewDetailsMock)
   const moveResources = vi.fn()
