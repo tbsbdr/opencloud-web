@@ -4,6 +4,7 @@ import {
   useFileActions,
   FileAction
 } from '../../../../src/composables/actions'
+import { ActionExtension, useExtensionRegistry } from '../../../../src/composables/piniaStores'
 import {
   defaultComponentMocks,
   RouteLocation,
@@ -51,6 +52,42 @@ describe('fileActions', () => {
           const actions = getAllOpenWithActions(actionOptions)
           const editorActions = actions.filter((a) => a.name?.toString().startsWith('editor-'))
           expect(editorActions.length).toBeFalsy()
+        }
+      })
+    })
+  })
+  describe('preferred actions', () => {
+    const getPreferredAction = (isVisible: boolean) =>
+      mock<FileAction>({ name: 'preferred', isVisible: () => isVisible })
+
+    it('rank above the apps, also above those with priority', () => {
+      getWrapper({
+        preferredActions: [getPreferredAction(true)],
+        hasPriority: true,
+        setup: ({ getAllOpenWithActions, getDefaultAction }) => {
+          expect(getDefaultAction(actionOptions).name).toEqual('preferred')
+          expect(getAllOpenWithActions(actionOptions).map(({ name }) => name)).toEqual([
+            'preferred',
+            'editor-text-editor',
+            'editor-external'
+          ])
+        }
+      })
+    })
+    it('leave the resource to the apps when they are not visible for it', () => {
+      getWrapper({
+        preferredActions: [getPreferredAction(false)],
+        setup: ({ getDefaultAction }) => {
+          expect(getDefaultAction(actionOptions).name).toEqual('editor-text-editor')
+        }
+      })
+    })
+    it('have to ask for the extension point', () => {
+      getWrapper({
+        preferredActions: [getPreferredAction(true)],
+        extensionPointIds: null,
+        setup: ({ getDefaultAction }) => {
+          expect(getDefaultAction(actionOptions).name).toEqual('editor-text-editor')
         }
       })
     })
@@ -205,7 +242,17 @@ describe('fileActions', () => {
   })
 })
 
-function getWrapper({ setup }: { setup: (instance: ReturnType<typeof useFileActions>) => void }) {
+function getWrapper({
+  setup,
+  preferredActions = [],
+  hasPriority = false,
+  extensionPointIds = ['global.files.default-action']
+}: {
+  setup: (instance: ReturnType<typeof useFileActions>) => void
+  preferredActions?: FileAction[]
+  hasPriority?: boolean
+  extensionPointIds?: string[]
+}) {
   const mocks = {
     ...defaultComponentMocks({
       currentRoute: mock<RouteLocation>({ name: 'files-spaces-generic', path: '/files' })
@@ -215,6 +262,17 @@ function getWrapper({ setup }: { setup: (instance: ReturnType<typeof useFileActi
     mocks,
     wrapper: getComposableWrapper(
       () => {
+        const { registerExtensions } = useExtensionRegistry()
+        registerExtensions(
+          computed(() =>
+            preferredActions.map((action): ActionExtension => ({
+              id: `test.${action.name}`,
+              type: 'action',
+              extensionPointIds,
+              action
+            }))
+          )
+        )
         const instance = useFileActions()
         setup(instance)
       },
@@ -223,6 +281,7 @@ function getWrapper({ setup }: { setup: (instance: ReturnType<typeof useFileActi
         provide: mocks,
         pluginOptions: {
           piniaOptions: {
+            stubActions: false,
             appsState: {
               apps: {
                 'text-editor': {
@@ -254,7 +313,7 @@ function getWrapper({ setup }: { setup: (instance: ReturnType<typeof useFileActi
                 {
                   app: 'text-editor',
                   extension: 'txt',
-                  hasPriority: false
+                  hasPriority
                 },
                 {
                   app: 'external',

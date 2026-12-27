@@ -55,6 +55,19 @@ export const useFileActions = () => {
     getExtensionActions('global.files.default-action-fallback')
   )
 
+  // An extension without extension points applies to all of them. It must not take over how files
+  // open by accident, so only the ones that ask for this one count.
+  const preferredActions = computed<FileAction[]>(() =>
+    (
+      requestExtensions<ActionExtension>({
+        id: 'global.files.default-action',
+        extensionType: 'action'
+      }) || []
+    )
+      .filter(({ extensionPointIds }) => !!extensionPointIds)
+      .map(({ action }) => action)
+  )
+
   const editorActions = computed(() => {
     if (unref(isEmbedModeEnabled)) {
       return []
@@ -227,9 +240,12 @@ export const useFileActions = () => {
   const getAllOpenWithActions = (options: GetFileActionsOptions) => {
     // Editor actions rank above the registry actions: an app that claims a
     // file or folder type is more specific than the generic openers.
-    return [...unref(editorActions), ...unref(primaryExtensionActions)]
+    const actions = [...unref(editorActions), ...unref(primaryExtensionActions)]
       .filter((action: FileAction) => action.isVisible(options))
       .sort((a, b) => Number(b.hasPriority) - Number(a.hasPriority))
+
+    // Preferred actions rank above all apps, also above those with priority.
+    return [...unref(preferredActions).filter(({ isVisible }) => isVisible(options)), ...actions]
   }
 
   return {

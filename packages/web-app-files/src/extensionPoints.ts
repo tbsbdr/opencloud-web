@@ -38,6 +38,15 @@ export const contextActionsExtensionPoint: ExtensionPoint<ActionExtension> = {
   extensionType: 'action',
   multiple: true
 }
+/**
+ * Actions that open a file or folder instead of the app registered for it, as long as they are
+ * visible for it. The apps stay available in the menus.
+ */
+const defaultActionExtensionPoint: ExtensionPoint<ActionExtension> = {
+  id: 'global.files.default-action',
+  extensionType: 'action',
+  multiple: true
+}
 export const defaultActionFallbackExtensionPoint: ExtensionPoint<ActionExtension> = {
   id: 'global.files.default-action-fallback',
   extensionType: 'action'
@@ -138,6 +147,7 @@ export const extensionPoints = () => {
       trashQuickActionsExtensionPoint,
       batchActionsExtensionPoint,
       contextActionsExtensionPoint,
+      defaultActionExtensionPoint,
       defaultActionFallbackExtensionPoint,
       resourceTableActionsExtensionPoint,
       fileSideBarExtensionPoint,
