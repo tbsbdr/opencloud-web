@@ -1,6 +1,6 @@
 import { shallowMount } from '@vue/test-utils'
 import { defineComponent, nextTick } from 'vue'
-import { useAppHeader } from '@opencloud-eu/web-pkg'
+import { useAppHeader, useFocusMode } from '@opencloud-eu/web-pkg'
 import ApplicationLayout from '../../../src/layouts/ApplicationLayout.vue'
 
 const mockState = vi.hoisted(() => ({
@@ -12,8 +12,10 @@ const mockState = vi.hoisted(() => ({
 vi.mock('@opencloud-eu/web-pkg', async () => {
   const { computed, defineComponent, ref } = await import('vue')
   const isHeaderHidden = ref(false)
+  const isFocusMode = ref(false)
 
   return {
+    useFocusMode: () => ({ isFocusMode, enterFocusMode: () => (isFocusMode.value = true) }),
     useAppHeader: () => ({
       isHeaderHidden,
       showHeader: () => (isHeaderHidden.value = false),
@@ -125,6 +127,14 @@ describe('Application layout', () => {
 
     await header.trigger('focusin')
     expect(header.attributes('style') ?? '').not.toContain('margin-top')
+  })
+  it('shows only the content in focus mode', async () => {
+    const wrapper = mountApplication()
+    const header = wrapper.find('#web-content-header')
+    expect(header.attributes('style') ?? '').not.toContain('display: none')
+    useFocusMode().enterFocusMode()
+    await nextTick()
+    expect(header.attributes('style')).toContain('display: none')
   })
   it('tells progress bars the height of the header', () => {
     const wrapper = mountApplication()
