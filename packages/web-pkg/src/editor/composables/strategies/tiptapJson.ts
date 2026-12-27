@@ -33,7 +33,8 @@ import {
   createCodeBlockLowlight,
   createLinkExtension,
   createTableOfContentsExtension,
-  imageFileHandlerExtension
+  imageFileHandlerExtension,
+  LinkCard
 } from '../../extensions'
 import { ContentTypeStrategy, ExtensionsOptions } from './types'
 
@@ -106,6 +107,7 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
           success: $gettext('Success box')
         }
       }),
+      LinkCard,
       CommentMark
     ]
   }
