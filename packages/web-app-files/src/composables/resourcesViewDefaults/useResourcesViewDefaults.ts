@@ -1,4 +1,4 @@
-import { nextTick, computed, unref, Ref, watch, MaybeRef, MaybeRefOrGetter } from 'vue'
+import { nextTick, computed, toValue, unref, Ref, watch, MaybeRef, MaybeRefOrGetter } from 'vue'
 import { fileList } from '../../helpers/ui'
 import {
   usePagination,
@@ -18,7 +18,7 @@ import {
 import { queryItemAsString, useRouteQuery } from '@opencloud-eu/web-pkg'
 import { SortFieldsPreset } from '@opencloud-eu/web-pkg'
 import { Task } from 'vue-concurrency'
-import { isIncomingShareResource, Resource } from '@opencloud-eu/web-client'
+import { isIncomingShareResource, Resource, SpaceResource } from '@opencloud-eu/web-client'
 import { useSelectedResources, SelectedResourcesResult } from '@opencloud-eu/web-pkg'
 import { ReadOnlyRef } from '@opencloud-eu/web-pkg'
 import {
@@ -32,6 +32,8 @@ import { ScrollToResult, useScrollTo } from '@opencloud-eu/web-pkg'
 
 interface ResourcesViewDefaultsOptions<T, U extends any[], R extends Resource = Resource> {
   folderViewExtensionPoint: ExtensionPoint<FolderViewExtension>
+  /** The space the resources are in, for folder views that aren't available in all of them. */
+  space?: MaybeRefOrGetter<SpaceResource>
   loadResourcesTask?: Task<T, U>
   /**
    * Narrows down the resources (e.g. via search or filters) before they get sorted and paginated.
@@ -123,6 +125,7 @@ export const useResourcesViewDefaults = <T extends Resource, TT, TU extends any[
       ...extensionRegistry
         .requestExtensions(options.folderViewExtensionPoint)
         .map((e) => e.folderView)
+        .filter(({ isAvailable }) => isAvailable?.({ space: toValue(options.space) }) ?? true)
     ]
   })
 

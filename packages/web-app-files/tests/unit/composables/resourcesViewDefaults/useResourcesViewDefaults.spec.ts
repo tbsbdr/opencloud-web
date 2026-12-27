@@ -1,12 +1,18 @@
 import { mock } from 'vitest-mock-extended'
 import { flushPromises } from '@vue/test-utils'
 import { Task, useTask } from 'vue-concurrency'
-import { nextTick, Ref, ref, unref } from 'vue'
+import { MaybeRef, nextTick, Ref, ref, unref } from 'vue'
 import { Router } from 'vue-router'
-import { IncomingShareResource, Resource } from '@opencloud-eu/web-client'
+import {
+  IncomingShareResource,
+  isPersonalSpaceResource,
+  Resource,
+  SpaceResource
+} from '@opencloud-eu/web-client'
 import {
   ExtensionPoint,
   filesSortFields,
+  FolderView,
   FolderViewExtension,
   FolderViewModeConstants,
   SortFieldsPreset,
@@ -284,12 +290,48 @@ describe('useResourcesViewDefaults', () => {
       const { result } = getWrapper({
         resources,
         sortFields,
-        folderViews: [FolderViewModeConstants.name.tiles, FolderViewModeConstants.name.table]
+        folderViews: [
+          { name: FolderViewModeConstants.name.tiles },
+          { name: FolderViewModeConstants.name.table }
+        ] as FolderView[]
       })
 
       expect(unref(result.folderView)?.name).toBe(FolderViewModeConstants.name.tiles)
       expect(unref(result.viewMode)).toBe(FolderViewModeConstants.name.tiles)
       expect(unref(result.sortFields)).toEqual(sortFields.tiles)
+    })
+  })
+
+  describe('folder views that are not available everywhere', () => {
+    const folderViews = [
+      { name: 'everywhere' },
+      {
+        name: 'personal-only',
+        isAvailable: ({ space }) => isPersonalSpaceResource(space)
+      }
+    ] as FolderView[]
+
+    beforeEach(() => {
+      window.localStorage.setItem('oc-options_view-mode', 'personal-only')
+    })
+
+    it('shows the preferred view in a space it is available in', () => {
+      const space = mock<SpaceResource>({ driveType: 'personal' })
+      const { result } = getWrapper({ folderViews, space })
+
+      expect(unref(result.viewModes)).toHaveLength(2)
+      expect(unref(result.viewMode)).toBe('personal-only')
+    })
+    it('neither offers nor shows the view in other spaces, and follows a change of the space', async () => {
+      const space = ref(mock<SpaceResource>({ driveType: 'public' }))
+      const { result } = getWrapper({ folderViews, space })
+
+      expect(unref(result.viewModes).map(({ name }) => name)).toEqual(['everywhere'])
+      expect(unref(result.viewMode)).toBe('everywhere')
+
+      space.value = mock<SpaceResource>({ driveType: 'personal' })
+      await nextTick()
+      expect(unref(result.viewMode)).toBe('personal-only')
     })
   })
 
@@ -584,7 +626,8 @@ function getWrapper({
   loadResourcesTask = mock<Task<unknown, unknown[]>>(),
   infiniteScrollResetKey = undefined,
   infiniteScrollResetOn = undefined,
-  folderViews = []
+  folderViews = [],
+  space = undefined
 }: {
   query?: Record<string, string>
   resources?: Resource[]
@@ -595,7 +638,8 @@ function getWrapper({
   router?: Router
   infiniteScrollResetKey?: Ref<unknown>
   infiniteScrollResetOn?: Array<Ref<unknown>>
-  folderViews?: string[]
+  folderViews?: FolderView[]
+  space?: MaybeRef<SpaceResource>
 } = {}) {
   const mocks = {
     ...defaultComponentMocks({
@@ -609,10 +653,11 @@ function getWrapper({
       useResourcesStore().initResourceList({ currentFolder: null, resources })
       useExtensionRegistry().registerExtensions(
         ref(
-          folderViews.map(
-            (name) =>
-              ({ id: name, type: 'folderView', folderView: { name } }) as FolderViewExtension
-          )
+          folderViews.map((folderView): FolderViewExtension => ({
+            id: folderView.name,
+            type: 'folderView',
+            folderView
+          }))
         )
       )
       result = useResourcesViewDefaults({
@@ -620,6 +665,7 @@ function getWrapper({
           id: 'folder-views',
           extensionType: 'folderView'
         }),
+        space,
         loadResourcesTask,
         filterResources,
         sortFields,
