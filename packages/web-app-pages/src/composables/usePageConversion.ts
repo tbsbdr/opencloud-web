@@ -13,6 +13,16 @@ function getText({ type, text, content }: NoteContent): string {
   return text ?? (content ?? []).map(getText).join('')
 }
 
+// links to a section need an id that is stored, the editor only adds it to what it shows
+function addHeadingIds(node: NoteContent): NoteContent {
+  const id = crypto.randomUUID()
+  return {
+    ...node,
+    ...(node.type === 'heading' && { attrs: { ...node.attrs, id, 'data-toc-id': id } }),
+    ...(node.content && { content: node.content.map(addHeadingIds) })
+  }
+}
+
 /** Turns documents of other formats into pages. */
 export function usePageConversion() {
   const { $gettext, current: locale } = useGettext()
@@ -61,7 +71,9 @@ export function usePageConversion() {
     return {
       title: title || fileName.slice(0, -extension.length - 1),
       // the title is above the text anyway, unless it is not all of the heading
-      content: JSON.stringify(heading && title === heading ? { ...note, content } : note)
+      content: JSON.stringify(
+        addHeadingIds(heading && title === heading ? { ...note, content } : note)
+      )
     }
   }
 

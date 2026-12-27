@@ -22,6 +22,9 @@ export const publishPanelName = 'page-publish'
 /** Query item with the file id of the page that is open in the folder of the route. */
 export const pageIdQueryName = 'pageId'
 
+/** Query item with the id of the heading to scroll to, a hash would not survive the login. */
+export const sectionQueryName = 'section'
+
 /** Names of the file that holds the content of its folder, the first one wins. */
 export const indexFileNames = ['_index.ocnote', '_index.md']
 
