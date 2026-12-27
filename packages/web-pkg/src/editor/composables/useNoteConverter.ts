@@ -19,8 +19,10 @@ export function useNoteConverter() {
   function htmlToNote(html: string): JSONContent {
     return generateJSON(html, strategy.extensions())
   }
+  let converter: ReturnType<typeof createMarkdownConverter> | null = null
   function markdownToNote(markdown: string): JSONContent {
-    return createMarkdownConverter(strategy.extensions()).fromMarkdown(markdown)
+    converter ??= createMarkdownConverter(strategy.extensions())
+    return converter.fromMarkdown(markdown)
   }
 
   return { htmlToNote, markdownToNote }

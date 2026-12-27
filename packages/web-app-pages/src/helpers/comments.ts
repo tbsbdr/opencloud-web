@@ -8,6 +8,7 @@ export interface PageComment {
   /** the name at the time of writing */
   author: string
   authorId: string
+  /** Markdown */
   text: string
   /** ISO date */
   at: string

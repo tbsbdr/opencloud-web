@@ -32,6 +32,7 @@ They are in the key `properties` of the note, next to `type` and `content`. The 
 interface PageComment {
   author: string
   authorId: string
+  /** Markdown, bold and lists */
   text: string
   /** ISO date */
   at: string
