@@ -71,6 +71,31 @@ function getSelectedBlock() {
   return selection instanceof NodeSelection ? selection : null
 }
 
+// these work with the text of the block, code has none like in the menu of selected text
+const viewActions = computed(() => {
+  const node = getSelectedBlock()?.node
+  if (!isTextBlock() || node.type.spec.code || !node.textContent) {
+    return []
+  }
+  return (unref(textEditor.state.viewActions) ?? []).map(toBlockAction)
+})
+// runs once the menu is closed, the view may want to have the focus afterwards
+let pendingAction: EditorAction['toolbarAction'] | null = null
+function toBlockAction({ id, title, icon, toolbarAction }: EditorAction) {
+  return {
+    id,
+    title,
+    icon,
+    run: () => {
+      const block = getSelectedBlock()
+      if (block) {
+        unref(textEditor.editor).commands.command(selectText(block.from + 1, block.to - 1))
+        pendingAction = toolbarAction
+      }
+    }
+  }
+}
+
 const blockActions = computed(() => [
   {
     id: 'move-up',
@@ -95,7 +120,8 @@ const blockActions = computed(() => [
     title: $gettext('Delete'),
     icon: 'delete-bin-5',
     run: () => run((chain) => chain.deleteBlock())
-  }
+  },
+  ...unref(viewActions)
 ])
 function run(command: (chain: ChainedCommands) => ChainedCommands) {
   // somebody else may have deleted the block in the meantime
@@ -115,8 +141,11 @@ const textBlocks = [
   'taskList'
 ]
 const listActions = ['bullet-list', 'ordered-list', 'task-list']
+function isTextBlock() {
+  return textBlocks.includes(getSelectedBlock()?.node.type.name)
+}
 const turnIntoActions = computed(() => {
-  if (!textBlocks.includes(getSelectedBlock()?.node.type.name)) {
+  if (!isTextBlock()) {
     return []
   }
   const actions = textEditor.actionGroups().flatMap((group) => group.actions)
@@ -155,8 +184,16 @@ function open(pos: number, anchorElement: HTMLElement) {
 }
 function onClose() {
   emit('close')
+  const editor = unref(textEditor.editor)
+  const action = pendingAction
+  pendingAction = null
+  if (editor && action) {
+    editor.view.focus()
+    action(editor)
+    return
+  }
   const block = getSelectedBlock()
-  const chain = unref(textEditor.editor)?.chain().focus()
+  const chain = editor?.chain().focus()
   // the next letter must not replace the block
   if (block && !block.node.isAtom) {
     chain.command(selectText(block.from + 1))

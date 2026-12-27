@@ -10,6 +10,7 @@ export type {
   TextEditorLinkPanelRequest
 } from './types'
 export { useTextEditor, useContentStrategy, useNoteConverter } from './composables'
+export type { EditorAction } from './composables'
 export type {
   ContentTypeStrategy,
   ContentTypeStrategyOptions,
