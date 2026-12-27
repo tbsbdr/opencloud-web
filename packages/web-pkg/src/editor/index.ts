@@ -17,6 +17,7 @@ export type {
   ExtensionsOptions
 } from './composables/strategies'
 export { makeTiptapYjsAdapter } from './yjsAdapter'
+export { type NoteProperties, parseNoteProperties } from './noteProperties'
 export { default as TextEditorProvider } from './components/TextEditorProvider.vue'
 export { default as TextEditorContent } from './components/TextEditorContent.vue'
 export { default as TextEditorViewer } from './components/TextEditorViewer.vue'

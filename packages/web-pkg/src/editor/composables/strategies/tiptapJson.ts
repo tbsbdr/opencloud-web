@@ -38,7 +38,8 @@ import {
   imageFileHandlerExtension,
   LinkCard
 } from '../../extensions'
-import { ContentTypeStrategy, ExtensionsOptions } from './types'
+import { parseNoteProperties } from '../../noteProperties'
+import { ContentTypeStrategy, ExtensionsOptions, SerializeOptions } from './types'
 
 export const useStrategyTiptapJson = (editorState: TextEditorState): ContentTypeStrategy => {
   const { $gettext } = useGettext()
@@ -47,8 +48,11 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
     return 'json'
   }
 
-  const serialize = (doc: ProseMirrorNode): string => {
-    return JSON.stringify(doc.toJSON())
+  const serialize = (doc: ProseMirrorNode, { properties = {} }: SerializeOptions = {}): string => {
+    return JSON.stringify({
+      ...doc.toJSON(),
+      ...(Object.keys(properties).length && { properties })
+    })
   }
 
   const deserialize = (content: string): string => {
@@ -276,6 +280,7 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
     editorContentType,
     serialize,
     deserialize,
+    parseProperties: parseNoteProperties,
     extensions,
     editorActionGroups
   }

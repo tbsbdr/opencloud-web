@@ -19,7 +19,7 @@ import type { Awareness } from 'y-protocols/awareness'
 import type { ShallowRef } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
-import { UndoManager } from 'yjs'
+import { Doc, UndoManager } from 'yjs'
 import { debounce } from 'lodash-es'
 import { useGettext } from 'vue3-gettext'
 import type { Resource } from '@opencloud-eu/web-client'
@@ -30,6 +30,7 @@ import type {
   TextEditorState
 } from '../types'
 import { DEFAULT_YDOC_FRAGMENT } from '../types'
+import { getYdocProperties, getYdocPropertiesMap, setYdocProperties } from '../noteProperties'
 import { getYdocFinalNewline, setYdocFinalNewline } from '../yjsAdapter'
 import type { EditorAction, EditorActionGroup } from './useEditorActions'
 import { BlockCommands, LinkSuggestions, Mentions, SlashCommands } from '../extensions'
@@ -136,9 +137,37 @@ export function useTextEditor(options: TextEditorOptions): TextEditorInstance {
   // the strategy keeps what the last deserialized content had.
   let finalNewline: boolean | undefined
 
+  // without a shared doc they are in one of their own
+  const propertiesDoc = options.ydoc ?? new Doc()
+  const propertiesMap = getYdocPropertiesMap(propertiesDoc, yjsFragment)
+  const properties = shallowRef(getYdocProperties(propertiesDoc, yjsFragment))
+  function syncProperties() {
+    properties.value = getYdocProperties(propertiesDoc, yjsFragment)
+  }
+  propertiesMap.observe(syncProperties)
+
+  function setProperty(name: string, value: unknown): void {
+    if (value === undefined) {
+      propertiesMap.delete(name)
+    } else {
+      propertiesMap.set(name, value)
+    }
+    if (unref(editor) && options.onUpdate) {
+      debouncedUpdate(unref(editor))
+    }
+  }
+
+  function loadProperties(content: string): void {
+    const loaded = strategy.parseProperties?.(content)
+    if (loaded) {
+      setYdocProperties(propertiesDoc, loaded, yjsFragment)
+    }
+  }
+
   function serialize(doc: ProseMirrorNode): string {
     return strategy.serialize(doc, {
-      finalNewline: options.ydoc ? getYdocFinalNewline(options.ydoc, yjsFragment) : finalNewline
+      finalNewline: options.ydoc ? getYdocFinalNewline(options.ydoc, yjsFragment) : finalNewline,
+      properties: unref(properties)
     })
   }
 
@@ -203,6 +232,10 @@ export function useTextEditor(options: TextEditorOptions): TextEditorInstance {
     extensions.push(
       Placeholder.configure({ placeholder: options.placeholder }) as (typeof extensions)[number]
     )
+  }
+
+  if (!options.ydoc && unref(options.modelValue)) {
+    loadProperties(unref(options.modelValue))
   }
 
   // useEditor returns ShallowRef<Editor | undefined>; we cast to ShallowRef<Editor | null>
@@ -308,6 +341,7 @@ export function useTextEditor(options: TextEditorOptions): TextEditorInstance {
       setContentOptions.contentType = strategy.editorContentType()
     }
     editor.value.commands.setContent(content, setContentOptions)
+    loadProperties(value)
   }
 
   const isEmpty = computed(() => editor.value?.isEmpty ?? true)
@@ -323,6 +357,7 @@ export function useTextEditor(options: TextEditorOptions): TextEditorInstance {
 
   const destroy = (): void => {
     debouncedUpdate.flush()
+    propertiesMap.unobserve(syncProperties)
     editor.value?.destroy()
     editor.value = null
     state.linkPanel.value = null
@@ -357,6 +392,9 @@ export function useTextEditor(options: TextEditorOptions): TextEditorInstance {
     getContent,
     setContent,
     setFinalNewline,
+    properties,
+    hasProperties: !!strategy.parseProperties,
+    setProperty,
     isEmpty,
     isFocused,
     focus,
