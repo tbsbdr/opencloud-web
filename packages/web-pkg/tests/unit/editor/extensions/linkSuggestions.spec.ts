@@ -1,9 +1,10 @@
+import { flushPromises } from '@vue/test-utils'
 import { Editor } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import type { Resource } from '@opencloud-eu/web-client'
 import { LinkSuggestions } from '../../../../src/editor/extensions/linkSuggestions'
 import { LinkSuggestionPluginKey } from '../../../../src/editor/extensions/linkSuggestionKey'
-import type { LinkSuggestion } from '../../../../src/editor/types'
+import type { LinkSuggestion, LinkSuggestionTarget } from '../../../../src/editor/types'
 
 let menuProps: { command: (item: LinkSuggestion) => void }
 
@@ -24,7 +25,7 @@ const plan: LinkSuggestion = {
   id: '1',
   label: 'Plan',
   description: 'Projects',
-  href: 'https://cloud/f/1',
+  getLink: () => ({ text: 'Plan', href: 'https://cloud/f/1' }),
   resource: {} as Resource
 }
 
@@ -69,14 +70,49 @@ describe('LinkSuggestions', () => {
     expect(getItems.mock.calls).toEqual([['pla']])
     editor.destroy()
   })
-  it('replaces the brackets with the link', () => {
+  it('replaces the brackets with the link', async () => {
     const { editor } = createEditor()
     editor.commands.insertContent('see [[pl')
     menuProps.command(plan)
+    await flushPromises()
     const [see, link, blank] = editor.state.doc.firstChild.children
     expect([see.text, link.text, blank.text]).toEqual(['see ', 'Plan', ' '])
-    expect(link.marks[0].attrs.href).toBe(plan.href)
+    expect(link.marks[0].attrs.href).toBe('https://cloud/f/1')
     expect(blank.marks).toHaveLength(0)
+    editor.destroy()
+  })
+  it('finds the brackets again when the text changed in the meantime', async () => {
+    const { editor } = createEditor()
+    let resolve: (link: LinkSuggestionTarget) => void
+    editor.commands.insertContent('see [[pl')
+    menuProps.command({ ...plan, getLink: () => new Promise((r) => (resolve = r)) })
+    expect(isActive(editor)).toBe(false)
+    expect(editor.storage.linkSuggestions.pendingLinks).toBe(1)
+    editor.commands.insertContentAt(1, 'Please ')
+    resolve({ text: 'Plan', href: 'https://cloud/f/1' })
+    await flushPromises()
+    expect(editor.getText()).toBe('Please see Plan ')
+    expect(editor.storage.linkSuggestions.pendingLinks).toBe(0)
+    editor.destroy()
+  })
+  it('lets the user go on writing', async () => {
+    const { editor } = createEditor()
+    let resolve: (link: LinkSuggestionTarget) => void
+    editor.commands.insertContent('[[pl')
+    menuProps.command({ ...plan, getLink: () => new Promise((r) => (resolve = r)) })
+    editor.commands.insertContent('and')
+    resolve({ text: 'Plan', href: 'https://cloud/f/1' })
+    await flushPromises()
+    editor.commands.insertContent(' more')
+    expect(editor.getText()).toBe('Plan and more')
+    editor.destroy()
+  })
+  it('keeps the text if there is nothing to link to', async () => {
+    const { editor } = createEditor()
+    editor.commands.insertContent('see [[pl')
+    menuProps.command({ ...plan, getLink: () => Promise.resolve(null) })
+    await flushPromises()
+    expect(editor.getText()).toBe('see [[pl')
     editor.destroy()
   })
 })
