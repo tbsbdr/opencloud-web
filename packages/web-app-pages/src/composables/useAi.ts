@@ -12,8 +12,19 @@ export interface AiSettings {
   key: string
 }
 
+/** What the service answered instead of a text, e.g. that it doesn't know the model or the key. */
+export class AiServiceError extends Error {}
+
 // local models take their time
 const timeout = 3 * 60 * 1000
+
+async function getReason(response: Response) {
+  const body = await response.json().catch((): null => null)
+  // most services wrap it, some don't
+  const reason = body?.error?.message ?? body?.error ?? body?.message
+  const text = typeof reason === 'string' ? reason : response.statusText
+  return [response.status, text.slice(0, 200)].filter(Boolean).join(': ')
+}
 
 /**
  * The user's own AI service. Requests go straight from the browser to it. The settings, key
@@ -53,7 +64,7 @@ export function useAi() {
       signal: AbortSignal.timeout(timeout)
     })
     if (!response.ok) {
-      throw new Error(`${response.status} ${response.statusText}`)
+      throw new AiServiceError(await getReason(response))
     }
     const answer = (await response.json())?.choices?.[0]?.message?.content
     if (typeof answer !== 'string' || !answer.trim()) {

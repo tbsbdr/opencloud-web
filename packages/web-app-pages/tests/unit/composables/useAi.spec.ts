@@ -1,6 +1,6 @@
 import { nextTick, unref } from 'vue'
 import { defaultComponentMocks, getComposableWrapper } from '@opencloud-eu/web-test-helpers'
-import { type AiSettings, useAi } from '../../../src/composables/useAi'
+import { type AiSettings, AiServiceError, useAi } from '../../../src/composables/useAi'
 
 const settings = { url: 'http://localhost:11434/v1/', model: 'llama3.2', key: '' }
 const createAnswer = (content: unknown) =>
@@ -42,6 +42,15 @@ describe('useAi', () => {
   ])('throws for $name', async ({ response }) => {
     fetch.mockResolvedValue(response)
     await expect(setup({ settings }).chat('a', 'b')).rejects.toThrow()
+  })
+  it.each([
+    { body: '{"error":{"message":"No such model"}}', expected: '404: No such model' },
+    { body: '{"error":"No such model"}', expected: '404: No such model' },
+    { body: '<html></html>', expected: '404: Not Found' }
+  ])('tells why the service refused with $body', async ({ body, expected }) => {
+    fetch.mockResolvedValue(new Response(body, { status: 404, statusText: 'Not Found' }))
+    const answer = setup({ settings }).chat('a', 'b')
+    await expect(answer).rejects.toThrow(new AiServiceError(expected))
   })
   it('keeps the settings of each account for itself', async () => {
     const own = setup({ userId: 'ada' })
