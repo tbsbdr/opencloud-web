@@ -881,6 +881,19 @@ export function useEditorActions(state: TextEditorState) {
   const calloutSuccess = () =>
     callout('success', { title: $gettext('Success box'), icon: 'checkbox-circle-line' })
 
+  const details = (): EditorAction => ({
+    id: 'details',
+    title: $gettext('Collapsible section'),
+    description: $gettext('Title with content that folds away'),
+    icon: 'arrow-right-s-line',
+    keywords: ['toggle', 'details', 'collapse', 'accordion'],
+    toolbarAction: (editor) => editor.chain().focus().insertDetails().run(),
+    slashCommandAction: ({ editor, range }) => {
+      editor.chain().focus().deleteRange(range).insertDetails().run()
+    },
+    showInToolbar: false
+  })
+
   // Frontmatter actions
   const hasFrontmatter = (editor: Editor) => {
     return editor.state.doc.firstChild?.type.name === 'frontmatter'
@@ -1144,6 +1157,7 @@ export function useEditorActions(state: TextEditorState) {
     calloutInfo,
     calloutWarning,
     calloutSuccess,
+    details,
     frontmatter,
     // Table
     createTable,
