@@ -1,6 +1,6 @@
 import type { Icon } from '@opencloud-eu/design-system/helpers'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
-import { Component } from 'vue'
+import { Component, Ref } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
 export type FolderView = {
@@ -51,6 +51,31 @@ export type NavTreeNode = {
   parent?: Resource
 }
 
+/** What a folder tree offers an extension that adds something to its rows. */
+export type NavTreeContext = {
+  /** what gets dragged out of the tree right now */
+  dragItem: Ref<Resource | null | undefined>
+  /** what the tree shows of a folder, undefined while it is unknown */
+  getChildren: (space: SpaceResource, path: string) => Resource[] | undefined
+  isExpanded: (node: NavTreeNode) => boolean
+  /** loads a folder the trees know again */
+  refreshFolder: (space: SpaceResource, path: string) => void
+  /** tells screen readers */
+  announce: (message: string) => void
+}
+
+export type NavTreeRows = {
+  /** Attributes and listeners for the row of a node. Gets called once per node. */
+  getRowProps?: (node: NavTreeNode) => Record<string, unknown>
+  /**
+   * Whether the extension takes a drag over the row itself, the tree then leaves it alone. Drags
+   * into folders and uploads work without it.
+   */
+  takesDrag?: (event: DragEvent, node: NavTreeNode) => boolean
+  /** Controls at the end of the row, gets the `node`. */
+  actions?: Component
+}
+
 /** Adds files to the folder trees in the sidebar, which only list folders otherwise. */
 export type NavTree = {
   /** The trees load and show files only while this is true, so it has to be reactive. */
@@ -73,4 +98,6 @@ export type NavTree = {
   sort?: (folder: { spaceId: string; path: string }, children: Resource[]) => Resource[]
   /** An emoji in place of the icon of the resource. Has to be reactive. */
   getIcon?: (node: NavTreeNode) => string | undefined
+  /** Adds something to the rows of a tree, gets called once in the setup of each tree. */
+  setupRows?: (context: NavTreeContext) => NavTreeRows
 }
