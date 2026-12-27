@@ -14,6 +14,7 @@ import { isShareSpaceResource } from '@opencloud-eu/web-client'
 import {
   useAuthStore,
   useEmbeddedAppContext,
+  useFileLinkSuggestions,
   useMentionUsers,
   type YjsEditorSlotProps
 } from '@opencloud-eu/web-pkg'
@@ -23,6 +24,7 @@ import {
   TextEditorContent,
   TextEditorToolbar,
   type ContentType,
+  type TextEditorLinkSuggestionOptions,
   type TextEditorMentionsOptions
 } from '@opencloud-eu/web-pkg/editor'
 import { detectContentType } from './yjs'
@@ -55,6 +57,12 @@ const placeholder = computed(() => {
 })
 
 const mentionsEnabled = authStore.userContextReady && unref(isRichText)
+
+let linkSuggestions: TextEditorLinkSuggestionOptions | undefined
+if (authStore.userContextReady && unref(isRichText)) {
+  const { getLinkSuggestions } = useFileLinkSuggestions({ resource: () => resource })
+  linkSuggestions = { getItems: getLinkSuggestions }
+}
 
 let mentions: TextEditorMentionsOptions | undefined
 if (mentionsEnabled) {
@@ -89,6 +97,7 @@ const textEditor = useTextEditor({
   awareness,
   yjsStatus: () => yjsStatus,
   mentions,
+  linkSuggestions,
   tableOfContents: unref(isRichText)
 })
 
