@@ -35,6 +35,8 @@ export type NavTreeNode = {
   space: SpaceResource
   /** a folder or file, or the space itself for its root */
   resource: Resource
+  /** the folder it is in, none for the root of a space */
+  parent?: Resource
 }
 
 /** Adds files to the folder trees in the sidebar, which only list folders otherwise. */
@@ -45,4 +47,18 @@ export type NavTree = {
   getFileLocation: (node: NavTreeNode) => RouteLocationRaw
   /** Whether the entry is the one open in the main view, undefined leaves that to the tree. */
   isCurrent?: (node: NavTreeNode) => boolean | undefined
+  /**
+   * Gets everything in a folder before the trees show it, also hidden files, e.g. to read an order
+   * from one of them. The trees wait for it.
+   */
+  onFolderLoaded?: (folder: {
+    space: SpaceResource
+    path: string
+    children: Resource[]
+    signal?: AbortSignal
+  }) => Promise<void>
+  /** Sorts what the trees list of a folder, by default folders come first. Has to be reactive. */
+  sort?: (folder: { spaceId: string; path: string }, children: Resource[]) => Resource[]
+  /** An emoji in place of the icon of the resource. Has to be reactive. */
+  getIcon?: (node: NavTreeNode) => string | undefined
 }

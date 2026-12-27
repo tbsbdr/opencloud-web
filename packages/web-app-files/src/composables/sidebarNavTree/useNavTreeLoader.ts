@@ -1,3 +1,4 @@
+import { unref } from 'vue'
 import differenceBy from 'lodash-es/differenceBy'
 import {
   dirname,
@@ -37,7 +38,7 @@ export function useNavTreeLoader() {
   const { $gettext } = useGettext()
   const navTreeStore = useSidebarNavTreeStore()
   const spacesStore = useSpacesStore()
-  const { isListed } = useNavTreeFiles()
+  const { navTree, isListed } = useNavTreeFiles()
 
   // the subfolders the tree lists, and files if an extension lists them, vaults stay out
   async function listSubfolders(
@@ -50,6 +51,7 @@ export function useNavTreeLoader() {
       { path },
       { depth: 1, davProperties, signal }
     )
+    await unref(navTree)?.onFolderLoaded?.({ space, path, children, signal })
     return children.filter((child) => {
       return isListed(child) && !isNavTreeVaultPath(extensionRegistry, space, child.path)
     })
