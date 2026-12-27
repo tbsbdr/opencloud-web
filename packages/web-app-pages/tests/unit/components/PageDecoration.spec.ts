@@ -1,12 +1,17 @@
 import { mock } from 'vitest-mock-extended'
 import { ref, unref } from 'vue'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
-import { useMessages, useModals } from '@opencloud-eu/web-pkg'
+import { getVaultClaim, useMessages, useModals, type VaultClaim } from '@opencloud-eu/web-pkg'
 import { defaultComponentMocks, defaultPlugins, mount } from '@opencloud-eu/web-test-helpers'
+import CoverPicker from '../../../src/components/CoverPicker.vue'
 import PageDecoration from '../../../src/components/PageDecoration.vue'
 import { useFolderMeta } from '../../../src/composables/useFolderMeta'
 import type { FolderMeta } from '../../../src/helpers/folderMeta'
 
+vi.mock('@opencloud-eu/web-pkg', async (importOriginal) => ({
+  ...(await importOriginal<any>()),
+  getVaultClaim: vi.fn()
+}))
 vi.mock('../../../src/composables/useFolderMeta')
 
 const space = mock<SpaceResource>({ id: 'space' })
@@ -70,6 +75,21 @@ describe('PageDecoration', () => {
     await wrapper.find('.pages-remove-icon').trigger('click')
     expect(unref(meta).pages).toEqual({})
     expect(wrapper.find('.pages-icon').exists()).toBe(false)
+  })
+  it('shows a color as cover', () => {
+    const { wrapper } = getWrapper({ pages: { note: { cover: 'color:#cfe6f1' } } })
+    expect(wrapper.find('.pages-cover').attributes('style')).toContain('background-color')
+  })
+  it('stores the chosen cover next to the icon', async () => {
+    const { wrapper, meta } = getWrapper({ pages: { note: { icon: '🚀' } } })
+    await wrapper.findComponent(CoverPicker).vm.$emit('change', 'color:#cfe6f1')
+    expect(unref(meta).pages.note).toEqual({ icon: '🚀', cover: 'color:#cfe6f1' })
+  })
+  it('takes no image for a page in a vault, it would not be encrypted', () => {
+    vi.mocked(getVaultClaim).mockReturnValueOnce({} as VaultClaim)
+    const { wrapper } = getWrapper()
+    expect(wrapper.findComponent(CoverPicker).props('canUpload')).toBe(false)
+    expect(getWrapper().wrapper.findComponent(CoverPicker).props('canUpload')).toBe(true)
   })
   it('tells when it could not be stored', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
