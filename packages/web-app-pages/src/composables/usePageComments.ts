@@ -300,21 +300,15 @@ export function usePageComments({
     iconFillType: 'line',
     toolbarAction: startDraft
   }
-  watch(
-    [() => textEditor(), canWrite],
-    ([instance]) => {
-      if (instance?.state.viewActions) {
-        instance.state.viewActions.value = unref(canWrite) ? [action] : []
-      }
-    },
-    { immediate: true }
-  )
+  /** For the menus of selected text and of blocks. */
+  const actions = computed(() => (unref(canWrite) ? [action] : []))
   onScopeDispose(cancelDraft)
 
   return reactive({
     fileId,
     isAvailable,
     canWrite,
+    actions,
     state,
     activeId,
     draft,

@@ -135,7 +135,7 @@ describe('useMovePage', () => {
     'stays if the open page can not be saved, to $target.name',
     async ({ target }) => {
       const save = vi.fn().mockResolvedValue(false)
-      useOpenPage().openPage.value = { app: null, comments: null, save }
+      useOpenPage().openPage.value = { app: null, comments: null, ai: null, save }
       const { movePageTo, transfer, files } = setup({ pageId: 'p' })
       expect(await movePageTo(space, page, createPlace(target))).toBe(null)
       expect(files.movePage).not.toHaveBeenCalled()

@@ -51,17 +51,17 @@ describe('usePageComments', () => {
       },
       { name: 'a folder without page', file: undefined, space: projectSpace }
     ])('has no comments in $name', async ({ file, space }) => {
-      const { comments, editor, webdav } = setup({ file, space })
+      const { comments, webdav } = setup({ file, space })
       expect(comments.isAvailable).toBe(false)
-      expect(unref(editor.state.viewActions)).toEqual([])
+      expect(comments.actions).toEqual([])
       await comments.load()
       expect(webdav.getFileContents).not.toHaveBeenCalled()
     })
     it('lets users read who can not write', () => {
-      const { comments, editor } = setup({ readonly: true })
+      const { comments } = setup({ readonly: true })
       expect(comments.isAvailable).toBe(true)
       expect(comments.canWrite).toBe(false)
-      expect(unref(editor.state.viewActions)).toEqual([])
+      expect(comments.actions).toEqual([])
     })
   })
 
@@ -330,7 +330,7 @@ function setup({
   )
   function start(from: number, to: number) {
     unref(editor.editor).commands.setTextSelection({ from, to })
-    unref(editor.state.viewActions)[0].toolbarAction(unref(editor.editor))
+    comments.actions[0].toolbarAction(unref(editor.editor))
   }
   const getAnchors = () => findCommentAnchors(unref(editor.editor).state.doc)
   return { comments, editor, file, files, getAnchors, start, webdav }

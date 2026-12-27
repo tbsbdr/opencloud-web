@@ -21,6 +21,7 @@ import { useImportPageAction } from './composables/useImportPageAction'
 import { useIsOpenPage } from './composables/useIsOpenPage'
 import { useOpenPage } from './composables/useOpenPage'
 import { useOpenPageAction } from './composables/useOpenPageAction'
+import { usePageAiAction } from './composables/usePageAiAction'
 import { usePagesMode } from './composables/usePagesMode'
 import { usePagesNavTree } from './composables/usePagesNavTree'
 import { usePagesRoute } from './composables/usePagesRoute'
@@ -54,6 +55,7 @@ export default defineWebApplication({
     const { action: convertToPageAction } = useConvertToPageAction()
     const { action: exportPageAction } = useExportPageAction()
     const { action: importPageAction } = useImportPageAction()
+    const { action: pageAiAction } = usePageAiAction()
     const { getTargets } = useWebsiteTargets()
     const navTree = usePagesNavTree()
     usePagesRoute()
@@ -137,6 +139,12 @@ export default defineWebApplication({
       extensionPointIds: ['global.files.context-actions'],
       action: exportPageAction
     }
+    const pageAi: ActionExtension = {
+      id: `${extensionPrefix}.ai`,
+      type: 'action',
+      extensionPointIds: ['global.files.context-actions'],
+      action: pageAiAction
+    }
     const publish: ActionExtension = {
       id: `${extensionPrefix}.publish`,
       type: 'action',
@@ -166,6 +174,7 @@ export default defineWebApplication({
       importPage,
       convertToPage,
       exportPage,
+      pageAi,
       publish,
       publishPanel
     ])
