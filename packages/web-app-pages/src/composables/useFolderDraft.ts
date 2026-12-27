@@ -157,9 +157,13 @@ export function useFolderDraft({
 
   // moving on now would interrupt the user, e.g. in a menu or while composing a character
   function isBusy() {
-    const { view } = unref(draft.editor)
-    // the text that filters the open slash menu
-    if (view.composing || view.dom.querySelector('.text-editor-slash-filter')) {
+    const { view, storage } = unref(draft.editor)
+    // the text that filters an open menu
+    if (view.composing || view.dom.querySelector('.text-editor-slash-filter, .suggestion')) {
+      return true
+    }
+    // the brackets of a link become the link soon
+    if (storage.linkSuggestions?.pendingLinks) {
       return true
     }
     const active = document.activeElement

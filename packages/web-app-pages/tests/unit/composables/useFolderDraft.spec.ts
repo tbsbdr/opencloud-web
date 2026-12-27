@@ -54,6 +54,23 @@ describe('useFolderDraft', () => {
     expect(chain.setContent).toHaveBeenCalledExactlyOnceWith({ content: ['text'] })
     expect(onDone).toHaveBeenCalledExactlyOnceWith({ reload: false })
   })
+  it('waits for an open menu and for the link it creates', async () => {
+    const { onChange, openApp, onDone, dom, storage } = getWrapper()
+    dom.innerHTML = '<span class="suggestion">[[pl</span>'
+    await onChange()
+    openApp()
+    await vi.advanceTimersByTimeAsync(200)
+    expect(onDone).not.toHaveBeenCalled()
+
+    dom.innerHTML = ''
+    storage.linkSuggestions.pendingLinks = 1
+    await vi.advanceTimersByTimeAsync(200)
+    expect(onDone).not.toHaveBeenCalled()
+
+    storage.linkSuggestions.pendingLinks = 0
+    await vi.advanceTimersByTimeAsync(200)
+    expect(onDone).toHaveBeenCalledOnce()
+  })
   it('adds the content to the page somebody else created meanwhile', async () => {
     const { onChange, openApp, webdav } = getWrapper()
     webdav.putFileContents.mockRejectedValue(httpError(412))
@@ -148,6 +165,7 @@ function getEditor({ isEmpty }: { isEmpty: boolean }) {
     isEmpty,
     chain: () => chain,
     getJSON: () => ({ content: ['text'] }),
+    storage: { linkSuggestions: { pendingLinks: 0 } },
     state: { selection: { from: 1, to: 1 }, doc: { content: { size: 7 } } },
     view: {
       composing: false,
@@ -198,5 +216,7 @@ function getWrapper({ content = 'text' } = {}) {
   function renameFolder(path: string) {
     currentFolder = { ...folder, path }
   }
-  return { ...result, webdav, onDone, openApp, renameFolder, write }
+  const { view, storage } = unref(draft.editor)
+  const { dom } = view
+  return { ...result, webdav, onDone, openApp, renameFolder, write, dom, storage }
 }
