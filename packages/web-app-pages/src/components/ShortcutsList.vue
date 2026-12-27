@@ -41,6 +41,7 @@ const shortcuts = [
   { keys: ['```'], title: $gettext('Code block') },
   { keys: ['---'], title: $gettext('Divider') },
   { keys: [`${mod}B`, `${mod}I`, `${mod}U`], title: $gettext('Bold, italic, underline') },
+  { keys: [`${alt}F10`], title: $gettext('Go to the toolbar of the selected text') },
   { keys: [`${alt}${shift}↑`, `${alt}${shift}↓`], title: $gettext('Move block') },
   { keys: [`${mod}D`], title: $gettext('Duplicate block') },
   { keys: [`${mod}Z`, `${mod}${shift}Z`], title: $gettext('Undo, redo') },
