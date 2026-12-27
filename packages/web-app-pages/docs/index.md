@@ -22,7 +22,6 @@ license: AGPL-3.0
 - [7. A website is a public link](adr/0007-website-is-a-public-link.md) - Publishing creates a normal public link with read access, and a route of the app shows it as a website.
 - [8. Users connect their own AI service](adr/0008-own-ai-service.md) - The browser talks directly to an OpenAI-compatible service, with settings that stay in this browser.
 - [9. AI suggests, people decide who can see a page](adr/0009-people-decide.md) - Answers of the AI service are checked, changes can be undone, and nothing moves to a shared place without a click.
-- [10. Moving a page to another space copies it](adr/0010-moving-between-spaces-copies.md) - Files can not be moved between spaces, so the page gets copied and the original goes to the trash.
 
 # Keeping this up to date
 
