@@ -54,6 +54,7 @@ export function useSubpages() {
     showErrorMessage({ title, errors: [error] })
   }
 
+  /** Leaves the open page for a new one, which `create` resolves. Tells if that fails. */
   async function createAndOpen(space: SpaceResource, create: () => Promise<Resource>) {
     try {
       if (await saveOpenPage()) {
@@ -137,5 +138,5 @@ export function useSubpages() {
     }
   }
 
-  return { canHaveSubpages, addSubpage, insertPage, nestPage }
+  return { canHaveSubpages, createAndOpen, addSubpage, insertPage, nestPage }
 }
