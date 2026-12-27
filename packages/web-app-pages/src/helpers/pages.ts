@@ -1,4 +1,9 @@
-import { dirname, Resource, SpaceResource } from '@opencloud-eu/web-client'
+import {
+  dirname,
+  extractNameWithoutExtension,
+  Resource,
+  SpaceResource
+} from '@opencloud-eu/web-client'
 import { createFileRouteOptions, createLocationSpaces } from '@opencloud-eu/web-pkg'
 
 /** Name of the folder view. */
@@ -40,6 +45,13 @@ export function isNoteName(name: string) {
 
 export function isTextPageName(name: string) {
   return textPageExtensions.has(getExtension(name))
+}
+
+/** Other formats keep their extension, it tells what opens. */
+export function getPageName(resource: Resource) {
+  return !resource.isFolder && isTextPageName(resource.name)
+    ? extractNameWithoutExtension(resource)
+    : resource.name
 }
 
 export function isIndexFile({ isFolder, name }: Pick<Resource, 'isFolder' | 'name'>) {

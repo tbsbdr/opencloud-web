@@ -1,6 +1,11 @@
 import { mock } from 'vitest-mock-extended'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
-import { createPageLocation, findIndexFile, isPageFile } from '../../../src/helpers/pages'
+import {
+  createPageLocation,
+  findIndexFile,
+  getPageName,
+  isPageFile
+} from '../../../src/helpers/pages'
 
 function getFile(name: string, isFolder = false) {
   return mock<Resource>({ name, isFolder })
@@ -37,5 +42,15 @@ describe('pages', () => {
       const index = { ...page, path: '/wiki/_index.md', name: '_index.md' }
       expect(createPageLocation(space, index as Resource).query).not.toHaveProperty('pageId')
     })
+  })
+})
+
+describe('getPageName', () => {
+  it.each([
+    { resource: { name: 'a.b.ocnote', extension: 'ocnote' }, expected: 'a.b' },
+    { resource: { name: 'a.pdf', extension: 'pdf' }, expected: 'a.pdf' },
+    { resource: { name: 'v1.md', isFolder: true }, expected: 'v1.md' }
+  ])('names $resource.name $expected', ({ resource, expected }) => {
+    expect(getPageName(resource as Resource)).toBe(expected)
   })
 })
