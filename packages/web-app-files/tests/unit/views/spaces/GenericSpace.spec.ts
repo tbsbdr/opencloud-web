@@ -139,6 +139,43 @@ describe('GenericSpace view', () => {
       expect(mocks.$uppyService.addFiles).not.toHaveBeenCalled()
     })
   })
+  describe('folder view with an open file', () => {
+    const file = mock<Resource>({ id: 'file', name: 'note.md', extension: 'md' })
+    const folderView: FolderView = {
+      name: 'full-view',
+      label: 'Full view',
+      icon: { name: 'book-open' },
+      component: markRaw(defineComponent({ template: '<div />' })),
+      layout: 'full',
+      getOpenFile: () => file,
+      queryItems: ['open']
+    }
+    const currentRoute = {
+      name: 'files-spaces-generic',
+      path: '/',
+      query: { open: 'file', fileId: 'folder' }
+    }
+
+    it('ends the breadcrumbs with the file and its actions', () => {
+      const { wrapper } = getMountedWrapper({ folderView })
+      const props = wrapper.findComponent<typeof AppBar>('app-bar-stub').props()
+      expect(props.breadcrumbs.at(-1)).toMatchObject({ id: 'file', allowContextActions: true })
+      expect(props.breadcrumbsContextActionsItems).toEqual([file])
+    })
+    it('names the file in the document title', () => {
+      const publishSpy = vi.spyOn(eventBus, 'publish')
+      getMountedWrapper({ folderView })
+      expect(publishSpy).toHaveBeenCalledWith(
+        'runtime.documentTitle.changed',
+        expect.objectContaining({ shortDocumentTitle: 'note.md - Personal space' })
+      )
+    })
+    it('leaves the query items of the view out of the breadcrumbs', () => {
+      const { wrapper } = getMountedWrapper({ folderView, currentRoute })
+      const { breadcrumbs } = wrapper.findComponent<typeof AppBar>('app-bar-stub').props()
+      expect((breadcrumbs[0].to as RouteLocation).query).not.toHaveProperty('open')
+    })
+  })
   it('uploads pasted files', () => {
     const { mocks } = getMountedWrapper({ currentFolder: writableFolder })
     pasteFile()
