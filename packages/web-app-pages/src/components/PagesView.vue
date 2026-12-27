@@ -117,6 +117,7 @@ import ReadOnlyBar from './ReadOnlyBar.vue'
 import TemplatePicker from './TemplatePicker.vue'
 import { useCurrentPage } from '../composables/useCurrentPage'
 import { useFileDrop } from '../composables/useFileDrop'
+import { useHoldPage } from '../composables/useHoldPage'
 import { useMovePage } from '../composables/useMovePage'
 import { useOpenPage } from '../composables/useOpenPage'
 import { usePageComments } from '../composables/usePageComments'
@@ -142,6 +143,7 @@ const { pageId, page } = useCurrentPage({
   resources: () => resources,
   isLoading: () => isLoading
 })
+useHoldPage(pageId)
 watch(() => unref(page)?.id, showHeader)
 
 const resourcesStore = useResourcesStore()
