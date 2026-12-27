@@ -23,6 +23,11 @@ export type FolderView = {
    *    files itself.
    */
   layout?: 'list' | 'full'
+  /**
+   * Gets called before the user switches to another view, e.g. to save. Resolves to false if the
+   * view has to stay. Navigations are up to the route guards of the component.
+   */
+  confirmLeave?: () => Promise<boolean>
 }
 
 /** An entry of the folder trees in the sidebar and the space it is shown in. */

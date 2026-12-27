@@ -5,6 +5,7 @@ import {
   RouteLocation,
   PartialComponentProps
 } from '@opencloud-eu/web-test-helpers'
+import { flushPromises } from '@vue/test-utils'
 import { mock } from 'vitest-mock-extended'
 import ViewOptions from '../../../src/components/ViewOptions.vue'
 import ViewModeSwitch from '../../../src/components/ViewModeSwitch.vue'
@@ -218,6 +219,22 @@ describe('ViewOptions component', () => {
         FolderViewModeConstants.name.table
       )
     })
+    it.each([
+      { canLeave: true, expected: FolderViewModeConstants.name.table },
+      { canLeave: false, expected: FolderViewModeConstants.name.tiles }
+    ])('asks the current view before switching (allowed: $canLeave)', async (options) => {
+      const [current, other] = getTileViewModes()
+      const confirmLeave = vi.fn().mockResolvedValue(options.canLeave)
+      const { wrapper } = getWrapper({
+        props: { viewModes: [{ ...current, confirmLeave }, other] },
+        viewMode: current.name
+      })
+      wrapper.findComponent(ViewModeSwitch).vm.$emit('select', other)
+      await flushPromises()
+
+      expect(confirmLeave).toHaveBeenCalledTimes(1)
+      expect(wrapper.findComponent(ViewModeSwitch).props('currentViewMode')).toBe(options.expected)
+    })
     it('selects the first view mode if the stored one is unknown', () => {
       const { wrapper } = getWrapper({
         props: { viewModes: getTileViewModes() },
@@ -275,16 +292,18 @@ describe('ViewOptions component', () => {
 
 function getTileViewModes(): FolderView[] {
   return [
-    mock<FolderView>({
+    {
       name: FolderViewModeConstants.name.tiles,
       label: 'Tiles view',
-      icon: { name: 'app-1', fillType: 'none' }
-    }),
-    mock<FolderView>({
+      icon: { name: 'app-1', fillType: 'none' },
+      component: { template: '<div />' }
+    },
+    {
       name: FolderViewModeConstants.name.table,
       label: 'Table view',
-      icon: { name: 'app-2', fillType: 'none' }
-    })
+      icon: { name: 'app-2', fillType: 'none' },
+      component: { template: '<div />' }
+    }
   ]
 }
 
