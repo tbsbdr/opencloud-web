@@ -1,12 +1,10 @@
 import { ref } from 'vue'
 import { useGettext } from 'vue3-gettext'
-import { HttpError, SpaceResource, urlJoin } from '@opencloud-eu/web-client'
+import { SpaceResource, urlJoin } from '@opencloud-eu/web-client'
 import { useClientService, useMessages } from '@opencloud-eu/web-pkg'
 import type { PageMeta } from '../helpers/folderMeta'
+import { assetsPath, useAssetsFolder } from './useAssetsFolder'
 import { useCoverStyle } from './useCoverStyle'
-
-/** In the root of a space, so a page finds its cover wherever it moves in the space. */
-const assetsPath = '/.pages'
 
 /** The cover of a page, a color or an image. */
 export function usePageCover({
@@ -21,25 +19,15 @@ export function usePageCover({
   const { $gettext } = useGettext()
   const { webdav } = useClientService()
   const { showErrorMessage } = useMessages()
+  const { ensureAssetsFolder } = useAssetsFolder()
 
   const { coverStyle } = useCoverStyle({ space, cover: () => meta().cover })
-
-  async function ensureAssetsFolder() {
-    try {
-      await webdav.createFolder(space(), { path: assetsPath, fetchFolder: false })
-    } catch (error) {
-      const isThere = error instanceof HttpError && error.statusCode === 405
-      if (!isThere) {
-        throw error
-      }
-    }
-  }
 
   const isUploading = ref(false)
   async function uploadCover(file: File) {
     isUploading.value = true
     try {
-      await ensureAssetsFolder()
+      await ensureAssetsFolder(space())
       const image = await webdav.putFileContents(space(), {
         path: urlJoin(assetsPath, `cover-${Date.now()}.${file.name.split('.').pop()}`),
         content: await file.arrayBuffer(),

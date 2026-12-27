@@ -1,7 +1,7 @@
 import { mock } from 'vitest-mock-extended'
 import { computed, defineComponent, nextTick, ref, shallowRef, unref } from 'vue'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
-import { type FileAction, useFileActions } from '@opencloud-eu/web-pkg'
+import { type FileAction, useFileActions, useResourcesStore } from '@opencloud-eu/web-pkg'
 import {
   defaultComponentMocks,
   defaultPlugins,
@@ -120,6 +120,14 @@ describe('PagesView', () => {
   it('explains nothing while the folder loads', () => {
     const { wrapper } = getWrapper({ isLoading: true })
     expect(wrapper.find('#files-page-message').exists()).toBe(false)
+  })
+  it('lets the sidebar show a folder without a page', () => {
+    getWrapper({ canUpload: true })
+    expect(useResourcesStore().resetSelection).toHaveBeenCalledTimes(1)
+  })
+  it('leaves the selection to the app of a page', () => {
+    getWrapper({ page: note, canUpload: true })
+    expect(useResourcesStore().resetSelection).not.toHaveBeenCalled()
   })
   it('tells what is open', async () => {
     const { wrapper } = getWrapper({ page: note, action: 'editor-text-editor' })

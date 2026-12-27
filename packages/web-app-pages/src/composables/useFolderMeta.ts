@@ -1,11 +1,10 @@
 import cloneDeep from 'lodash-es/cloneDeep'
 import { ref, unref } from 'vue'
-import { HttpError, SpaceResource, urlJoin } from '@opencloud-eu/web-client'
-import { useClientService } from '@opencloud-eu/web-pkg'
+import { SpaceResource, urlJoin } from '@opencloud-eu/web-client'
 import { FolderMeta, folderMetaFileName, parseFolderMeta } from '../helpers/folderMeta'
 import { normalizePath } from '../helpers/path'
+import { useJsonFile } from './useJsonFile'
 
-const maxAttempts = 4
 const emptyMeta: Readonly<FolderMeta> = Object.freeze({ order: [], pages: {} })
 
 // shared by everything that shows pages, by space and folder
@@ -19,26 +18,19 @@ function getKey(spaceId: string, path: string) {
 
 /** The manual order and the icons of the pages in a folder. This is the only place that knows them. */
 export function useFolderMeta() {
-  const { webdav } = useClientService()
+  const { readJson, changeJson } = useJsonFile()
 
   /** What is known about a folder, empty before it got loaded. Reactive. */
   function getMeta(spaceId: string, path: string): Readonly<FolderMeta> {
     return unref(metas)[getKey(spaceId, path)] ?? emptyMeta
   }
 
-  async function readMeta(space: SpaceResource, path: string, signal?: AbortSignal) {
-    try {
-      const { body, headers } = await webdav.getFileContents(
-        space,
-        { path: urlJoin(path, folderMetaFileName) },
-        { signal }
-      )
-      return { meta: parseFolderMeta(body), etag: headers.ETag as string }
-    } catch (error) {
-      if (error instanceof HttpError && error.statusCode === 404) {
-        return { meta: cloneDeep(emptyMeta), etag: '' }
-      }
-      throw error
+  function getFile(space: SpaceResource, path: string) {
+    return {
+      space,
+      path: urlJoin(path, folderMetaFileName),
+      parse: parseFolderMeta,
+      createEmpty: () => cloneDeep(emptyMeta) as FolderMeta
     }
   }
 
@@ -52,7 +44,7 @@ export function useFolderMeta() {
     let meta: FolderMeta = cloneDeep(emptyMeta)
     if (exists) {
       try {
-        meta = (await readMeta(space, path, signal)).meta
+        meta = (await readJson(getFile(space, path), { signal })).data
       } catch (error) {
         if (signal?.aborted) {
           return
@@ -63,31 +55,6 @@ export function useFolderMeta() {
     // a change that is about to be written is newer
     if (!writes.has(key)) {
       metas.value[key] = meta
-    }
-  }
-
-  // changes what is stored now, so the changes of others stay
-  async function writeChange(
-    space: SpaceResource,
-    path: string,
-    change: (meta: FolderMeta) => void
-  ) {
-    for (let attempt = 1; ; attempt++) {
-      const { meta, etag } = await readMeta(space, path)
-      change(meta)
-      try {
-        await webdav.putFileContents(space, {
-          path: urlJoin(path, folderMetaFileName),
-          content: JSON.stringify(meta),
-          ...(etag ? { previousEntityTag: etag } : { overwrite: false })
-        })
-        return meta
-      } catch (error) {
-        const isConflict = error instanceof HttpError && error.statusCode === 412
-        if (!isConflict || attempt === maxAttempts) {
-          throw error
-        }
-      }
     }
   }
 
@@ -103,7 +70,9 @@ export function useFolderMeta() {
     metas.value[key] = preview
 
     const previous = writes.get(key) ?? Promise.resolve()
-    const write = previous.catch((): void => undefined).then(() => writeChange(space, path, change))
+    const write = previous
+      .catch((): void => undefined)
+      .then(() => changeJson(getFile(space, path), change))
     writes.set(key, write)
     const isLast = () => writes.get(key) === write
     try {
@@ -132,8 +101,8 @@ export function useFolderMeta() {
     fileIds: string[]
   ) {
     const {
-      meta: { pages }
-    } = await readMeta(space, sourcePath)
+      data: { pages }
+    } = await readJson(getFile(space, sourcePath))
     const movedIds = fileIds.filter((id) => pages[id])
     if (!movedIds.length) {
       return

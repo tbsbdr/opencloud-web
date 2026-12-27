@@ -1,12 +1,15 @@
 import { computed, markRaw, unref } from 'vue'
 import { useGettext } from 'vue3-gettext'
+import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import {
   type ActionExtension,
   type ApplicationInformation,
   defineLazyComponent,
   defineWebApplication,
   type FolderViewExtension,
-  type NavTreeExtension
+  type NavTreeExtension,
+  type SidebarPanelExtension,
+  useResourcesStore
 } from '@opencloud-eu/web-pkg'
 import translations from 'virtual:l10n/web-app-pages'
 import PageControls from './components/PageControls.vue'
@@ -17,10 +20,11 @@ import { useOpenPageAction } from './composables/useOpenPageAction'
 import { usePagesMode } from './composables/usePagesMode'
 import { usePagesNavTree } from './composables/usePagesNavTree'
 import { usePagesRoute } from './composables/usePagesRoute'
-import { isIndexFile, pageIdQueryName, pagesViewMode } from './helpers/pages'
+import { commentsPanelName, isIndexFile, pageIdQueryName, pagesViewMode } from './helpers/pages'
 
 // only for those who use it, the app itself is loaded with every start
 const PagesView = defineLazyComponent(() => import('./components/PagesView.vue'))
+const CommentsPanel = defineLazyComponent(() => import('./components/CommentsPanel.vue'))
 
 const extensionPrefix = 'com.github.opencloud-eu.web.pages'
 
@@ -32,6 +36,7 @@ export default defineWebApplication({
     const { action: openPageAction } = useOpenPageAction()
     const { action: addSubpageAction } = useAddSubpageAction()
     const navTree = usePagesNavTree()
+    const resourcesStore = useResourcesStore()
     usePagesRoute()
     useFolderMetaSync()
 
@@ -82,7 +87,34 @@ export default defineWebApplication({
       action: addSubpageAction
     }
 
-    const extensions = computed(() => [folderView, navTreeExtension, defaultAction, addSubpage])
+    const commentsPanel: SidebarPanelExtension<SpaceResource, Resource, Resource> = {
+      id: `${extensionPrefix}.comments`,
+      type: 'sidebarPanel',
+      extensionPointIds: ['global.files.sidebar'],
+      panel: {
+        name: commentsPanelName,
+        icon: { name: 'chat-3', fillType: 'line' },
+        title: () => $gettext('Comments'),
+        component: markRaw(CommentsPanel),
+        // the sidebar shows the folder of the open page, unless the user selected something else
+        isVisible: ({ items }) => {
+          const { file, comments } = unref(openPage) ?? {}
+          return (
+            !!comments?.isAvailable &&
+            items?.length === 1 &&
+            [file.id, resourcesStore.currentFolder?.id].includes(items[0].id)
+          )
+        }
+      }
+    }
+
+    const extensions = computed(() => [
+      folderView,
+      navTreeExtension,
+      defaultAction,
+      addSubpage,
+      commentsPanel
+    ])
 
     return { appInfo, translations, extensions }
   }

@@ -21,6 +21,7 @@
       :class="isTextPage ? 'pages-prose overflow-auto pt-8 pb-24' : 'flex flex-col'"
       @dragover="onDragOver"
       @drop="onDrop"
+      @click="comments.onTextClick"
     >
       <page-decoration
         v-if="isTextPage"
@@ -101,6 +102,7 @@ import TemplatePicker from './TemplatePicker.vue'
 import { useCurrentPage } from '../composables/useCurrentPage'
 import { useFileDrop } from '../composables/useFileDrop'
 import { useOpenPage } from '../composables/useOpenPage'
+import { usePageComments } from '../composables/usePageComments'
 import { isIndexFile, isTextPageName, pageIdQueryName } from '../helpers/pages'
 import '../styles/prose.css'
 
@@ -140,6 +142,12 @@ const { onDragOver, onDrop } = useFileDrop({
   folder: () => resourcesStore.currentFolder ?? unref(draftFolder),
   textEditor: () => unref(openEditor)
 })
+// the sidebar has them for the keyboard
+const comments = usePageComments({
+  space: () => space,
+  file: () => unref(page),
+  textEditor: () => unref(app)?.editor
+})
 watch(
   [page, pageId, () => isLoading, () => resourcesStore.currentFolder],
   () => {
@@ -150,8 +158,10 @@ watch(
     }
     // stays when the page appears, until the app of the page took over
     const hasPage = isLoading || !!unref(page) || !!unref(pageId)
-    if (!hasPage && currentFolder?.canUpload?.({ user: userStore.user })) {
-      draftFolder.value ??= currentFolder
+    if (!hasPage && !unref(draftFolder) && currentFolder?.canUpload?.({ user: userStore.user })) {
+      draftFolder.value = currentFolder
+      // the app of the page before selected its file, the sidebar would still show that one
+      resourcesStore.resetSelection()
     }
   },
   { immediate: true }
@@ -242,7 +252,7 @@ watch(
   [page, app, draftFolder],
   () => {
     const isOpen = !!unref(page) || !!unref(draftFolder)
-    openPage.value = isOpen ? { file: unref(page), app: unref(app), save } : null
+    openPage.value = isOpen ? { file: unref(page), app: unref(app), comments, save } : null
   },
   { immediate: true, flush: 'post' }
 )

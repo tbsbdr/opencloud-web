@@ -1,6 +1,7 @@
 import { shallowRef } from 'vue'
 import type { Resource } from '@opencloud-eu/web-client'
 import type { EmbeddedApp } from '@opencloud-eu/web-pkg'
+import type { PageComments } from './usePageComments'
 
 /** What the view shows right now, for everything around it. */
 export interface OpenPage {
@@ -8,6 +9,7 @@ export interface OpenPage {
   file?: Resource
   /** the app that shows the file, null until it is there */
   app: InstanceType<typeof EmbeddedApp> | null
+  comments: PageComments
   /** Saves pending changes. Resolves to false if the page has to stay open. */
   save: () => Promise<boolean>
 }
