@@ -3,7 +3,7 @@ import LayoutPlain from '../../layouts/PlainLayout.vue'
 import LayoutApplication from '../../layouts/ApplicationLayout.vue'
 import { computed, unref } from 'vue'
 import { Router } from 'vue-router'
-import { useRouter, AuthStore } from '@opencloud-eu/web-pkg'
+import { useRouter, AuthStore, RouteLayout, WebRouteMeta } from '@opencloud-eu/web-pkg'
 
 export interface LayoutOptions {
   authStore?: AuthStore
@@ -13,34 +13,13 @@ export interface LayoutOptions {
 export const useLayout = (options?: LayoutOptions) => {
   const router = options?.router || useRouter()
 
-  /**
-   * Determines the layout type based on the current route.
-   *
-   *  - bare: most minimal layout for pages that don't require any styling at all,
-   *    typically used for login and authentication pages, showing a loading spinner.
-   *  - plain: a simple layout with the OpenCloud logo and a card in the middle,
-   *    typically used for pages like access denied or public link password forms.
-   *  - application: the full application layout for the main content of the app.
-   */
-  const layoutType = computed<'bare' | 'plain' | 'application'>(() => {
-    const bareLayoutRoutes = ['login', 'oidcCallback']
-    const plainLayoutRoutes = [
-      'logout',
-      'resolvePublicLink',
-      'resolveGuestLink',
-      'renewGuestLink',
-      'accessDenied'
-    ]
-
-    const routeName = unref(router.currentRoute).name as string
-    if (!routeName || bareLayoutRoutes.includes(routeName)) {
+  // routes state their layout, there is none before the first one is resolved
+  const layoutType = computed<RouteLayout>(() => {
+    const { name, meta } = unref(router.currentRoute)
+    if (!name) {
       return 'bare'
     }
-    if (plainLayoutRoutes.includes(routeName)) {
-      return 'plain'
-    }
-
-    return 'application'
+    return (meta as WebRouteMeta).layout ?? 'application'
   })
 
   const layout = computed(() => {
