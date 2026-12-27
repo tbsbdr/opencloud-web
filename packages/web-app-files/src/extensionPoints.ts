@@ -42,7 +42,7 @@ export const contextActionsExtensionPoint: ExtensionPoint<ActionExtension> = {
  * Actions that open a file or folder instead of the app registered for it, as long as they are
  * visible for it. The apps stay available in the menus.
  */
-export const defaultActionExtensionPoint: ExtensionPoint<ActionExtension> = {
+const defaultActionExtensionPoint: ExtensionPoint<ActionExtension> = {
   id: 'global.files.default-action',
   extensionType: 'action',
   multiple: true
