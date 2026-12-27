@@ -9,6 +9,8 @@ generated: { by: claude-code/claude-opus-5-6, at: '2026-12-27T20:16:11Z' }
 
 The view at `/files/recent` lists what the signed-in user opened, edited or uploaded, up to 100 entries. The backend has no request for that, so the web client puts the list together. [ADR 1](adr/0001-recent-in-the-web-client.md) has the reasons and what should replace it.
 
+It is the start page, because it is the first entry in the sidebar. There are two exceptions: if OpenCloud is embedded, e.g. to choose a file, the entry is missing and the personal space is the start page. Users without a personal space, e.g. guests, get redirected to their own start page. The app switcher and links to `/files` still open the personal space.
+
 # Where the code is
 
 | File                                                                     | What it does                                                           |
@@ -86,6 +88,7 @@ An upload of 200 files should be one entry, not 200. `summarizeChanges` does tha
 
 # Limits
 
+- A change shows up after about ten seconds, as the server collects activities before it stores them.
 - After more than 2000 newer changes in a space, what the user edited there is missing. What they opened in the browser is still there.
 - Only ten spaces are asked, so changes in further ones are missing.
 - What the user changes in a received share is missing if they didn't open it, as only their own spaces are asked.

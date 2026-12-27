@@ -106,6 +106,7 @@ import {
   AppBar,
   AppLoadingSpinner,
   ContextActions,
+  createLocationSpaces,
   FileSideBar,
   FolderViewModeConstants,
   formatRelativeDateFromDateTime,
@@ -119,8 +120,10 @@ import {
   useLoadPreview,
   useMessages,
   useResourcesStore,
+  useRouter,
   useRouteQuery,
-  useSelectedResources
+  useSelectedResources,
+  useSpacesStore
 } from '@opencloud-eu/web-pkg'
 import type { Resource } from '@opencloud-eu/web-client'
 import { useIsMobile } from '@opencloud-eu/design-system/composables'
@@ -133,6 +136,8 @@ import { getRecentPeriod, getRecentType, RecentPeriod, RecentType } from '../hel
 const language = useGettext()
 const { $gettext, $ngettext } = language
 const { isMobile } = useIsMobile()
+const router = useRouter()
+const spacesStore = useSpacesStore()
 const { showErrorMessage } = useMessages()
 const resourcesStore = useResourcesStore()
 const { getMatchingSpace } = useGetMatchingSpace()
@@ -284,7 +289,14 @@ async function load() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  // this is the start page for everyone, but guests have no list, the redirect knows their page
+  if (!spacesStore.personalSpace) {
+    router.replace(createLocationSpaces('files-spaces-generic'))
+    return
+  }
+  load()
+})
 </script>
 <style>
 @reference '@opencloud-eu/design-system/tailwind';
