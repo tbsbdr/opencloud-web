@@ -23,9 +23,9 @@ generated: { by: claude-code/claude-opus-5-6, at: '2026-12-27T12:30:24Z' }
 
 - **Page tree**: The folder trees in the sidebar of Files while they also list pages.
 
-- **Folder metadata**: The hidden file `.pages.json` with the order, icons and covers of what is directly in the folder. See [stored files](storage.md).
+- **Properties**: What a note holds besides its text: icon, cover, website options and comments. See [stored files](storage.md).
 
-- **Assets folder**: The hidden folder `/.pages` in the root of a space, with comments and uploaded covers.
+- **Folder order**: The hidden file `.pages.json` with the manual order of what is directly in the folder. The code calls it folder meta.
 
 - **Place**: A folder a page can move to, in the same or another space, with everything the user and the AI service need to choose it.
 

@@ -21,6 +21,7 @@ The website doesn't use the WebDAV client of the app. That client takes the pass
 
 - The rules for links and passwords are those of Files. There is no second place to manage them.
 - Visitors can get **every file** in a published folder with the link, also those the website doesn't list. The panel says so.
-- The root of a space can't be published as a folder, because it contains the comments of all pages. Vaults can't be published either.
+- The website doesn't show comments, but they are in the note that visitors load. The panel says so.
+- The root of a space can't be published as a folder, that would be everything in the space. Vaults can't be published either.
 - Pages change on the website as soon as they are saved. There is no draft state.
 - Publishing again after unpublishing gives another address.
