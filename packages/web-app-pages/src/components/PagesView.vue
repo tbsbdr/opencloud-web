@@ -4,6 +4,11 @@
     class="files-pages relative flex min-h-0 flex-col px-4"
     data-custom-key-bindings-disabled="true"
   >
+    <!-- the app bar is gone then -->
+    <page-controls
+      v-if="isFocusMode"
+      class="absolute inset-e-4 top-3 z-10 rounded-lg bg-role-surface"
+    />
     <app-loading-spinner v-if="!page && !draftFolder && isLoading" />
     <no-content-message
       v-else-if="message"
@@ -80,14 +85,18 @@
         :editor="openEditor"
       />
       <folder-contents
-        v-if="isFolderPage && contents"
+        v-if="isFolderPage && contents && !isFocusMode"
         :key="`contents:${contents.folder.id}`"
         class="pages-column mt-10"
         :space="space"
         :folder="contents.folder"
         :resources="contents.resources"
       />
-      <page-backlinks v-if="isTextPage" class="pages-column mt-10" :target-ids="linkTargetIds" />
+      <page-backlinks
+        v-if="isTextPage && !isFocusMode"
+        class="pages-column mt-10"
+        :target-ids="linkTargetIds"
+      />
     </div>
   </div>
 </template>
@@ -110,6 +119,7 @@ import {
 import FolderContents from './FolderContents.vue'
 import FolderDraft from './FolderDraft.vue'
 import PageBacklinks from './PageBacklinks.vue'
+import PageControls from './PageControls.vue'
 import PageDecoration from './PageDecoration.vue'
 import PageTitle from './PageTitle.vue'
 import PlacePicker from './PlacePicker.vue'
@@ -124,6 +134,7 @@ import { useOpenPage } from '../composables/useOpenPage'
 import { usePageComments } from '../composables/usePageComments'
 import { useSectionLinks } from '../composables/useSectionLinks'
 import { useTextAi } from '../composables/useTextAi'
+import { useWritingFocus } from '../composables/useWritingFocus'
 import { isIndexFile, isTextPageName, pageIdQueryName, sectionQueryName } from '../helpers/pages'
 import '../styles/prose.css'
 
@@ -161,6 +172,7 @@ const reloadCount = ref(0)
 const openEditor = computed(() =>
   unref(draftFolder) ? unref(draft)?.textEditor : unref(app)?.editor
 )
+const { isFocusMode } = useWritingFocus(() => unref(openEditor))
 const { onDragOver, onDrop } = useFileDrop({
   space: () => space,
   folder: () => resourcesStore.currentFolder ?? unref(draftFolder),
