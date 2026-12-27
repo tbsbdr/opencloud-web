@@ -15,7 +15,7 @@ export type FilePreviewKind = 'pdf' | 'video' | 'audio' | 'image'
 const maxPdfSize = 100 * 1024 * 1024
 
 /** How a file shows up inside a note, formats without a player only have an image. */
-export function getFilePreviewKind(mimeType = ''): FilePreviewKind {
+function getFilePreviewKind(mimeType = ''): FilePreviewKind {
   if (mimeType === 'application/pdf') {
     return 'pdf'
   }
