@@ -32,6 +32,27 @@ describe('CommentsPanel', () => {
     await wrapper.find('article button').trigger('click')
     expect(comments.select).toHaveBeenCalledWith('a')
   })
+  it('lets the user answer after a click anywhere on a comment', async () => {
+    const { wrapper, comments } = getWrapper({ openThreads: [{ id: 'a', thread, rank: 0 }] })
+    vi.mocked(comments.select).mockImplementation((id) => {
+      comments.activeId = id
+    })
+    await wrapper.find('article p').trigger('click')
+    await nextTick()
+    expect(document.activeElement).toBe(wrapper.find('textarea').element)
+
+    await wrapper.find('textarea').trigger('click')
+    await wrapper.find('article p').trigger('click')
+    expect(comments.select).toHaveBeenCalledTimes(1)
+  })
+  it('does not pick a comment while the user selects its text', async () => {
+    const { wrapper, comments } = getWrapper({ openThreads: [{ id: 'a', thread, rank: 0 }] })
+    const text = wrapper.find('article p')
+    getSelection().selectAllChildren(text.element)
+    await text.trigger('click')
+    expect(comments.select).not.toHaveBeenCalled()
+    getSelection().removeAllRanges()
+  })
   it('offers an answer for the active comment, but only to those who can write', async () => {
     const { wrapper, comments } = getWrapper({
       openThreads: [{ id: 'a', thread, rank: 0 }],
@@ -83,10 +104,12 @@ describe('CommentsPanel', () => {
     await nextTick()
     expect(wrapper.find('textarea').element.value).toBe('answer')
   })
-  it('keeps resolved comments apart', () => {
-    const { wrapper } = getWrapper({ resolvedThreads: [{ id: 'a', thread }] })
+  it('keeps resolved comments apart', async () => {
+    const { wrapper, comments } = getWrapper({ resolvedThreads: [{ id: 'a', thread }] })
     expect(wrapper.find('details').text()).toContain('Really?')
     expect(wrapper.find('details button').exists()).toBe(false)
+    await wrapper.find('details article').trigger('click')
+    expect(comments.select).not.toHaveBeenCalled()
   })
 })
 
