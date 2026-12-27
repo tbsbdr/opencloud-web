@@ -8,15 +8,18 @@
     class="text-editor-selection-toolbar z-10"
   >
     <TextEditorToolbar
+      ref="toolbar"
       class="w-lg max-w-[calc(100vw-3rem)] rounded-md border border-role-border bg-role-surface px-1 shadow-lg"
       :actions-to-display="actionIds"
       :show-status="false"
+      @keydown.esc.stop="textEditor.editor.value.commands.focus()"
     />
   </BubbleMenu>
 </template>
 
 <script setup lang="ts">
-import { inject } from 'vue'
+import { inject, unref, useTemplateRef } from 'vue'
+import { useEventListener } from '@vueuse/core'
 import { isTextSelection, type Editor } from '@tiptap/core'
 import { BubbleMenu } from '@tiptap/vue-3/menus'
 import type { TextEditorInstance } from '../types'
@@ -62,4 +65,16 @@ function shouldShow({ editor, element }: { editor: Editor; element: HTMLElement 
     !!activeElement?.closest('.oc-drop')
   )
 }
+
+// the usual shortcut for the toolbar of an editor, Tab only gets there after everything in the text
+const toolbar = useTemplateRef<InstanceType<typeof TextEditorToolbar>>('toolbar')
+useEventListener(document, 'keydown', (event) => {
+  const element: HTMLElement = unref(toolbar)?.$el
+  const isShortcut = event.altKey && event.key === 'F10'
+  if (!isShortcut || !element?.isConnected || !unref(textEditor.editor)?.view.hasFocus()) {
+    return
+  }
+  event.preventDefault()
+  element.querySelector<HTMLElement>('button:not(:disabled, [tabindex="-1"])')?.focus()
+})
 </script>

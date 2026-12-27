@@ -16,7 +16,8 @@ vi.mock('@tiptap/vue-3/menus', () => ({
 
 const TextEditorToolbar = {
   name: 'TextEditorToolbar',
-  template: '<div />',
+  template:
+    '<div><button disabled /><button tabindex="-1" /><button class="first" /><button /></div>',
   props: ['actionsToDisplay', 'showStatus']
 }
 
@@ -42,6 +43,7 @@ describe('TextEditorSelectionToolbar', () => {
       readonly: ref(readonly)
     } as unknown as TextEditorInstance
     const wrapper = mount(TextEditorSelectionToolbar, {
+      attachTo: document.body,
       global: { plugins: defaultPlugins(), provide: { textEditor }, stubs: { TextEditorToolbar } }
     })
     const element = document.body.appendChild(document.createElement('div'))
@@ -84,6 +86,25 @@ describe('TextEditorSelectionToolbar', () => {
     expect(toolbar.props('showStatus')).toBe(false)
     expect(toolbar.props('actionsToDisplay')).toContain('bold')
     expect(toolbar.props('actionsToDisplay')).not.toContain('undo')
+  })
+  it('gets the focus with a shortcut and gives it back on Escape', async () => {
+    const { wrapper } = getWrapper()
+    const press = () =>
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', altKey: true }))
+
+    vi.mocked(editor.view.hasFocus).mockReturnValue(false)
+    press()
+    expect(document.activeElement).toBe(document.body)
+
+    vi.mocked(editor.view.hasFocus).mockReturnValue(true)
+    press()
+    const button = wrapper.find('.first')
+    expect(document.activeElement).toBe(button.element)
+
+    const focus = vi.fn()
+    vi.spyOn(editor, 'commands', 'get').mockReturnValue({ ...editor.commands, focus })
+    await button.trigger('keydown', { key: 'Escape' })
+    expect(focus).toHaveBeenCalledTimes(1)
   })
   it('does not exist in a read-only editor', () => {
     const { wrapper } = getWrapper({ readonly: true })
