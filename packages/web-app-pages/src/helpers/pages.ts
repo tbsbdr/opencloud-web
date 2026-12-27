@@ -5,7 +5,12 @@ import {
   Resource,
   SpaceResource
 } from '@opencloud-eu/web-client'
-import { createFileRouteOptions, createLocationSpaces } from '@opencloud-eu/web-pkg'
+import {
+  createFileRouteOptions,
+  createLocationSpaces,
+  queryItemAsString
+} from '@opencloud-eu/web-pkg'
+import type { RouteLocation } from 'vue-router'
 
 /** Name of the folder view. */
 export const pagesViewMode = 'resource-pages'
@@ -104,6 +109,11 @@ export function createFolderLocation(
     'files-spaces-generic',
     createFileRouteOptions(space, { path, fileId })
   )
+}
+
+/** Whether a route shows the file as page. */
+export function isPageInRoute({ query }: Pick<RouteLocation, 'query'>, { fileId }: Resource) {
+  return queryItemAsString(query[pageIdQueryName]) === fileId
 }
 
 /** The route of a file as page: its folder, with the file open in it. */

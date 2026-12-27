@@ -22,7 +22,8 @@ import { useTreeRefresh } from './useTreeRefresh'
 
 const pageExtension = 'ocnote'
 
-function getFolderPath({ path }: Resource) {
+/** Where a file lies, `/` for the root. */
+export function getFolderPath({ path }: Resource) {
   return dirname(path) || '/'
 }
 
@@ -60,6 +61,15 @@ export function usePageFiles() {
     }
   }
 
+  /** The name, numbered if there is one like it in the folder already. */
+  async function getFreeName(space: SpaceResource, folderPath: string, name: string) {
+    const { children } = await webdav.listFiles(space, { path: folderPath })
+    const extension = name.includes('.') ? name.split('.').pop() : ''
+    return children.some((child) => child.name === name)
+      ? resolveFileNameDuplicate(name, extension, children)
+      : name
+  }
+
   /** Creates a file, numbered if there is one with that name already. */
   async function createFile(
     space: SpaceResource,
@@ -67,13 +77,8 @@ export function usePageFiles() {
     name: string,
     content: string | ArrayBuffer
   ) {
-    const { children } = await webdav.listFiles(space, { path: folderPath })
-    const extension = name.includes('.') ? name.split('.').pop() : ''
-    const freeName = children.some((child) => child.name === name)
-      ? resolveFileNameDuplicate(name, extension, children)
-      : name
     const file = await webdav.putFileContents(space, {
-      path: urlJoin(folderPath, freeName),
+      path: urlJoin(folderPath, await getFreeName(space, folderPath, name)),
       content,
       overwrite: false
     })
@@ -132,8 +137,13 @@ export function usePageFiles() {
   }
 
   /** Moves a page or folder into another folder of the same space. */
-  async function movePage(space: SpaceResource, page: Resource, targetFolder: Resource) {
-    const path = urlJoin(targetFolder.path, page.name)
+  async function movePage(
+    space: SpaceResource,
+    page: Resource,
+    targetFolder: Resource,
+    name = page.name
+  ) {
+    const path = urlJoin(targetFolder.path, name)
     await webdav.moveFiles(space, page, space, { path })
     hideResource(page)
     // the trees and the icons follow
@@ -149,12 +159,20 @@ export function usePageFiles() {
           transferType: TransferType.MOVE
         }
       ],
-      successful: [{ ...page, path }]
+      successful: [{ ...page, name, path }]
     })
     const moved = await webdav.getFileInfo(space, { path })
     listInOpenFolder(space, moved)
     return moved
   }
 
-  return { createPage, addFile, turnIntoFolder, movePage }
+  return {
+    getFreeName,
+    createPage,
+    addFile,
+    turnIntoFolder,
+    movePage,
+    showResource,
+    hideResource
+  }
 }
