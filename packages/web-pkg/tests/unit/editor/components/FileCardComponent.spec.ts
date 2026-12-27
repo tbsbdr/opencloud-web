@@ -1,5 +1,6 @@
 import { defaultPlugins, mount } from '@opencloud-eu/web-test-helpers'
 import ResourceIcon from '../../../../src/components/FilesList/ResourceIcon.vue'
+import CellPreview from '../../../../src/editor/components/CellPreview.vue'
 import FilePreview from '../../../../src/editor/components/FilePreview.vue'
 import FileCardComponent from '../../../../src/editor/components/FileCardComponent.vue'
 
@@ -17,7 +18,7 @@ function getWrapper(attrs: Record<string, unknown>, isEditable = true) {
       extension: { options: {} },
       updateAttributes
     } as any,
-    global: { plugins: [...defaultPlugins()], stubs: { FilePreview: true } }
+    global: { plugins: [...defaultPlugins()], stubs: { CellPreview: true, FilePreview: true } }
   })
 }
 
@@ -40,5 +41,12 @@ describe('FileCardComponent', () => {
     expect(wrapper.findComponent(FilePreview).props('fileId')).toBe('a$b!c')
     await wrapper.find('button').trigger('click')
     expect(updateAttributes).toHaveBeenCalledWith({ display: 'card' })
+  })
+  it('shows cells of an Excel file and stores which', async () => {
+    const attrs = { name: 'plan.XLSX', fileId: 'x', display: 'preview', range: 'A1:B2' }
+    const preview = getWrapper(attrs).findComponent(CellPreview)
+    expect(preview.props()).toEqual({ fileId: 'x', range: 'A1:B2', isEditable: true })
+    await preview.vm.$emit('update:range', 'A1:C3')
+    expect(updateAttributes).toHaveBeenLastCalledWith({ range: 'A1:C3' })
   })
 })
