@@ -51,7 +51,7 @@ export default defineWebApplication({
         controls: markRaw(PageControls),
         layout: 'full',
         isAvailable: ({ space }) => canShowPages(space),
-        confirmLeave: async () => (await unref(openPage)?.app?.confirmClose()) ?? true,
+        confirmLeave: async () => (await unref(openPage)?.save()) ?? true,
         queryItems: [pageIdQueryName],
         // the index file belongs to its folder, which the breadcrumbs show anyway
         getOpenFile: () => {

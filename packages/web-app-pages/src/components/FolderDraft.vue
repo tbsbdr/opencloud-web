@@ -1,0 +1,77 @@
+<!-- looks like the app that takes over, so the change goes unnoticed -->
+<template>
+  <section :aria-label="folder.name">
+    <div class="oc-text-editor size-full">
+      <text-editor-provider :editor="textEditor">
+        <text-editor-content class="overflow-visible!" />
+      </text-editor-provider>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { shallowRef, watch } from 'vue'
+import { useGettext } from 'vue3-gettext'
+import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
+import {
+  TextEditorContent,
+  type TextEditorInstance,
+  TextEditorProvider,
+  useTextEditor
+} from '@opencloud-eu/web-pkg/editor'
+import { useFolderDraft } from '../composables/useFolderDraft'
+import { indexFileNames } from '../helpers/pages'
+
+const {
+  space,
+  folder,
+  page = undefined,
+  appEditor = null
+} = defineProps<{
+  space: SpaceResource
+  folder: Resource
+  /** the index file once it exists */
+  page?: Resource
+  /** the editor of the app that opens the index file */
+  appEditor?: TextEditorInstance | null
+}>()
+
+const emit = defineEmits<{
+  /** The app shows the page from now on, `reload` if it has to load it again. */
+  (e: 'done', options: { reload: boolean }): void
+}>()
+
+const { $gettext } = useGettext()
+
+const textEditor = useTextEditor({
+  ariaLabel: folder.name,
+  contentType: 'tiptap-json',
+  currentResource: shallowRef({ name: indexFileNames[0], extension: 'ocnote' } as Resource),
+  placeholder: $gettext('Write or type / for formatting options...'),
+  tableOfContents: true,
+  onUpdate: () => onChange()
+})
+
+const { onChange, onPageAppeared, save } = useFolderDraft({
+  space,
+  folder: () => folder,
+  draft: textEditor,
+  getAppEditor: () => appEditor,
+  onDone: (options) => emit('done', options)
+})
+
+watch(
+  () => page?.id,
+  (id) => {
+    if (id) {
+      onPageAppeared()
+    }
+  }
+)
+
+defineExpose({
+  /** Saves what the app didn't take over yet. Resolves to false if the draft has to stay open. */
+  save,
+  focus: () => textEditor.focus()
+})
+</script>

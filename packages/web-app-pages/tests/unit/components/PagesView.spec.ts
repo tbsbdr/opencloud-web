@@ -8,6 +8,7 @@ import {
   mount,
   RouteLocation
 } from '@opencloud-eu/web-test-helpers'
+import FolderDraft from '../../../src/components/FolderDraft.vue'
 import PageTitle from '../../../src/components/PageTitle.vue'
 import PagesView from '../../../src/components/PagesView.vue'
 import { useOpenPage } from '../../../src/composables/useOpenPage'
@@ -18,6 +19,21 @@ vi.mock('@opencloud-eu/web-pkg', async (importOriginal) => ({
   useFileActions: vi.fn()
 }))
 vi.mock('../../../src/composables/useCurrentPage')
+vi.mock('../../../src/components/FolderDraft.vue', async () => {
+  const { defineComponent } = await import('vue')
+  return {
+    default: defineComponent({
+      name: 'FolderDraft',
+      emits: ['done'],
+      setup: (_, { expose }) => {
+        expose({ save: saveDraft, focus: vi.fn() })
+      },
+      template: '<div />'
+    })
+  }
+})
+
+const { saveDraft } = vi.hoisted(() => ({ saveDraft: vi.fn(() => Promise.resolve(true)) }))
 
 const confirmClose = vi.fn(() => Promise.resolve(true))
 const EmbeddedApp = defineComponent({
@@ -63,6 +79,27 @@ describe('PagesView', () => {
     const { wrapper } = getWrapper(options)
     expect(wrapper.find('#files-page-message').text()).toContain(message)
   })
+  it('lets the user write into a folder without page', async () => {
+    const { wrapper } = getWrapper({ canUpload: true })
+    expect(wrapper.find('#files-page-message').exists()).toBe(false)
+    expect(wrapper.findComponent(PageTitle).props('resource')).toMatchObject({ id: 'folder' })
+    expect(wrapper.findComponent(FolderDraft).exists()).toBe(true)
+
+    await unref(useOpenPage().openPage).save()
+    expect(saveDraft).toHaveBeenCalledTimes(1)
+  })
+  it('keeps the draft until the app took over', async () => {
+    const { wrapper, page } = getWrapper({ canUpload: true })
+    page.value = { ...note, name: '_index.ocnote', isFolder: false }
+    await nextTick()
+    expect(wrapper.findComponent(FolderDraft).exists()).toBe(true)
+    expect(wrapper.findComponent(EmbeddedApp).attributes('style')).toContain('display: none')
+
+    wrapper.findComponent(FolderDraft).vm.$emit('done', { reload: false })
+    await nextTick()
+    expect(wrapper.findComponent(FolderDraft).exists()).toBe(false)
+    expect(wrapper.findComponent(EmbeddedApp).attributes('style') ?? '').not.toContain('none')
+  })
   it('explains nothing while the folder loads', () => {
     const { wrapper } = getWrapper({ isLoading: true })
     expect(wrapper.find('#files-page-message').exists()).toBe(false)
@@ -94,11 +131,20 @@ function getWrapper({
   page,
   pageId,
   action = 'editor-text-editor',
-  isLoading = false
-}: { page?: Resource; pageId?: string; action?: string; isLoading?: boolean } = {}) {
+  isLoading = false,
+  canUpload = false
+}: {
+  page?: Resource
+  pageId?: string
+  action?: string
+  isLoading?: boolean
+  canUpload?: boolean
+} = {}) {
   confirmClose.mockClear()
+  saveDraft.mockClear()
+  const pageRef = shallowRef(page)
   vi.mocked(useCurrentPage).mockReturnValue({
-    page: shallowRef(page),
+    page: pageRef,
     pageId: computed(() => unref(ref(pageId)))
   })
   vi.mocked(useFileActions).mockReturnValue(
@@ -121,7 +167,12 @@ function getWrapper({
       plugins: defaultPlugins({
         piniaOptions: {
           resourcesStore: {
-            currentFolder: { id: 'folder', name: 'wiki', path: '/wiki' } as Resource
+            currentFolder: {
+              id: 'folder',
+              name: 'wiki',
+              path: '/wiki',
+              canUpload: () => canUpload
+            } as unknown as Resource
           }
         }
       }),
@@ -130,5 +181,5 @@ function getWrapper({
       stubs: { EmbeddedApp, PageTitle: true }
     }
   })
-  return { wrapper, mocks }
+  return { wrapper, mocks, page: pageRef }
 }

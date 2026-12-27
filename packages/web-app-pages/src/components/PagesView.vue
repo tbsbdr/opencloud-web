@@ -4,7 +4,7 @@
     class="files-pages relative flex min-h-0 flex-col px-4"
     data-custom-key-bindings-disabled="true"
   >
-    <app-loading-spinner v-if="!page && isLoading" />
+    <app-loading-spinner v-if="!page && !draftFolder && isLoading" />
     <no-content-message
       v-else-if="message"
       id="files-page-message"
@@ -27,11 +27,23 @@
         :space="space"
         :resource="titleResource"
         :save="save"
-        @leave="app?.editor?.focus()"
+        @leave="draft ? draft.focus() : app?.editor?.focus()"
+      />
+      <folder-draft
+        v-if="draftFolder"
+        ref="draft"
+        :key="draftFolder.id"
+        :space="space"
+        :folder="resourcesStore.currentFolder ?? draftFolder"
+        :page="page"
+        :app-editor="app?.editor"
+        @done="finishDraft"
       />
       <embedded-app
+        v-if="page && editorAction"
+        v-show="!draftFolder"
         ref="app"
-        :key="`${page.id}:${editorAction.name}`"
+        :key="`${page.id}:${editorAction.name}:${reloadCount}`"
         :location="editorLocation"
         :is-inline="isTextPage"
         :class="isTextPage ? 'h-auto!' : 'min-h-0 flex-1'"
@@ -42,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, unref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, unref, useTemplateRef, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import {
@@ -52,8 +64,10 @@ import {
   useFileActions,
   useHideAppHeaderOnScroll,
   useResourcesStore,
-  useRouter
+  useRouter,
+  useUserStore
 } from '@opencloud-eu/web-pkg'
+import FolderDraft from './FolderDraft.vue'
 import PageTitle from './PageTitle.vue'
 import { useCurrentPage } from '../composables/useCurrentPage'
 import { useOpenPage } from '../composables/useOpenPage'
@@ -79,7 +93,37 @@ const { pageId, page } = useCurrentPage({
 })
 watch(() => unref(page)?.id, showHeader)
 
+const resourcesStore = useResourcesStore()
+const userStore = useUserStore()
 const app = useTemplateRef<InstanceType<typeof EmbeddedApp>>('app')
+
+// a folder without a page is one the user can start writing right away
+const draft = useTemplateRef<InstanceType<typeof FolderDraft>>('draft')
+const draftFolder = shallowRef<Resource | null>(null)
+const reloadCount = ref(0)
+watch(
+  [page, pageId, () => isLoading, () => resourcesStore.currentFolder],
+  () => {
+    const { currentFolder } = resourcesStore
+    const isOtherFolder = currentFolder && currentFolder.id !== unref(draftFolder)?.id
+    if (unref(pageId) || isOtherFolder) {
+      draftFolder.value = null
+    }
+    // stays when the page appears, until the app of the page took over
+    const hasPage = isLoading || !!unref(page) || !!unref(pageId)
+    if (!hasPage && currentFolder?.canUpload?.({ user: userStore.user })) {
+      draftFolder.value ??= currentFolder
+    }
+  },
+  { immediate: true }
+)
+function finishDraft({ reload }: { reload: boolean }) {
+  draftFolder.value = null
+  if (reload) {
+    reloadCount.value++
+  }
+}
+
 const actionOptions = computed(() => ({ space, resources: [unref(page)] }))
 const editorAction = computed(() =>
   unref(page)
@@ -96,18 +140,27 @@ const editorLocation = computed(() => {
     ? { ...location, query: { ...location.query, view_mode: 'read' } }
     : location
 })
-const isTextPage = computed(() => !!unref(page) && isTextPageName(unref(page).name))
+const isTextPage = computed(
+  () => !!unref(draftFolder) || (!!unref(page) && isTextPageName(unref(page).name))
+)
 
-const resourcesStore = useResourcesStore()
 // the page of a folder is named through its folder
 const titleResource = computed(() =>
-  isIndexFile(unref(page)) ? (resourcesStore.currentFolder ?? unref(page)) : unref(page)
+  unref(draftFolder) || isIndexFile(unref(page))
+    ? (resourcesStore.currentFolder ?? unref(draftFolder) ?? unref(page))
+    : unref(page)
 )
 async function save() {
+  if (unref(draft) && !(await unref(draft).save())) {
+    return false
+  }
   return (await unref(app)?.confirmClose()) ?? true
 }
 
 const message = computed(() => {
+  if (unref(draftFolder)) {
+    return ''
+  }
   if (unref(page)) {
     return unref(editorAction) ? '' : $gettext('There is no app that can show this file')
   }
@@ -123,15 +176,16 @@ function openFile(fileId: string) {
 }
 
 watch(
-  [page, app],
+  [page, app, draftFolder],
   () => {
-    openPage.value = unref(page) ? { file: unref(page), app: unref(app) } : null
+    const isOpen = !!unref(page) || !!unref(draftFolder)
+    openPage.value = isOpen ? { file: unref(page), app: unref(app), save } : null
   },
   { immediate: true, flush: 'post' }
 )
 onBeforeUnmount(() => {
   // the view can also go without asking, e.g. when it gets switched in another tab
-  unref(app)?.confirmClose()
+  save()
   openPage.value = null
 })
 </script>
