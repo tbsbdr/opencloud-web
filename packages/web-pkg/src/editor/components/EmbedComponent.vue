@@ -2,6 +2,7 @@
   <node-view-wrapper class="text-editor-embed" contenteditable="false">
     <iframe
       v-if="embed && isLoaded"
+      ref="frame"
       :src="embed.src"
       :title="title"
       sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
@@ -10,7 +11,7 @@
     />
     <!-- nobody gets in touch with another website just by opening a note -->
     <div v-else-if="embed" class="text-editor-embed-consent">
-      <oc-button appearance="filled" @click="isLoaded = true">
+      <oc-button appearance="filled" @click="load">
         <oc-icon name="play" size="small" />
         <span v-text="$gettext('Load from %{provider}', { provider: embed.provider })" />
       </oc-button>
@@ -25,7 +26,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, unref } from 'vue'
+import { computed, nextTick, ref, unref, useTemplateRef } from 'vue'
 import { nodeViewProps, NodeViewWrapper } from '@tiptap/vue-3'
 import { useGettext } from 'vue3-gettext'
 import { getWebUrl } from '../extensions/linkCard'
@@ -38,6 +39,14 @@ const url = computed(() => getWebUrl(props.node.attrs.url))
 const title = computed<string>(() => props.node.attrs.title || unref(url))
 const embed = computed(() => getEmbed(unref(url)))
 const isLoaded = ref(false)
+
+const frame = useTemplateRef<HTMLIFrameElement>('frame')
+async function load() {
+  isLoaded.value = true
+  await nextTick()
+  // the button is gone, the focus would start over at the top of the page
+  unref(frame)?.focus()
+}
 </script>
 
 <style scoped>
