@@ -31,6 +31,7 @@
         :space="space"
         :items="shownItems"
         :meta="meta"
+        v-bind="view === 'board' ? { folder } : {}"
       />
       <div class="mt-3 flex flex-wrap gap-4">
         <oc-button
@@ -63,13 +64,14 @@ import { useLocalStorage } from '@vueuse/core'
 import { useGettext } from 'vue3-gettext'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import { useUserStore } from '@opencloud-eu/web-pkg'
+import FolderBoard from './FolderBoard.vue'
 import FolderCards from './FolderCards.vue'
 import FolderGallery from './FolderGallery.vue'
 import FolderTable from './FolderTable.vue'
 import { useFolderMeta } from '../composables/useFolderMeta'
 import { useSubpages } from '../composables/useSubpages'
 import { sortPages } from '../helpers/folderMeta'
-import { isIndexFile } from '../helpers/pages'
+import { isListedInFolder } from '../helpers/pages'
 
 /** a folder can have thousands of files, the text above should stay fast */
 const pageSize = 60
@@ -95,7 +97,8 @@ const views = {
     icon: 'gallery',
     label: $gettext('Gallery'),
     component: FolderGallery
-  }
+  },
+  board: { name: 'board', icon: 'layout-column', label: $gettext('Board'), component: FolderBoard }
 }
 type ViewName = keyof typeof views
 const storedView = useLocalStorage<string>('oc_pagesFolderContentsView', 'cards')
@@ -106,12 +109,7 @@ const view = computed(() =>
 watch([() => space.id, () => folder.path], () => loadMeta(space, folder.path), { immediate: true })
 const meta = computed(() => getMeta(space.id, folder.path))
 
-const items = computed(() =>
-  sortPages(
-    resources.filter((resource) => !resource.name.startsWith('.') && !isIndexFile(resource)),
-    unref(meta).order
-  )
-)
+const items = computed(() => sortPages(resources.filter(isListedInFolder), unref(meta).order))
 const limit = ref(pageSize)
 const shownItems = computed(() => unref(items).slice(0, unref(limit)))
 

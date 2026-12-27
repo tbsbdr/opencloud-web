@@ -33,20 +33,23 @@ export function usePageFiles() {
   const { updateMeta } = useFolderMeta()
   const { refreshTrees } = useTreeRefresh()
 
-  // the view and the trees show what got created
-  function showResource(space: SpaceResource, resource: Resource) {
+  function listInOpenFolder(space: SpaceResource, resource: Resource) {
     if (isShareSpaceResource(space)) {
       resource.remoteItemId = space.id
     }
     const { currentFolder } = resourcesStore
-    const folderPath = getFolderPath(resource)
     if (
       currentFolder?.storageId === resource.storageId &&
-      normalizePath(currentFolder.path) === normalizePath(folderPath)
+      normalizePath(currentFolder.path) === normalizePath(getFolderPath(resource))
     ) {
       resourcesStore.upsertResource(resource)
     }
-    refreshTrees(space, folderPath)
+  }
+
+  // the view and the trees show what got created
+  function showResource(space: SpaceResource, resource: Resource) {
+    listInOpenFolder(space, resource)
+    refreshTrees(space, getFolderPath(resource))
   }
 
   function hideResource({ id }: Resource) {
@@ -127,7 +130,9 @@ export function usePageFiles() {
       ],
       successful: [{ ...page, path }]
     })
-    return webdav.getFileInfo(space, { path })
+    const moved = await webdav.getFileInfo(space, { path })
+    listInOpenFolder(space, moved)
+    return moved
   }
 
   return { createPage, turnIntoFolder, movePage }
