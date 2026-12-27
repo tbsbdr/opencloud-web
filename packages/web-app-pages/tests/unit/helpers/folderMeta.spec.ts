@@ -1,5 +1,10 @@
 import type { Resource } from '@opencloud-eu/web-client'
-import { parseFolderMeta, placePage, sortPages } from '../../../src/helpers/folderMeta'
+import {
+  changePageMeta,
+  parseFolderMeta,
+  placePage,
+  sortPages
+} from '../../../src/helpers/folderMeta'
 
 function getPage(name: string, isFolder = false) {
   return { fileId: name, name, isFolder } as Resource
@@ -32,5 +37,18 @@ describe('folderMeta', () => {
     { target: 'gone', position: 'after', expected: ['a', 'b', 'c'] }
   ] as const)('places a page $position $target', ({ target, position, expected }) => {
     expect(placePage(['a', 'b', 'c'], 'c', target, position)).toEqual(expected)
+  })
+})
+
+describe('changePageMeta', () => {
+  it('keeps what it does not know', () => {
+    const meta = { order: [] as string[], pages: { a: { icon: '🚀', other: 1 } } }
+    changePageMeta(meta, 'a', { icon: '🌍' })
+    expect(meta.pages.a).toEqual({ icon: '🌍', other: 1 })
+  })
+  it('leaves no empty entries', () => {
+    const meta = { order: [] as string[], pages: { a: { icon: '🚀' } } }
+    changePageMeta(meta, 'a', { icon: '' })
+    expect(meta.pages).toEqual({})
   })
 })

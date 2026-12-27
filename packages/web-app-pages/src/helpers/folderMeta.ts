@@ -43,6 +43,16 @@ export function parseFolderMeta(content: string): FolderMeta {
   }
 }
 
+/** Changes what is known about a page, empty values get removed. */
+export function changePageMeta({ pages }: FolderMeta, id: string, patch: PageMeta) {
+  const entries = Object.entries({ ...pages[id], ...patch }).filter(([, value]) => !!value)
+  if (entries.length) {
+    pages[id] = Object.fromEntries(entries)
+  } else {
+    delete pages[id]
+  }
+}
+
 /** The pages in their manual order, followed by those that have no place yet. */
 export function sortPages(pages: Resource[], order: string[]): Resource[] {
   const ranks = new Map(order.map((id, index) => [id, index]))
