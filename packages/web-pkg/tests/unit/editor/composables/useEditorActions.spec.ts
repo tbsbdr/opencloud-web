@@ -1149,6 +1149,21 @@ describe('useEditorActions', () => {
     })
   })
 
+  describe('fileCloud', () => {
+    it('inserts a card for a file of any type', () => {
+      const editor = createMockEditor()
+      actions.fileCloud().slashCommandAction!({ editor, range: mockRange })
+      expect(editor._chain.deleteRange).toHaveBeenCalledWith(mockRange)
+
+      const { customComponentAttrs } = vi.mocked(useModals().dispatchModal).mock.calls[0][0]
+      const { allowedFileTypes, callbackFn } = customComponentAttrs() as any
+      expect(allowedFileTypes).toEqual([])
+      const resource = { fileId: 'a$b!c', name: 'plan.pdf' }
+      callbackFn({ resource })
+      expect(editor._chain.insertFileCards).toHaveBeenCalledWith([resource])
+    })
+  })
+
   describe('menuEmoji', () => {
     it('uses menu component mode and is available in slash commands', () => {
       const action = actions.menuEmoji()

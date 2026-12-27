@@ -29,6 +29,7 @@ import {
   Columns,
   DateChip,
   Embed,
+  FileCard,
   CommentableCode,
   CommentMark,
   createCodeBlockLowlight,
@@ -110,6 +111,7 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
       }),
       LinkCard,
       Embed,
+      FileCard,
       CommentMark
     ]
   }
@@ -160,6 +162,7 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
     imageUrl,
     imageUpload,
     imageCloud,
+    fileCloud,
     createTable,
     addRowBefore,
     addRowAfter,
@@ -229,6 +232,7 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
           imageUrl(),
           imageUpload(),
           imageCloud(),
+          fileCloud(),
           createTable(),
           date(),
           horizontalRule(),
