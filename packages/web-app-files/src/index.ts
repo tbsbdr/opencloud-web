@@ -1,5 +1,6 @@
 import App from './App.vue'
 import Favorites from './views/FavoritesView.vue'
+import Recent from './views/RecentView.vue'
 import FilesDrop from './views/FilesDrop.vue'
 import GuestSharedWithMe from './views/shares/GuestSharedWithMe.vue'
 import SharedWithMe from './views/shares/SharedWithMe.vue'
@@ -29,6 +30,7 @@ import SearchResults from '../../web-app-search/src/views/SearchListView.vue'
 import { isPersonalSpaceResource } from '@opencloud-eu/web-client'
 import { markRaw, Ref, unref } from 'vue'
 import { extensionPoints } from './extensionPoints'
+import { useRecentlyOpened } from './composables/recent'
 import { useGettext } from 'vue3-gettext'
 import { APPID } from './appid'
 import {
@@ -104,6 +106,19 @@ export const navItems = (
         return hasNavTrees() ? unref(personalDrop) : undefined
       },
       priority: 10
+    },
+    {
+      name: $gettext('Recent'),
+      icon: 'time',
+      route: {
+        path: `/${appInfo.id}/recent`
+      },
+      isVisible() {
+        // the list of opened files lies in the personal space
+        return !spacesStores.spacesInitialized || !!spacesStores.personalSpace
+      },
+      // the first entry is the start page, that stays the personal space
+      priority: 15
     },
     {
       name: $gettext('Favorites'),
@@ -185,6 +200,7 @@ export default defineWebApplication({
     appInfo.name = $gettext('Files')
     // the folder trees follow own changes, moves and copies, wherever they got started
     useNavTreeSync().subscribe()
+    useRecentlyOpened().subscribe()
     const trashDrop = useTrashNavItemDrop()
     const personalDrop = usePersonalNavItemDrop()
     const spacesDrop = useSpacesNavItemDrop()
@@ -194,6 +210,7 @@ export default defineWebApplication({
       routes: buildRoutes({
         App,
         Favorites,
+        Recent,
         FilesDrop,
         SearchResults,
         Shares: {

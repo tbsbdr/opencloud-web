@@ -41,7 +41,11 @@ import type { ApplicationFileExtension } from '../../../../src/apps'
 import { eventBus, LoadingService } from '../../../../src/services'
 import { ResourceNotFoundError } from '../../../../src/errors'
 import type { AuthServiceInterface } from '../../../../src/composables/authContext'
-import { type ResourcesChangedEvent, resourcesChangedEventTopic } from '../../../../src/helpers'
+import {
+  type ResourcesChangedEvent,
+  resourceOpenedEventTopic,
+  resourcesChangedEventTopic
+} from '../../../../src/helpers'
 import {
   type CustomComponentExtension,
   useExtensionRegistry,
@@ -618,6 +622,18 @@ describe('AppWrapper — missing drive alias', () => {
       expect(s.routerPush).not.toHaveBeenCalled()
     }
   )
+
+  it('reports the opened file once', async () => {
+    const onOpened = vi.fn()
+    const token = eventBus.subscribe(resourceOpenedEventTopic, onOpened)
+    const s = setup({ yjsEnabled: false })
+    await flushPromises()
+    await s.resolveResource(FILE_A)
+    await s.resolveContent('content of a')
+    eventBus.unsubscribe(resourceOpenedEventTopic, token)
+    expect(onOpened).toHaveBeenCalledOnce()
+    expect(onOpened.mock.calls[0][0].resource.id).toBe(FILE_A.id)
+  })
 
   it('loads the file after adding the drive alias restarted the loading', async () => {
     getResourceContextSpy.mockResolvedValue({ space: shareSpace, path: '/sub/a.md' })

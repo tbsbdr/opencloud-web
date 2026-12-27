@@ -1,7 +1,7 @@
 <template>
   <oc-table
     v-bind="$attrs"
-    id="files-space-table"
+    :id="($attrs.id as string) || 'files-space-table'"
     :class="[
       {
         'files-table': resourceType === 'file',

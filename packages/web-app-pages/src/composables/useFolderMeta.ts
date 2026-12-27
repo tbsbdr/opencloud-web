@@ -1,9 +1,9 @@
 import cloneDeep from 'lodash-es/cloneDeep'
 import { ref, unref } from 'vue'
 import { SpaceResource, urlJoin } from '@opencloud-eu/web-client'
+import { useJsonFile } from '@opencloud-eu/web-pkg'
 import { FolderMeta, folderMetaFileName, parseFolderMeta } from '../helpers/folderMeta'
 import { normalizePath } from '../helpers/path'
-import { useJsonFile } from './useJsonFile'
 
 const emptyMeta: Readonly<FolderMeta> = Object.freeze({ order: [] })
 

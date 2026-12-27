@@ -23,6 +23,18 @@ export function publishTransferFinished(event: TransferFinishedEvent) {
   eventBus.publish(transferFinishedEventTopic, event)
 }
 
+/** Published on the event bus when a view shows a folder or an app shows a file. */
+export const resourceOpenedEventTopic = 'runtime.resource.opened'
+
+export interface ResourceOpenedEvent {
+  space: SpaceResource
+  resource: Resource
+}
+
+export function publishResourceOpened(event: ResourceOpenedEvent) {
+  eventBus.publish(resourceOpenedEventTopic, event)
+}
+
 /**
  * Published on the event bus when the user's own actions changed resources: renamed, deleted
  * (moved to the trash) or restored from the trash, once the action and the update of its view are
