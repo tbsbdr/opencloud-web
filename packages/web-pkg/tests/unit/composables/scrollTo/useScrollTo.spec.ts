@@ -75,6 +75,23 @@ describe('useScrollTo', () => {
       )
     })
   })
+  it('does not ask for the page again if the page does not render the resource', () => {
+    vi.spyOn(document, 'querySelectorAll').mockImplementation(() => [] as any)
+    const mocks = defaultComponentMocks()
+    const wrapper = getComposableWrapper(() => useScrollTo(), { mocks, provide: mocks })
+    const onNavigate = vi.fn()
+    const token = eventBus.subscribe('app.files.navigate.page', onNavigate)
+
+    eventBus.publish('app.files.navigate.scrollTo', {
+      resourceId: mockResourceId,
+      forceScroll: true,
+      topbarElement: 'files-app-bar'
+    })
+    expect(onNavigate).not.toHaveBeenCalled()
+
+    eventBus.unsubscribe('app.files.navigate.page', token)
+    wrapper.unmount()
+  })
   describe('method "scrollToResourceFromRoute"', () => {
     const resourceId = 'someFileId'
 
