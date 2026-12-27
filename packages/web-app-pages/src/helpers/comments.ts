@@ -25,6 +25,19 @@ export function getCommentsFileName(fileId: string) {
   return `comments-${fileId.replace(/[^A-Za-z0-9-]/g, '_')}.json`
 }
 
+/** The content of a note without the marks of its comments, those are not for everybody. */
+export function removeCommentMarks(content: string) {
+  try {
+    return JSON.stringify(JSON.parse(content), (key, value) =>
+      key === 'marks' && Array.isArray(value)
+        ? value.filter(({ type }) => type !== 'comment')
+        : value
+    )
+  } catch {
+    return content
+  }
+}
+
 /** Throws for something else than JSON, so nobody overwrites it. */
 export function parseComments(content: string): PageCommentsFile {
   const data = JSON.parse(content)

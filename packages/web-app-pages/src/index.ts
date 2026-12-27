@@ -1,4 +1,5 @@
 import { computed, markRaw, unref } from 'vue'
+import type { RouteRecordRaw } from 'vue-router'
 import { useGettext } from 'vue3-gettext'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import {
@@ -20,6 +21,7 @@ import { useOpenPageAction } from './composables/useOpenPageAction'
 import { usePagesMode } from './composables/usePagesMode'
 import { usePagesNavTree } from './composables/usePagesNavTree'
 import { usePagesRoute } from './composables/usePagesRoute'
+import { websiteRouteName } from './helpers/website'
 import { commentsPanelName, isIndexFile, pageIdQueryName, pagesViewMode } from './helpers/pages'
 
 // only for those who use it, the app itself is loaded with every start
@@ -116,6 +118,15 @@ export default defineWebApplication({
       commentsPanel
     ])
 
-    return { appInfo, translations, extensions }
+    const routes: RouteRecordRaw[] = [
+      {
+        path: '/website/:token/:item(.*)*',
+        name: websiteRouteName,
+        component: () => import('./components/website/WebsiteView.vue'),
+        meta: { authContext: 'anonymous', layout: 'bare', title: $gettext('Website') }
+      }
+    ]
+
+    return { appInfo, routes, translations, extensions }
   }
 })
