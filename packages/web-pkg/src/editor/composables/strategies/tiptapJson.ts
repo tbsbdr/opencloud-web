@@ -22,6 +22,8 @@ import { EditorActionGroup, useEditorActions } from '../useEditorActions'
 import { TextEditorState } from '../../types'
 import {
   Callout,
+  CommentableCode,
+  CommentMark,
   createCodeBlockLowlight,
   createLinkExtension,
   createTableOfContentsExtension,
@@ -48,9 +50,11 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
     return [
       StarterKit.configure({
         link: false,
+        code: false,
         codeBlock: false,
         undoRedo: options?.yjs ? false : undefined
       }),
+      CommentableCode,
       createCodeBlockLowlight(),
       createLinkExtension(),
       Image.configure({
@@ -89,7 +93,8 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
           warning: $gettext('Warning box'),
           success: $gettext('Success box')
         }
-      })
+      }),
+      CommentMark
     ]
   }
 

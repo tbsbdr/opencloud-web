@@ -313,3 +313,12 @@
     padding-inline-start: calc(1rem + var(--text-editor-handle-width, 3rem));
   }
 }
+
+/* Comments: the text they belong to */
+.text-editor-content .ProseMirror .oc-comment {
+  background-color: rgb(224 176 0 / 20%);
+  border-bottom: 2px solid rgb(224 176 0);
+}
+.text-editor-content .ProseMirror[contenteditable] .oc-comment-active {
+  background-color: rgb(224 176 0 / 30%);
+}
