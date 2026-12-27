@@ -21,11 +21,20 @@ import { useOpenPageAction } from './composables/useOpenPageAction'
 import { usePagesMode } from './composables/usePagesMode'
 import { usePagesNavTree } from './composables/usePagesNavTree'
 import { usePagesRoute } from './composables/usePagesRoute'
+import { usePublishAction } from './composables/usePublishAction'
+import { useWebsiteTargets } from './composables/usePublishing'
 import { websiteRouteName } from './helpers/website'
-import { commentsPanelName, isIndexFile, pageIdQueryName, pagesViewMode } from './helpers/pages'
+import {
+  commentsPanelName,
+  isIndexFile,
+  pageIdQueryName,
+  pagesViewMode,
+  publishPanelName
+} from './helpers/pages'
 
 // only for those who use it, the app itself is loaded with every start
 const PagesView = defineLazyComponent(() => import('./components/PagesView.vue'))
+const PublishPanel = defineLazyComponent(() => import('./components/PublishPanel.vue'))
 const CommentsPanel = defineLazyComponent(() => import('./components/CommentsPanel.vue'))
 
 const extensionPrefix = 'com.github.opencloud-eu.web.pages'
@@ -37,6 +46,8 @@ export default defineWebApplication({
     const { openPage } = useOpenPage()
     const { action: openPageAction } = useOpenPageAction()
     const { action: addSubpageAction } = useAddSubpageAction()
+    const { action: publishAction } = usePublishAction()
+    const { getTargets } = useWebsiteTargets()
     const navTree = usePagesNavTree()
     const resourcesStore = useResourcesStore()
     usePagesRoute()
@@ -89,6 +100,16 @@ export default defineWebApplication({
       action: addSubpageAction
     }
 
+    /** The sidebar shows the open page or its folder, unless the user selected something else. */
+    function isOpenPage(items: Resource[] = []) {
+      const file = unref(openPage)?.file
+      return (
+        !!file &&
+        items.length === 1 &&
+        [file.id, resourcesStore.currentFolder?.id].includes(items[0].id)
+      )
+    }
+
     const commentsPanel: SidebarPanelExtension<SpaceResource, Resource, Resource> = {
       id: `${extensionPrefix}.comments`,
       type: 'sidebarPanel',
@@ -98,15 +119,27 @@ export default defineWebApplication({
         icon: { name: 'chat-3', fillType: 'line' },
         title: () => $gettext('Comments'),
         component: markRaw(CommentsPanel),
-        // the sidebar shows the folder of the open page, unless the user selected something else
-        isVisible: ({ items }) => {
-          const { file, comments } = unref(openPage) ?? {}
-          return (
-            !!comments?.isAvailable &&
-            items?.length === 1 &&
-            [file.id, resourcesStore.currentFolder?.id].includes(items[0].id)
-          )
-        }
+        isVisible: ({ items }) => isOpenPage(items) && unref(openPage).comments.isAvailable
+      }
+    }
+
+    const publish: ActionExtension = {
+      id: `${extensionPrefix}.publish`,
+      type: 'action',
+      extensionPointIds: ['global.files.context-actions'],
+      action: publishAction
+    }
+    const publishPanel: SidebarPanelExtension<SpaceResource, Resource, Resource> = {
+      id: `${extensionPrefix}.publish-panel`,
+      type: 'sidebarPanel',
+      extensionPointIds: ['global.files.sidebar'],
+      panel: {
+        name: publishPanelName,
+        icon: { name: 'global', fillType: 'line' },
+        title: () => $gettext('Website'),
+        component: markRaw(PublishPanel),
+        isVisible: ({ root, items }) =>
+          isOpenPage(items) && Object.keys(getTargets(root)).length > 0
       }
     }
 
@@ -115,7 +148,9 @@ export default defineWebApplication({
       navTreeExtension,
       defaultAction,
       addSubpage,
-      commentsPanel
+      commentsPanel,
+      publish,
+      publishPanel
     ])
 
     const routes: RouteRecordRaw[] = [

@@ -10,6 +10,8 @@ export interface PageMeta {
   icon?: string
   /** `color:#rrggbb`, or `file:<fileId>` of an image */
   cover?: string
+  /** how it looks as a website */
+  website?: { hideNavigation?: boolean; hideUpdated?: boolean }
 }
 
 export interface FolderMeta {

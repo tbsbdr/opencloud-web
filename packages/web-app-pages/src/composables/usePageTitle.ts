@@ -1,11 +1,7 @@
 import { computed, ref, unref, watch } from 'vue'
-import {
-  extractNameWithoutExtension,
-  isSpaceResource,
-  Resource,
-  SpaceResource
-} from '@opencloud-eu/web-client'
+import { isSpaceResource, Resource, SpaceResource } from '@opencloud-eu/web-client'
 import { useAbility, useRenameResource, useUserStore } from '@opencloud-eu/web-pkg'
+import { getPageTitle } from '../helpers/pages'
 
 /** Without characters WebDAV or sync clients choke on. */
 export function getSafeFileName(title: string) {
@@ -29,13 +25,7 @@ export function usePageTitle({
   const ability = useAbility()
 
   const isRoot = computed(() => isSpaceResource(resource()) || resource().path === '/')
-  const currentTitle = computed(() => {
-    if (unref(isRoot)) {
-      return space().name
-    }
-    const { name, isFolder } = resource()
-    return isFolder ? name : extractNameWithoutExtension(resource())
-  })
+  const currentTitle = computed(() => getPageTitle(space(), resource()))
   const canRename = computed(
     () =>
       !unref(isRoot) &&
