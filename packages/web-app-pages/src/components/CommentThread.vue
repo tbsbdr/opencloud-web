@@ -18,14 +18,14 @@
       :aria-expanded="isActive"
       v-text="thread.quote"
     />
-    <div v-for="message in thread.messages" :key="message.id" class="mt-2 text-sm">
+    <div v-for="message in messages" :key="message.id" class="mt-2 text-sm">
       <span class="font-semibold" v-text="message.author" />
       <time
         class="ms-2 text-xs text-role-on-surface-variant"
         :datetime="message.at"
         v-text="formatDate(message.at)"
       />
-      <p class="m-0 mt-1 whitespace-pre-wrap wrap-anywhere" v-text="message.text" />
+      <comment-text :nodes="message.nodes" />
     </div>
     <comment-form
       v-if="isActive && canWrite"
@@ -45,11 +45,13 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, unref, useTemplateRef } from 'vue'
+import { computed, nextTick, unref, useTemplateRef } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { formatRelativeDateFromJSDate } from '@opencloud-eu/web-pkg'
+import { useNoteConverter } from '@opencloud-eu/web-pkg/editor'
 import type { CommentThread } from '../helpers/comments'
 import CommentForm from './CommentForm.vue'
+import CommentText from './CommentText.vue'
 
 const {
   thread,
@@ -77,6 +79,14 @@ const { $gettext, current } = useGettext()
 
 const quoteClass =
   'm-0 line-clamp-2 border-s-2 border-role-outline-variant ps-2 text-xs text-role-on-surface-variant'
+
+const { markdownToNote } = useNoteConverter()
+const messages = computed(() =>
+  thread.messages.map((message) => ({
+    ...message,
+    nodes: markdownToNote(message.text).content ?? []
+  }))
+)
 
 const form = useTemplateRef<InstanceType<typeof CommentForm>>('form')
 async function onClick({ target }: MouseEvent) {

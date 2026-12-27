@@ -76,7 +76,7 @@ let attempts = 0
 /** The sidebar can't take the focus while it opens and loads. */
 function focusDraft() {
   unref(draftForm)?.focus()
-  const hasFocus = document.activeElement?.matches('textarea')
+  const hasFocus = document.activeElement?.matches('[role="textbox"]')
   if (hasFocus || !unref(draftForm) || ++attempts >= 40) {
     pause()
   }
