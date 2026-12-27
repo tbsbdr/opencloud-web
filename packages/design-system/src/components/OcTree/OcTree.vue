@@ -124,6 +124,10 @@ export interface Slots<T> {
    * @docs The content of the item of a node, with `data`.
    */
   item?: (props: { node: T; level: number }) => unknown
+  /**
+   * @docs Controls at the end of the row of a node, with `data`. See the `actions` slot of `oc-tree-item`.
+   */
+  itemActions?: (props: { node: T; level: number }) => unknown
 }
 
 defineOptions({ inheritAttrs: false })
@@ -145,8 +149,10 @@ const selected = defineModel<TreeNodeId>('selected')
 
 // a slot that depends on its parent is another one after the parent rendered again
 const itemSlot = shallowRef(slots.item)
+const itemActionsSlot = shallowRef(slots.itemActions)
 onBeforeUpdate(() => {
   itemSlot.value = slots.item
+  itemActionsSlot.value = slots.itemActions
 })
 
 const expandedIds = computed(() => new Set(unref(expanded)))
@@ -170,6 +176,10 @@ provideTreeNodes({
     return renderSlot({ item: unref(itemSlot) } as SlotsType, 'item', props, () => [
       h('span', { class: 'truncate' }, toDisplayString(props.node[labelKey]))
     ])
+  },
+  renderItemActions(props) {
+    const slot = unref(itemActionsSlot)
+    return slot ? renderSlot({ itemActions: slot } as SlotsType, 'itemActions', props) : null
   }
 })
 

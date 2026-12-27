@@ -13,6 +13,7 @@
     @select="emit('select', node)"
   >
     <item-content />
+    <template #actions><item-actions /></template>
     <template v-if="isExpanded && children.length" #children>
       <oc-tree-node
         v-for="(child, index) in children"
@@ -52,6 +53,9 @@ const tree = useTreeNodes<T>()
 const id = computed(() => tree.getId(node))
 function ItemContent() {
   return tree.renderItem({ node, level })
+}
+function ItemActions() {
+  return tree.renderItemActions({ node, level })
 }
 const isExpanded = computed(() => tree.isExpanded(unref(id)))
 const isSelected = computed(() => tree.isSelected(unref(id)))

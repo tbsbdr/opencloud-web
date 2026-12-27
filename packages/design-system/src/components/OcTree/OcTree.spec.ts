@@ -524,6 +524,17 @@ describe('OcTree', () => {
 
       expect(wrapper.findAll('[role="treeitem"]').map((i) => i.text())).toEqual(['a:0', 'b:0'])
     })
+    it('renders the actions of an item at the end of its row', () => {
+      const wrapper = getDataWrapper(
+        {},
+        {
+          itemActions: `<template #itemActions="{ node, level }"><button>{{ node.id }}:{{ level }}</button></template>`
+        }
+      )
+
+      const actions = wrapper.findAll('.oc-tree-item-row > button:last-child')
+      expect(actions.map((action) => action.text())).toEqual(['a:0', 'b:0'])
+    })
     it('moves through the items with the keyboard', async () => {
       const wrapper = mount(OcTree, {
         props: { data },

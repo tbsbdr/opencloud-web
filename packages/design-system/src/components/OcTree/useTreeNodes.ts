@@ -19,6 +19,8 @@ interface TreeNodesContext<T> {
    * nodes below a node again with it.
    */
   renderItem: (props: { node: T; level: number }) => VNodeChild
+  /** The controls at the end of the row of a node, rendered like its content. */
+  renderItemActions: (props: { node: T; level: number }) => VNodeChild
 }
 
 // a key has one type for all trees. a tree and its nodes agree on the type of the nodes.

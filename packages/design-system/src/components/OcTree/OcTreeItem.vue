@@ -52,6 +52,7 @@
       >
         <slot />
       </component>
+      <slot name="actions" />
     </div>
     <oc-list
       v-if="isExpanded && $slots.children"
@@ -165,6 +166,10 @@ export interface Slots {
    * @docs Content of the item, e.g. an icon and a name.
    */
   default?: () => unknown
+  /**
+   * @docs Controls at the end of the row, next to the link or the selectable content of the item.
+   */
+  actions?: () => unknown
   /**
    * @docs The items below the item, `oc-tree-item` components. Leave the slot out for items without children.
    */
