@@ -58,9 +58,13 @@ export function useFolderDraft({
     return urlJoin(folder().path, indexFileNames[0])
   }
 
-  function hasContent() {
+  function hasText() {
     const editor = unref(draft.editor)
     return !!editor && !editor.isEmpty
+  }
+
+  function hasContent() {
+    return hasText() || Object.keys(unref(draft.properties)).length > 0
   }
 
   function showFile(resource: Resource) {
@@ -172,19 +176,24 @@ export function useFolderDraft({
   }
 
   function handOver() {
+    const app = getAppEditor()
     const from = unref(draft.editor)
-    const to = unref(getAppEditor().editor)
+    const to = unref(app.editor)
     const hadFocus = from.view.hasFocus()
     const { from: start, to: end } = from.state.selection
 
     if (to.isEmpty) {
       to.chain().setContent(from.getJSON()).setTextSelection({ from: start, to: end }).run()
-    } else if (hasContent()) {
+    } else if (hasText()) {
       to.chain()
         .insertContentAt(to.state.doc.content.size, from.getJSON().content)
         .setTextSelection(to.state.doc.content.size)
         .run()
     }
+    // e.g. the icon, unless somebody else already chose one
+    Object.entries(unref(draft.properties))
+      .filter(([name]) => !(name in unref(app.properties)))
+      .forEach(([name, value]) => app.setProperty(name, value))
     finish({ reload: false })
     return hadFocus ? to : null
   }

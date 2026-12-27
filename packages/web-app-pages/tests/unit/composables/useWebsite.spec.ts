@@ -12,8 +12,7 @@ const wiki: Record<string, string> = {
   '/': '',
   '/_index.ocnote': note(),
   '/.pages.json': JSON.stringify({
-    order: ['/b/', '/a ä.ocnote'],
-    pages: { '/b/': { icon: '🚀' } }
+    order: ['/b/', '/a ä.ocnote']
   }),
   '/a ä.ocnote': note('bold', 'comment'),
   '/table.xlsx': '',
@@ -68,9 +67,29 @@ describe('useWebsite', () => {
   })
   it('lists the pages in their order, but no other files', async () => {
     const { website } = await setup()
-    const { pages, meta } = await website.loadFolder('/')
+    const pages = await website.loadFolder('/')
     expect(pages.map(({ path }) => path)).toEqual(['/b', '/a ä.ocnote'])
-    expect(meta.pages['/b/'].icon).toBe('🚀')
+  })
+  it('finds the icons in the pages, also those of folders', async () => {
+    const withIcon = (icon: string) => JSON.stringify({ type: 'doc', properties: { icon } })
+    const { website } = await setup({
+      files: {
+        '/': '',
+        '/a.ocnote': withIcon('🚀'),
+        '/b/': '',
+        '/b/_index.ocnote': withIcon('🌍'),
+        '/c/': '',
+        '/d.md': '# d'
+      }
+    })
+    const pages = await website.loadFolder('/')
+    const icons = await Promise.all(pages.map((page) => website.loadIcon(page)))
+    expect(Object.fromEntries(pages.map(({ path }, index) => [path, icons[index]]))).toEqual({
+      '/a.ocnote': '🚀',
+      '/b': '🌍',
+      '/c': undefined,
+      '/d.md': undefined
+    })
   })
   it('asks for every folder only once', async () => {
     const { website, fetch } = await setup()

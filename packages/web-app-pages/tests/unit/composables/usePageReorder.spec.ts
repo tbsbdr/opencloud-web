@@ -38,18 +38,18 @@ describe('usePageReorder', () => {
   it('places a page where it got dropped', () => {
     const { getRowProps, getNode, change, announce } = setup()
     getRowProps(getNode('c')).onDrop(getDragEvent(35))
-    expect(change({ order: [], pages: {} }).order).toEqual(['b', 'c', 'a'])
+    expect(change({ order: [] }).order).toEqual(['b', 'c', 'a'])
     expect(announce).toHaveBeenCalledWith('a moved to position 3 of 3')
   })
   it('keeps the places others gave meanwhile, also of pages that are not here', () => {
     const { getRowProps, getNode, change } = setup()
     getRowProps(getNode('c')).onDrop(getDragEvent(35))
-    expect(change({ order: ['c', 'gone', 'a'], pages: {} }).order).toEqual(['c', 'a', 'gone', 'b'])
+    expect(change({ order: ['c', 'gone', 'a'] }).order).toEqual(['c', 'a', 'gone', 'b'])
   })
   it('moves a page with Alt and the arrow keys', () => {
     const { getRowProps, getNode, change } = setup()
     getRowProps(getNode('c')).onKeydown(getKeyEvent({ altKey: true }))
-    expect(change({ order: [], pages: {} }).order).toEqual(['a', 'c', 'b'])
+    expect(change({ order: [] }).order).toEqual(['a', 'c', 'b'])
   })
   it('leaves the arrow keys alone without Alt', () => {
     const { getRowProps, getNode, updateMeta } = setup()

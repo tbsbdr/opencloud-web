@@ -28,7 +28,7 @@
         class="pages-column"
         :space="space"
         :resource="titleResource"
-        :folder="resourcesStore.currentFolder"
+        :text-editor="openEditor"
       >
         <place-picker
           v-if="page && canMove(page)"

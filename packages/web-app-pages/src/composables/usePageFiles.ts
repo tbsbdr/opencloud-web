@@ -119,16 +119,12 @@ export function usePageFiles() {
     }
     hideResource(page)
     try {
-      // the folder takes the place and the icon of the page
+      // the folder takes the place of the page
       await updateMeta(space, parentPath, (meta) => {
         meta.order = meta.order.map((id) => (id === page.fileId ? folder.fileId : id))
-        if (meta.pages[page.fileId]) {
-          meta.pages[folder.fileId] = meta.pages[page.fileId]
-          delete meta.pages[page.fileId]
-        }
       })
     } catch (error) {
-      // only the place and the icon are lost
+      // only the place is lost
       console.error(error)
     }
     showResource(space, folder)
@@ -145,7 +141,7 @@ export function usePageFiles() {
     const path = urlJoin(targetFolder.path, name)
     await webdav.moveFiles(space, page, space, { path })
     hideResource(page)
-    // the trees and the icons follow
+    // the trees follow
     publishTransferFinished({
       transferData: [
         {

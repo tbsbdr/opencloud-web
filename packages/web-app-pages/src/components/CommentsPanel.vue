@@ -15,18 +15,11 @@
         v-model="comments.draftText"
         :label="$gettext('New comment')"
         :submit-label="$gettext('Comment')"
-        :save="comments.create"
+        @submit="comments.create"
       >
-        <template #default="{ isSaving }">
-          <oc-button
-            appearance="outline"
-            size="small"
-            :disabled="isSaving"
-            @click="comments.discardDraft"
-          >
-            {{ $gettext('Cancel') }}
-          </oc-button>
-        </template>
+        <oc-button appearance="outline" size="small" @click="comments.discardDraft">
+          {{ $gettext('Cancel') }}
+        </oc-button>
       </comment-form>
     </section>
     <p
@@ -42,8 +35,8 @@
           :thread="thread"
           :can-write="comments.canWrite"
           :is-active="id === comments.activeId"
-          :reply="(text) => comments.reply(id, text)"
           @select="comments.select(id)"
+          @reply="comments.reply(id, $event)"
           @resolve="comments.resolve(id)"
         />
       </li>
@@ -75,13 +68,6 @@ import { useOpenPage } from '../composables/useOpenPage'
 const { $gettext } = useGettext()
 const { openPage } = useOpenPage()
 const comments = computed(() => unref(openPage)?.comments)
-
-// others may have written something since the last time
-watch(
-  () => unref(comments)?.fileId,
-  () => unref(comments)?.load(),
-  { immediate: true }
-)
 
 const draftForm = useTemplateRef<InstanceType<typeof CommentForm>>('draftForm')
 const panel = useTemplateRef<HTMLElement>('panel')
@@ -117,11 +103,8 @@ watch(
 )
 
 const message = computed(() => {
-  const { state, draft, openThreads, canWrite } = unref(comments)
-  if (state === 'failed') {
-    return $gettext('Comments could not be loaded')
-  }
-  if (state === 'loading' || draft || openThreads.length) {
+  const { draft, openThreads, canWrite } = unref(comments)
+  if (draft || openThreads.length) {
     return ''
   }
   return canWrite

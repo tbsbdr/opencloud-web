@@ -13,7 +13,7 @@ describe('CoverPicker', () => {
     expect(wrapper.emitted('change')).toEqual([['color:#e0e0ff']])
   })
   it('hands over an image, also the same one twice', async () => {
-    const wrapper = getWrapper({ canUpload: true })
+    const wrapper = getWrapper()
     const file = new File([''], 'a.png')
     const input = wrapper.find('input')
     for (let i = 0; i < 2; i++) {
@@ -22,19 +22,18 @@ describe('CoverPicker', () => {
     }
     expect(wrapper.emitted('upload')).toEqual([[file], [file]])
   })
-  it('only offers what is possible', () => {
+  it('only removes what is there', () => {
     const wrapper = getWrapper()
-    expect(wrapper.find('.pages-upload-cover').exists()).toBe(false)
     expect(wrapper.find('.pages-remove-cover').exists()).toBe(false)
   })
   it('removes the cover', async () => {
-    const wrapper = getWrapper({ cover: 'file:a' })
+    const wrapper = getWrapper({ cover: 'color:#e0e0ff' })
     await wrapper.find('.pages-remove-cover').trigger('click')
     expect(wrapper.emitted('change')).toEqual([['']])
   })
 })
 
-function getWrapper(props: { cover?: string; canUpload?: boolean } = {}) {
+function getWrapper(props: { cover?: string } = {}) {
   return mount(CoverPicker, {
     props,
     global: { plugins: defaultPlugins(), stubs: { OcDrop } }

@@ -3,6 +3,7 @@ import { NavTree, queryItemAsString, useRouteQuery } from '@opencloud-eu/web-pkg
 import { folderMetaFileName, sortPages } from '../helpers/folderMeta'
 import { createPageLocation, isPageFile, pageIdQueryName } from '../helpers/pages'
 import { useFolderMeta } from './useFolderMeta'
+import { usePageProperties } from './usePageProperties'
 import { usePageRows } from './usePageRows'
 import { usePagesMode } from './usePagesMode'
 
@@ -10,6 +11,7 @@ import { usePagesMode } from './usePagesMode'
 export function usePagesNavTree(): NavTree {
   const { isPagesMode } = usePagesMode()
   const { getMeta, loadMeta } = useFolderMeta()
+  const { getProperties, loadProperties } = usePageProperties()
   const pageIdQuery = useRouteQuery(pageIdQueryName)
   const pageId = computed(() => queryItemAsString(unref(pageIdQuery)))
 
@@ -19,14 +21,16 @@ export function usePagesNavTree(): NavTree {
     getFileLocation: ({ space, resource }) => createPageLocation(space, resource),
     isCurrent: ({ resource }) => (unref(pageId) ? resource.fileId === unref(pageId) : undefined),
     // only some folders have a meta file, the others need no further request
-    onFolderLoaded: ({ space, path, children, signal }) =>
-      loadMeta(space, path, {
+    onFolderLoaded: ({ space, path, children, signal }) => {
+      // nobody has to wait for the icons
+      children.forEach((child) => loadProperties(space, child))
+      return loadMeta(space, path, {
         exists: children.some(({ name }) => name === folderMetaFileName),
         signal
-      }),
+      })
+    },
     sort: ({ spaceId, path }, children) => sortPages(children, getMeta(spaceId, path).order),
-    getIcon: ({ space, resource, parent }) =>
-      parent && getMeta(space.id, parent.path).pages[resource.fileId]?.icon,
+    getIcon: ({ space, resource, parent }) => parent && getProperties(space, resource).icon,
     setupRows: usePageRows
   }
 }

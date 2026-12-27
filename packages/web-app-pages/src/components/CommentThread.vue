@@ -29,7 +29,7 @@
       class="mt-3"
       :label="$gettext('Reply')"
       :submit-label="$gettext('Reply')"
-      :save="reply"
+      @submit="$emit('reply', $event)"
     >
       <oc-button appearance="outline" size="small" @click="$emit('resolve')">
         <oc-icon name="check" fill-type="line" size="small" />
@@ -49,18 +49,20 @@ const {
   thread,
   canWrite = false,
   isActive = false,
-  isResolved = false,
-  reply = undefined
+  isResolved = false
 } = defineProps<{
   thread: CommentThread
   canWrite?: boolean
   /** Whether the user looks at this one, it can be answered then. */
   isActive?: boolean
   isResolved?: boolean
-  reply?: (text: string) => Promise<boolean>
 }>()
 
-defineEmits<{ (e: 'select'): void; (e: 'resolve'): void }>()
+defineEmits<{
+  (e: 'select'): void
+  (e: 'resolve'): void
+  (e: 'reply', text: string): void
+}>()
 
 /** what the user writes, not stored yet */
 const answer = defineModel<string>('answer', { default: '' })

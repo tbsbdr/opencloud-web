@@ -1,16 +1,12 @@
 import { useGettext } from 'vue3-gettext'
-import { HttpError, Resource, SpaceResource, urlJoin } from '@opencloud-eu/web-client'
+import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import {
   publishResourcesChanged,
   publishTransferFinished,
   TransferType,
   useClientService
 } from '@opencloud-eu/web-pkg'
-import { getCommentsFileName } from '../helpers/comments'
-import { changePageMeta, getCoverFileId } from '../helpers/folderMeta'
 import { getFileById } from '../helpers/fileById'
-import { assetsPath, useAssetsFolder } from './useAssetsFolder'
-import { useFolderMeta } from './useFolderMeta'
 import { getFolderPath, usePageFiles } from './usePageFiles'
 
 export interface SpaceTransfer {
@@ -18,112 +14,20 @@ export interface SpaceTransfer {
   page: Resource
   targetSpace: SpaceResource
   copy: Resource
-  /** paths in the target space of what came along with the page */
-  extras: string[]
 }
 
 /**
- * Brings a page into another space. Files can't be moved between spaces, so it gets copied, with
- * its comments, icon and cover, and the original goes to the trash. The copy has another id.
+ * Brings a page into another space. Files can't be moved between spaces, so it gets copied and
+ * the original goes to the trash. The copy has another id.
  */
 export function useSpaceTransfer() {
   const { $gettext } = useGettext()
   const { webdav } = useClientService()
-  const { ensureAssetsFolder } = useAssetsFolder()
-  const { getMeta, loadMeta, updateMeta } = useFolderMeta()
   const { showResource, hideResource } = usePageFiles()
 
-  function getCommentsPath({ fileId }: Resource) {
-    return urlJoin(assetsPath, getCommentsFileName(fileId))
-  }
-
-  /** Empty if there are no comments. */
-  async function getCommentsEtag(space: SpaceResource, page: Resource) {
-    try {
-      return (await webdav.getFileInfo(space, { path: getCommentsPath(page) })).etag
-    } catch (error) {
-      if (error instanceof HttpError && error.statusCode === 404) {
-        return ''
-      }
-      throw error
-    }
-  }
-
-  /** Something else as soon as anybody changes the page or its comments. */
-  async function getVersion(space: SpaceResource, page: Resource) {
-    const [{ etag }, commentsEtag] = await Promise.all([
-      webdav.getFileInfo(space, { path: page.path }),
-      getCommentsEtag(space, page)
-    ])
-    return `${etag}:${commentsEtag}`
-  }
-
-  /** Resolves to its path in the target space, or to nothing if there are no comments. */
-  async function copyComments(
-    space: SpaceResource,
-    page: Resource,
-    targetSpace: SpaceResource,
-    targetPage: Resource
-  ) {
-    if (!(await getCommentsEtag(space, page))) {
-      return undefined
-    }
-    const path = getCommentsPath(targetPage)
-    await ensureAssetsFolder(targetSpace)
-    await webdav.copyFiles(
-      space,
-      { path: getCommentsPath(page) },
-      targetSpace,
-      { path },
-      { overwrite: true }
-    )
-    return path
-  }
-
-  /** Resolves to the id of the image in the target space, or to nothing if it is gone. */
-  async function copyCover(
-    space: SpaceResource,
-    coverId: string,
-    targetSpace: SpaceResource,
-    extras: string[]
-  ) {
-    const image = await getFileById(webdav, space, coverId).catch((): null => null)
-    if (!image) {
-      return undefined
-    }
-    const target = {
-      path: urlJoin(assetsPath, `cover-${crypto.randomUUID()}.${image.extension}`)
-    }
-    await ensureAssetsFolder(targetSpace)
-    await webdav.copyFiles(space, image, targetSpace, target)
-    extras.push(target.path)
-    return (await webdav.getFileInfo(targetSpace, target)).fileId
-  }
-
-  async function copyExtras({ space, page, targetSpace, copy, extras }: SpaceTransfer) {
-    const commentsPath = await copyComments(space, page, targetSpace, copy)
-    if (commentsPath) {
-      extras.push(commentsPath)
-    }
-    const folderPath = getFolderPath(page)
-    await loadMeta(space, folderPath)
-    const meta = { ...getMeta(space.id, folderPath).pages[page.fileId] }
-    if (!Object.keys(meta).length) {
-      return
-    }
-    const coverId = getCoverFileId(meta.cover)
-    if (coverId) {
-      const id = await copyCover(space, coverId, targetSpace, extras)
-      meta.cover = id ? `file:${id}` : ''
-    }
-    await updateMeta(targetSpace, getFolderPath(copy), (folderMeta) =>
-      changePageMeta(folderMeta, copy.fileId, meta)
-    )
-  }
-
-  async function removeCopy({ targetSpace, copy, extras }: SpaceTransfer) {
-    await webdav.deleteFile(targetSpace, { path: copy.path })
-    await Promise.allSettled(extras.map((path) => webdav.deleteFile(targetSpace, { path })))
+  /** Something else as soon as anybody changes the page. */
+  async function getVersion(space: SpaceResource, { path }: Resource) {
+    return (await webdav.getFileInfo(space, { path })).etag
   }
 
   /**
@@ -169,18 +73,16 @@ export function useSpaceTransfer() {
       space,
       page,
       targetSpace,
-      copy: { path } as Resource,
-      extras: []
+      copy: { path } as Resource
     }
     try {
       result.copy = await webdav.getFileInfo(targetSpace, { path })
-      await copyExtras(result)
       // somebody wrote in it meanwhile, the copy would miss that
       if ((await getVersion(space, page)) !== version) {
         throw new Error($gettext('The page changed meanwhile. Please try again.'))
       }
     } catch (error) {
-      await removeCopy(result).catch(console.error)
+      await webdav.deleteFile(targetSpace, { path }).catch(console.error)
       throw error
     }
     try {
@@ -231,7 +133,6 @@ export function useSpaceTransfer() {
     const { space, page, targetSpace, copy } = result
     // it could have got another name
     const current = await getFileById(webdav, targetSpace, copy.fileId)
-    const version = `${current.etag}:${await getCommentsEtag(targetSpace, copy)}`
     const { path: originalPath, id } = page
     await webdav.restoreFile(
       space,
@@ -246,13 +147,12 @@ export function useSpaceTransfer() {
       )
       await webdav.putFileContents(space, { path: originalPath, content: body, overwrite: true })
     }
-    await copyComments(targetSpace, copy, space, page)
     const restored = await webdav.getFileInfo(space, { path: originalPath })
     showResource(space, restored)
     await leaveOldPlace(
-      { space: targetSpace, page: current, version },
+      { space: targetSpace, page: current, version: current.etag },
       () => follow(restored),
-      () => removeCopy({ ...result, copy: current })
+      () => webdav.deleteFile(targetSpace, { path: current.path })
     )
     publishResourcesChanged({ kind: 'deleted', space: targetSpace, resources: [current] })
     hideResource(current)

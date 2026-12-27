@@ -10,12 +10,7 @@
     <tbody>
       <tr v-for="item in items" :key="item.id" class="border-b border-role-outline-variant">
         <td class="p-2">
-          <page-link
-            class="hover:underline"
-            :space="space"
-            :resource="item"
-            :icon="meta.pages[item.fileId]?.icon"
-          />
+          <page-link class="hover:underline" :space="space" :resource="item" />
         </td>
         <td class="p-2" v-text="item.mdate ? formatRelativeDateFromRFC(item.mdate, current) : ''" />
         <td
@@ -32,9 +27,8 @@ import { useGettext } from 'vue3-gettext'
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import { formatFileSize, formatRelativeDateFromRFC } from '@opencloud-eu/web-pkg'
 import PageLink from './PageLink.vue'
-import type { FolderMeta } from '../helpers/folderMeta'
 
-defineProps<{ space: SpaceResource; items: Resource[]; meta: Readonly<FolderMeta> }>()
+defineProps<{ space: SpaceResource; items: Resource[] }>()
 
 const { $gettext, current } = useGettext()
 </script>

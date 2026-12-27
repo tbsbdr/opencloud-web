@@ -77,13 +77,12 @@ export function useFolderFiles({
   )
   onBeforeUnmount(() => eventBus.unsubscribe(transferFinishedEventTopic, token))
 
-  const meta = computed(() => getMeta(space().id, folder().path))
   const files = computed(() =>
     sortPages(
       (known() ?? unref(children)).filter((child) => !child.isFolder && isListedInFolder(child)),
-      unref(meta).order
+      getMeta(space().id, folder().path).order
     )
   )
 
-  return { files, meta, hasFailed }
+  return { files, hasFailed }
 }

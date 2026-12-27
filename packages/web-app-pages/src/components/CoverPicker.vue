@@ -17,11 +17,9 @@
       />
     </div>
     <oc-button
-      v-if="canUpload"
       appearance="raw"
       class="pages-upload-cover mt-3 w-full"
       justify-content="left"
-      :disabled="isUploading"
       @click="fileInput.click()"
     >
       <oc-icon name="upload" fill-type="line" size="small" />
@@ -52,15 +50,7 @@
 import { useId, useTemplateRef } from 'vue'
 import { useGettext } from 'vue3-gettext'
 
-const {
-  cover = '',
-  canUpload = false,
-  isUploading = false
-} = defineProps<{
-  cover?: string
-  canUpload?: boolean
-  isUploading?: boolean
-}>()
+const { cover = '' } = defineProps<{ cover?: string }>()
 
 const emit = defineEmits<{
   /** an empty cover removes it */

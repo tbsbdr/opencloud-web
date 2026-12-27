@@ -5,7 +5,7 @@ import { FolderMeta, folderMetaFileName, parseFolderMeta } from '../helpers/fold
 import { normalizePath } from '../helpers/path'
 import { useJsonFile } from './useJsonFile'
 
-const emptyMeta: Readonly<FolderMeta> = Object.freeze({ order: [], pages: {} })
+const emptyMeta: Readonly<FolderMeta> = Object.freeze({ order: [] })
 
 // shared by everything that shows pages, by space and folder
 const metas = ref<Record<string, FolderMeta>>({})
@@ -16,7 +16,7 @@ function getKey(spaceId: string, path: string) {
   return `${spaceId}:${normalizePath(path)}`
 }
 
-/** The manual order and the icons of the pages in a folder. This is the only place that knows them. */
+/** The manual order of the pages in a folder. This is the only place that knows it. */
 export function useFolderMeta() {
   const { readJson, changeJson } = useJsonFile()
 
@@ -34,7 +34,7 @@ export function useFolderMeta() {
     }
   }
 
-  /** Never throws, a file that can't be read only costs order and icons. */
+  /** Never throws, a file that can't be read only costs the order. */
   async function loadMeta(
     space: SpaceResource,
     path: string,
@@ -90,31 +90,5 @@ export function useFolderMeta() {
     }
   }
 
-  /**
-   * Lets the icons follow pages that moved to another folder. Their place in the order stays, for
-   * the case that they come back.
-   */
-  async function moveMeta(
-    space: SpaceResource,
-    sourcePath: string,
-    targetPath: string,
-    fileIds: string[]
-  ) {
-    const {
-      data: { pages }
-    } = await readJson(getFile(space, sourcePath))
-    const movedIds = fileIds.filter((id) => pages[id])
-    if (!movedIds.length) {
-      return
-    }
-    await updateMeta(space, targetPath, (meta) => {
-      movedIds.forEach((id) => (meta.pages[id] = pages[id]))
-    })
-    // last, so nothing is lost if the first one fails
-    await updateMeta(space, sourcePath, (meta) => {
-      movedIds.forEach((id) => delete meta.pages[id])
-    })
-  }
-
-  return { getMeta, loadMeta, updateMeta, moveMeta }
+  return { getMeta, loadMeta, updateMeta }
 }

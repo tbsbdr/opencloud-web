@@ -1,4 +1,4 @@
-import { computed, ref, unref } from 'vue'
+import { computed, ref, unref, watch } from 'vue'
 import { useGettext } from 'vue3-gettext'
 import { isPublicSpaceResource, LinkShare, Resource, SpaceResource } from '@opencloud-eu/web-client'
 import {
@@ -11,7 +11,9 @@ import {
   useRouter,
   useSharesStore
 } from '@opencloud-eu/web-pkg'
+import { getCommentThreads } from '../helpers/comments'
 import { getPageTitle, isIndexFile, isTextPageName } from '../helpers/pages'
+import type { PageProperties } from '../helpers/pageProperties'
 import { normalizePath } from '../helpers/path'
 import { websiteQuery, websiteRouteName } from '../helpers/website'
 import { useOpenPage } from './useOpenPage'
@@ -44,7 +46,7 @@ export function useWebsiteTargets() {
       targets.page = file
     }
     const { currentFolder } = resourcesStore
-    // the root of a space also has the comments of all pages
+    // that would be everything in the space
     const isRoot = normalizePath(currentFolder?.path) === '/'
     if (isIndexFile(file) && currentFolder && !isRoot && canPublish(currentFolder)) {
       targets.folder = currentFolder
@@ -90,20 +92,44 @@ export function usePublishing(space: () => SpaceResource) {
   const link = computed<LinkShare | undefined>(() => findLink(unref(target)))
 
   // how the website looks is part of its address, it is only stored to show the same one again
-  const { meta, decorate } = usePageDecoration({
+  const { openPage } = useOpenPage()
+  const { properties, canDecorate, decorate } = usePageDecoration({
     space,
     resource: () => unref(target),
-    folder: () => resourcesStore.currentFolder
+    textEditor: () => unref(openPage)?.app?.editor
   })
-  const website = computed(() => unref(meta).website ?? {})
+  // Markdown can't store it, the address is right until the user leaves the page then
+  const unstoredWebsite = ref<PageProperties['website']>()
+  watch(
+    () => unref(target)?.id,
+    () => {
+      unstoredWebsite.value = undefined
+    }
+  )
+  const website = computed(() => unref(unstoredWebsite) ?? unref(properties).website ?? {})
+  function changeWebsite(patch: PageProperties['website']) {
+    const changed = { ...unref(website), ...patch }
+    if (unref(canDecorate)) {
+      decorate({ website: changed })
+    } else {
+      unstoredWebsite.value = changed
+    }
+  }
   const showNavigation = computed({
     get: () => !unref(website).hideNavigation,
-    set: (value) => decorate({ website: { ...unref(website), hideNavigation: !value } })
+    set: (value) => changeWebsite({ hideNavigation: !value })
   })
   const showUpdated = computed({
     get: () => !unref(website).hideUpdated,
-    set: (value) => decorate({ website: { ...unref(website), hideUpdated: !value } })
+    set: (value) => changeWebsite({ hideUpdated: !value })
   })
+
+  /** The website doesn't show them, but they are in the file that visitors load. */
+  const hasComments = computed(
+    () =>
+      Object.keys(getCommentThreads(unref(unref(openPage)?.app?.editor?.properties) ?? {})).length >
+      0
+  )
 
   const url = computed(() => {
     if (!unref(link)) {
@@ -177,6 +203,7 @@ export function usePublishing(space: () => SpaceResource) {
     url,
     showNavigation,
     showUpdated,
+    hasComments,
     publish,
     unpublish
   }

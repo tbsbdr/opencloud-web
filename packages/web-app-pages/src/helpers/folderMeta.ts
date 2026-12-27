@@ -2,17 +2,11 @@ import type { Resource } from '@opencloud-eu/web-client'
 import { SortDir } from '@opencloud-eu/design-system/helpers'
 import { nameSort, sortHelper } from '@opencloud-eu/web-pkg'
 
-/** Lies in a folder and describes what is directly in it. The same for everybody. */
+/**
+ * Lies in a folder and holds the order of what is directly in it, which belongs to none of these
+ * files alone. The same for everybody.
+ */
 export const folderMetaFileName = '.pages.json'
-
-export interface PageMeta {
-  /** an emoji */
-  icon?: string
-  /** `color:#rrggbb`, or `file:<fileId>` of an image */
-  cover?: string
-  /** how it looks as a website */
-  website?: { hideNavigation?: boolean; hideUpdated?: boolean }
-}
 
 export interface FolderMeta {
   /**
@@ -20,54 +14,22 @@ export interface FolderMeta {
    * comes back finds its place again.
    */
   order: string[]
-  /** by file id */
-  pages: Record<string, PageMeta>
 }
 
 export type PagePosition = 'before' | 'after'
 
 /**
- * Throws for something else than JSON, so nobody overwrites it. Within it only the known parts are
- * checked, all others stay.
+ * Throws for something else than JSON, so nobody overwrites it. Within it only the order
+ * is checked, everything else stays.
  */
 export function parseFolderMeta(content: string): FolderMeta {
   const data = JSON.parse(content)
-  const pages = Object.entries<PageMeta>(data?.pages ?? {}).filter(([, page]) => !!page)
   return {
     ...data,
     order: Array.isArray(data?.order)
       ? data.order.filter((id: unknown) => typeof id === 'string')
-      : [],
-    pages: Object.fromEntries(
-      pages.map(([id, { icon, cover, ...page }]) => [
-        id,
-        {
-          ...page,
-          ...(typeof icon === 'string' && { icon }),
-          ...(typeof cover === 'string' && { cover })
-        }
-      ])
-    )
+      : []
   }
-}
-
-/** Changes what is known about a page, empty values get removed. */
-export function changePageMeta({ pages }: FolderMeta, id: string, patch: PageMeta) {
-  const entries = Object.entries({ ...pages[id], ...patch }).filter(([, value]) => !!value)
-  if (entries.length) {
-    pages[id] = Object.fromEntries(entries)
-  } else {
-    delete pages[id]
-  }
-}
-
-/** Only real colors, anything else in a style could load something from another server. */
-export function getCoverColor(cover = '') {
-  return /^color:(#[0-9a-f]{6})$/i.exec(cover)?.[1]
-}
-
-export function getCoverFileId(cover = '') {
-  return cover.startsWith('file:') ? cover.slice('file:'.length) : undefined
 }
 
 /** The pages in their manual order, followed by those that have no place yet. */

@@ -37,7 +37,6 @@ import {
 import BoardColumn from './BoardColumn.vue'
 import MoveCardMenu from './MoveCardMenu.vue'
 import { usePageFiles } from '../composables/usePageFiles'
-import type { FolderMeta } from '../helpers/folderMeta'
 
 const { space, folder, items } = defineProps<{
   space: SpaceResource
@@ -45,7 +44,6 @@ const { space, folder, items } = defineProps<{
   folder: Resource
   /** what is in it */
   items: Resource[]
-  meta: Readonly<FolderMeta>
 }>()
 
 const { $gettext } = useGettext()

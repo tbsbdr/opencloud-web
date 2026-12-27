@@ -5,7 +5,6 @@
         class="rounded-xl border border-role-outline-variant px-4 py-3 hover:bg-role-surface-container"
         :space="space"
         :resource="item"
-        :icon="meta.pages[item.fileId]?.icon"
       />
     </li>
   </ul>
@@ -14,7 +13,6 @@
 <script setup lang="ts">
 import type { Resource, SpaceResource } from '@opencloud-eu/web-client'
 import PageLink from './PageLink.vue'
-import type { FolderMeta } from '../helpers/folderMeta'
 
-defineProps<{ space: SpaceResource; items: Resource[]; meta: Readonly<FolderMeta> }>()
+defineProps<{ space: SpaceResource; items: Resource[] }>()
 </script>

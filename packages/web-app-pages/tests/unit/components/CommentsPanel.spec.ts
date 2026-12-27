@@ -1,6 +1,6 @@
 import { mock } from 'vitest-mock-extended'
 import { nextTick, reactive } from 'vue'
-import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
+import { enableAutoUnmount } from '@vue/test-utils'
 import { defaultPlugins, mount } from '@opencloud-eu/web-test-helpers'
 import CommentsPanel from '../../../src/components/CommentsPanel.vue'
 import type { CommentThread } from '../../../src/helpers/comments'
@@ -18,21 +18,11 @@ const thread: CommentThread = {
 enableAutoUnmount(afterEach)
 
 describe('CommentsPanel', () => {
-  it('loads the comments of the open page, also of the next one', async () => {
-    const { comments } = getWrapper()
-    expect(comments.load).toHaveBeenCalledTimes(1)
-    comments.fileId = 'other'
-    await nextTick()
-    expect(comments.load).toHaveBeenCalledTimes(2)
-  })
   it.each([
-    { state: 'loading', canWrite: true, text: '' },
-    { state: 'ready', canWrite: true, text: 'No open comments. Select some text to write one.' },
-    { state: 'ready', canWrite: false, text: 'No open comments' },
-    { state: 'failed', canWrite: true, text: 'Comments could not be loaded' }
-  ] as const)('explains that there is nothing: $state', ({ state, canWrite, text }) => {
-    const { wrapper } = getWrapper({ state, canWrite })
-    expect(wrapper.text()).toBe(text)
+    { canWrite: true, text: 'No open comments. Select some text to write one.' },
+    { canWrite: false, text: 'No open comments' }
+  ])('explains that there is nothing, can write: $canWrite', ({ canWrite, text }) => {
+    expect(getWrapper({ canWrite }).wrapper.text()).toBe(text)
   })
   it('shows a comment and its text when picked', async () => {
     const { wrapper, comments } = getWrapper({ openThreads: [{ id: 'a', thread, rank: 0 }] })
@@ -52,8 +42,17 @@ describe('CommentsPanel', () => {
     await nextTick()
     expect(wrapper.find('form').exists()).toBe(false)
   })
+  it('stores an answer', async () => {
+    const { wrapper, comments } = getWrapper({
+      openThreads: [{ id: 'a', thread, rank: 0 }],
+      activeId: 'a'
+    })
+    await wrapper.find('textarea').setValue(' Yes ')
+    await wrapper.find('form').trigger('submit')
+    expect(comments.reply).toHaveBeenCalledExactlyOnceWith('a', 'Yes')
+  })
   it('starts writing right away', async () => {
-    const create = vi.fn().mockResolvedValue(true)
+    const create = vi.fn()
     const { wrapper, comments } = getWrapper({ draft: { quote: 'the text' }, create })
     const input = wrapper.find('textarea')
     await nextTick()
@@ -61,7 +60,6 @@ describe('CommentsPanel', () => {
 
     await input.setValue(' My comment ')
     await input.trigger('keydown', { key: 'Enter', metaKey: true })
-    await flushPromises()
     expect(create).toHaveBeenCalledWith('My comment')
     expect(comments.draftText).toBe(' My comment ')
   })
@@ -85,14 +83,6 @@ describe('CommentsPanel', () => {
     await nextTick()
     expect(wrapper.find('textarea').element.value).toBe('answer')
   })
-  it('stores a comment only once', async () => {
-    const create = vi.fn(() => new Promise<boolean>(() => undefined))
-    const { wrapper } = getWrapper({ draft: { quote: 'the text' }, create })
-    await wrapper.find('textarea').setValue('My comment')
-    await wrapper.find('form').trigger('submit')
-    await wrapper.find('form').trigger('submit')
-    expect(create).toHaveBeenCalledTimes(1)
-  })
   it('keeps resolved comments apart', () => {
     const { wrapper } = getWrapper({ resolvedThreads: [{ id: 'a', thread }] })
     expect(wrapper.find('details').text()).toContain('Really?')
@@ -104,14 +94,13 @@ function getWrapper(options: Partial<PageComments> = {}) {
   const comments = reactive({
     fileId: 'note',
     canWrite: true,
-    state: 'ready',
     activeId: null,
     draft: null,
     openThreads: [],
     resolvedThreads: [],
-    load: vi.fn(),
     select: vi.fn(),
     create: vi.fn(),
+    reply: vi.fn(),
     draftText: '',
     answers: {},
     discardDraft: vi.fn(),

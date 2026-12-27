@@ -88,11 +88,9 @@ async function getWrapper({
     hasNavigation: ref(hasNavigation),
     isPasswordWrong: ref(isPasswordWrong),
     loadFolder: vi.fn((folder: string) =>
-      Promise.resolve({
-        pages: folder === '/' ? [entry('/b', true)] : [entry('/b/c.md')],
-        meta: { order: [], pages: {} }
-      })
+      Promise.resolve(folder === '/' ? [entry('/b', true)] : [entry('/b/c.md')])
     ),
+    loadIcon: vi.fn(() => Promise.resolve(undefined)),
     unlock: vi.fn()
   } as unknown as Website
   vi.mocked(useWebsite).mockReturnValue(website)

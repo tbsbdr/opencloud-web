@@ -25,9 +25,9 @@ describe('FolderContents', () => {
       resources: ['a.ocnote', '.pages.json', '_index.ocnote', 'b.pdf', 'c.md'].map((n) =>
         getItem(n)
       ),
-      meta: { order: ['c.md', 'a.ocnote'], pages: { 'a.ocnote': { icon: '🚀' } } }
+      meta: { order: ['c.md', 'a.ocnote'] }
     })
-    expect(wrapper.findAll('li').map((item) => item.text())).toEqual(['c', '🚀 a', 'b.pdf'])
+    expect(wrapper.findAll('li').map((item) => item.text())).toEqual(['c', 'a', 'b.pdf'])
   })
   it('opens folders and pages', () => {
     const resources = [getItem('sub', true), getItem('a.ocnote')]
@@ -62,14 +62,13 @@ describe('FolderContents', () => {
 
 function getWrapper({
   resources = [],
-  meta = { order: [], pages: {} },
+  meta = { order: [] },
   canUpload = false
 }: { resources?: Resource[]; meta?: FolderMeta; canUpload?: boolean } = {}) {
   vi.mocked(useFolderMeta).mockReturnValue({
     getMeta: () => meta,
     loadMeta: vi.fn(() => Promise.resolve()),
-    updateMeta: vi.fn(),
-    moveMeta: vi.fn()
+    updateMeta: vi.fn()
   })
   const addSubpage = vi.fn(() => Promise.resolve())
   vi.mocked(useSubpages).mockReturnValue({
