@@ -17,8 +17,16 @@ declare module '@tiptap/core' {
   }
 }
 
+const previewTypes = /^(application\/pdf|(audio|image|video)\/.+)$/
+
 function getAttributes({ fileId, name, privateLink, mimeType }: CardFile) {
-  return { fileId, name, href: privateLink ?? '', mimeType: mimeType ?? '' }
+  return {
+    fileId,
+    name,
+    href: privateLink ?? '',
+    mimeType: mimeType ?? '',
+    display: previewTypes.test(mimeType) ? 'preview' : 'card'
+  }
 }
 
 /** The closest range that can become a card without taking a text apart. */
@@ -57,7 +65,9 @@ export const FileCard = Node.create({
       fileId: { default: null, rendered: false },
       name: { default: '', rendered: false },
       href: { default: '', rendered: false },
-      mimeType: { default: '', rendered: false }
+      mimeType: { default: '', rendered: false },
+      // or 'preview' to show the content below the name
+      display: { default: 'card', rendered: false }
     }
   },
   parseHTML() {
