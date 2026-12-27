@@ -23,5 +23,6 @@ export { default as TextEditorSelectionToolbar } from './components/TextEditorSe
 export { default as TextEditorToolbar } from './components/TextEditorToolbar.vue'
 export { default as TextEditorTableBubbleMenu } from './components/TextEditorTableBubbleMenu.vue'
 export { default as TextEditorLinkBubbleMenu } from './components/TextEditorLinkBubbleMenu.vue'
+export { createMarkdownConverter } from './markdownConverter'
 export { type CommentAnchor, findCommentAnchors } from './extensions/commentMark'
 export { printContent } from './helpers/print'

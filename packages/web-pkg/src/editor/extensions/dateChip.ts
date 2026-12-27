@@ -1,4 +1,4 @@
-import { Node, mergeAttributes } from '@tiptap/core'
+import { type JSONContent, Node, mergeAttributes } from '@tiptap/core'
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -58,6 +58,7 @@ export const DateChip = Node.create<{ label: string }>({
       formatChipDate(node.attrs.date)
     ]
   },
+  renderMarkdown: (node: JSONContent) => String(node.attrs?.date ?? ''),
   renderText({ node }) {
     return node.attrs.date
   },
