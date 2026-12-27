@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { mock } from 'vitest-mock-extended'
 import { useTask } from 'vue-concurrency'
-import { SearchResource } from '@opencloud-eu/web-client'
+import { SearchResource, SpaceResource } from '@opencloud-eu/web-client'
 import {
   NoContentMessage,
   ResourceTable,
@@ -62,8 +62,14 @@ async function getWrapper(
   {
     error,
     type,
+    hasPersonalSpace = true,
     loadOlder = () => Promise.resolve(null)
-  }: { error?: Error; type?: string; loadOlder?: () => Promise<Recent[] | null> } = {}
+  }: {
+    error?: Error
+    type?: string
+    hasPersonalSpace?: boolean
+    loadOlder?: () => Promise<Recent[] | null>
+  } = {}
 ) {
   type Tasks = ReturnType<typeof useRecentResources>
   vi.mocked(useRecentResources).mockImplementation(() => ({
@@ -82,9 +88,11 @@ async function getWrapper(
   const mocks = defaultComponentMocks({
     currentRoute: mock<RouteLocation>({ query: { q_type: type } })
   })
+  const personalSpace = mock<SpaceResource>({ driveType: 'personal', isOwner: () => true })
+  const spacesState = { spaces: hasPersonalSpace ? [personalSpace] : [] }
   const wrapper = shallowMount(RecentView, {
     global: {
-      plugins: defaultPlugins({ piniaOptions: { stubActions: false } }),
+      plugins: defaultPlugins({ piniaOptions: { stubActions: false, spacesState } }),
       mocks,
       provide: mocks,
       stubs: {
@@ -140,6 +148,12 @@ describe('RecentView', () => {
     const { wrapper } = await getWrapper()
     expect(wrapper.findComponent(NoContentMessage).exists()).toBe(true)
     expect(wrapper.findComponent(ResourceTiles).exists()).toBe(false)
+  })
+  it('leaves the start page to the redirect without a personal space', async () => {
+    const { mocks } = await getWrapper([], { hasPersonalSpace: false })
+    expect(mocks.$router.replace).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'files-spaces-generic' })
+    )
   })
   it('adds older ones once they are there', async () => {
     let resolve: (older: Recent[]) => void

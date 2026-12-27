@@ -6,6 +6,11 @@ import { pageObjectFor, actorPage } from '../../environment/pageObject'
 import { listenSSE } from '../../support/environment/sse'
 import { expect } from '@playwright/test'
 
+// the scenarios start in the personal space, the start page shows the recent files
+function getPersonalSpaceUrl() {
+  return `${appConfig.baseUrl}/files/spaces/personal`
+}
+
 async function createNewSession(world: World, stepUser: string) {
   const { page } = await world.actorsEnvironment.createActor({ key: stepUser })
   return new objects.runtime.Session({ page })
@@ -20,7 +25,7 @@ async function LogInUser({ world }: { world: World }, stepUser: string): Promise
       ? world.usersEnvironment.getUser({ key: stepUser })
       : world.usersEnvironment.getCreatedUser({ key: stepUser })
 
-  await page.goto(appConfig.baseUrl)
+  await page.goto(getPersonalSpaceUrl())
   await sessionObject.login(user, world.a11yEnabled)
 
   if (world.tags?.includes('@sse')) {
@@ -52,7 +57,7 @@ When(
     const user = world.usersEnvironment.getCreatedUser({ key: stepUser })
 
     await sessionObject.logout()
-    await page.goto(appConfig.baseUrl)
+    await page.goto(getPersonalSpaceUrl())
     await sessionObject.login(user)
     await page.locator('#web-content').waitFor()
   }
@@ -114,7 +119,7 @@ When(
   async function ({ world }: { world: World }, stepUser: string): Promise<void> {
     const actor = world.actorsEnvironment.getActor({ key: stepUser })
     await actor.newTab()
-    await actor.page.goto(appConfig.baseUrl)
+    await actor.page.goto(getPersonalSpaceUrl())
     await actor.page.locator('#web-content').waitFor()
   }
 )
@@ -154,5 +159,28 @@ Then(
     const page = actorPage(world, stepUser)
     await expect(page.locator('#web-content')).toBeHidden()
     await expect(page.locator('#exitAnchor')).toBeVisible()
+  }
+)
+
+When(
+  '{string} opens the start page',
+  async function ({ world }: { world: World }, stepUser: string): Promise<void> {
+    const page = actorPage(world, stepUser)
+    await page.goto(appConfig.baseUrl)
+    await page.locator('#web-content').waitFor()
+  }
+)
+
+Then(
+  '{string} should see the recent file {string}',
+  async function ({ world }: { world: World }, stepUser: string, file: string): Promise<void> {
+    const page = actorPage(world, stepUser)
+    await expect(page).toHaveURL(/\/files\/recent/)
+    const resource = new objects.applicationFiles.Resource({ page }).getResourceLocator(file)
+    // the server needs some seconds until its activities have a change
+    await expect(async () => {
+      await page.reload()
+      await expect(resource).toBeVisible({ timeout: 3000 })
+    }).toPass({ timeout: appConfig.timeout * 1000 })
   }
 )
