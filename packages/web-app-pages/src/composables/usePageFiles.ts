@@ -1,0 +1,134 @@
+import { useGettext } from 'vue3-gettext'
+import {
+  dirname,
+  extractNameWithoutExtension,
+  isShareSpaceResource,
+  Resource,
+  SpaceResource,
+  urlJoin
+} from '@opencloud-eu/web-client'
+import {
+  publishTransferFinished,
+  resolveFileNameDuplicate,
+  TransferType,
+  useClientService,
+  useResourcesStore
+} from '@opencloud-eu/web-pkg'
+import { indexFileNames } from '../helpers/pages'
+import { normalizePath } from '../helpers/path'
+import { useFolderMeta } from './useFolderMeta'
+import { useTreeRefresh } from './useTreeRefresh'
+
+const pageExtension = 'ocnote'
+
+function getFolderPath({ path }: Resource) {
+  return dirname(path) || '/'
+}
+
+/** Creates and moves the files behind pages. Everything throws if it fails. */
+export function usePageFiles() {
+  const { $gettext } = useGettext()
+  const { webdav } = useClientService()
+  const resourcesStore = useResourcesStore()
+  const { updateMeta } = useFolderMeta()
+  const { refreshTrees } = useTreeRefresh()
+
+  // the view and the trees show what got created
+  function showResource(space: SpaceResource, resource: Resource) {
+    if (isShareSpaceResource(space)) {
+      resource.remoteItemId = space.id
+    }
+    const { currentFolder } = resourcesStore
+    const folderPath = getFolderPath(resource)
+    if (
+      currentFolder?.storageId === resource.storageId &&
+      normalizePath(currentFolder.path) === normalizePath(folderPath)
+    ) {
+      resourcesStore.upsertResource(resource)
+    }
+    refreshTrees(space, folderPath)
+  }
+
+  function hideResource({ id }: Resource) {
+    const listed = resourcesStore.resources.filter((resource) => resource.id === id)
+    if (listed.length) {
+      resourcesStore.removeResources(listed)
+    }
+  }
+
+  /** Creates an empty page, numbered if there is one without a name already. */
+  async function createPage(space: SpaceResource, folderPath: string) {
+    const { children } = await webdav.listFiles(space, { path: folderPath })
+    const defaultName = `${$gettext('Untitled')}.${pageExtension}`
+    const name = children.some((child) => child.name === defaultName)
+      ? resolveFileNameDuplicate(defaultName, pageExtension, children)
+      : defaultName
+    const page = await webdav.putFileContents(space, {
+      path: urlJoin(folderPath, name),
+      content: '',
+      overwrite: false
+    })
+    showResource(space, page)
+    return page
+  }
+
+  /**
+   * A page that gets subpages becomes a folder: `X.ocnote` turns into `X/_index.ocnote`. The page
+   * keeps its file id, and with it its versions and shares.
+   */
+  async function turnIntoFolder(space: SpaceResource, page: Resource) {
+    const parentPath = getFolderPath(page)
+    // fails if there is something with that name, so nothing gets mixed up
+    const folder = await webdav.createFolder(space, {
+      path: urlJoin(parentPath, extractNameWithoutExtension(page))
+    })
+    try {
+      await webdav.moveFiles(space, page, space, { path: urlJoin(folder.path, indexFileNames[0]) })
+    } catch (error) {
+      // it is empty, nobody asked for it without the page
+      await webdav.deleteFile(space, folder).catch(console.error)
+      throw error
+    }
+    hideResource(page)
+    try {
+      // the folder takes the place and the icon of the page
+      await updateMeta(space, parentPath, (meta) => {
+        meta.order = meta.order.map((id) => (id === page.fileId ? folder.fileId : id))
+        if (meta.pages[page.fileId]) {
+          meta.pages[folder.fileId] = meta.pages[page.fileId]
+          delete meta.pages[page.fileId]
+        }
+      })
+    } catch (error) {
+      // only the place and the icon are lost
+      console.error(error)
+    }
+    showResource(space, folder)
+    return folder
+  }
+
+  /** Moves a page or folder into another folder of the same space. */
+  async function movePage(space: SpaceResource, page: Resource, targetFolder: Resource) {
+    const path = urlJoin(targetFolder.path, page.name)
+    await webdav.moveFiles(space, page, space, { path })
+    hideResource(page)
+    // the trees and the icons follow
+    publishTransferFinished({
+      transferData: [
+        {
+          resource: page,
+          sourceSpace: space,
+          targetSpace: space,
+          targetFolder,
+          path,
+          overwrite: false,
+          transferType: TransferType.MOVE
+        }
+      ],
+      successful: [{ ...page, path }]
+    })
+    return webdav.getFileInfo(space, { path })
+  }
+
+  return { createPage, turnIntoFolder, movePage }
+}

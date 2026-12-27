@@ -63,3 +63,16 @@ export function placePage(ids: string[], id: string, targetId: string, position:
   }
   return others.toSpliced(position === 'before' ? targetIndex : targetIndex + 1, 0, id)
 }
+
+/**
+ * Moves a page in the order. Pages without a place so far get the one where the user sees them, the
+ * ones others placed meanwhile stay.
+ */
+export function arrangePage(
+  meta: FolderMeta,
+  { id, targetId, position }: { id: string; targetId: string; position: PagePosition },
+  shownIds: string[]
+) {
+  const known = [...meta.order, ...shownIds.filter((shownId) => !meta.order.includes(shownId))]
+  meta.order = placePage(known, id, targetId, position)
+}
