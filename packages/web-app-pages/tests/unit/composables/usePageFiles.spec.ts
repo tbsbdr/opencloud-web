@@ -35,6 +35,17 @@ describe('usePageFiles', () => {
       expect(refreshFolder).toHaveBeenCalledWith(space, '/a')
     })
   })
+  it('adds files under a free name', async () => {
+    const { addFile, webdav } = setup()
+    const children = [getResource('x', '/a/plan.pdf')]
+    webdav.listFiles.mockResolvedValue({ resource: folder, children })
+    webdav.putFileContents.mockResolvedValue(getResource('new', '/a/plan (1).pdf'))
+    await addFile(space, '/a', new File(['content'], 'plan.pdf'))
+    const { path, content, overwrite } = webdav.putFileContents.mock.calls[0][1]
+    expect(path).toBe('/a/plan (1).pdf')
+    expect(new TextDecoder().decode(content as ArrayBuffer)).toBe('content')
+    expect(overwrite).toBe(false)
+  })
   describe('turnIntoFolder', () => {
     it('moves the note into a folder with its name', async () => {
       const { turnIntoFolder, webdav, updateMeta } = setup()

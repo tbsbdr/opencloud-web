@@ -19,6 +19,8 @@
       v-else
       class="min-h-0 flex-1"
       :class="isTextPage ? 'pages-prose overflow-auto pt-8 pb-24' : 'flex flex-col'"
+      @dragover="onDragOver"
+      @drop="onDrop"
     >
       <page-decoration
         v-if="isTextPage"
@@ -94,6 +96,7 @@ import PageDecoration from './PageDecoration.vue'
 import PageTitle from './PageTitle.vue'
 import TemplatePicker from './TemplatePicker.vue'
 import { useCurrentPage } from '../composables/useCurrentPage'
+import { useFileDrop } from '../composables/useFileDrop'
 import { useOpenPage } from '../composables/useOpenPage'
 import { isIndexFile, isTextPageName, pageIdQueryName } from '../helpers/pages'
 import '../styles/prose.css'
@@ -129,6 +132,11 @@ const reloadCount = ref(0)
 const openEditor = computed(() =>
   unref(draftFolder) ? unref(draft)?.textEditor : unref(app)?.editor
 )
+const { onDragOver, onDrop } = useFileDrop({
+  space: () => space,
+  folder: () => resourcesStore.currentFolder ?? unref(draftFolder),
+  textEditor: () => unref(openEditor)
+})
 watch(
   [page, pageId, () => isLoading, () => resourcesStore.currentFolder],
   () => {

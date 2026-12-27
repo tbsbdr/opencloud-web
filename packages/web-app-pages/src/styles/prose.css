@@ -43,9 +43,9 @@
     .oc-callout,
     .oc-details,
     .oc-columns,
-    .oc-file-card,
+    .text-editor-file-card,
     .oc-link-card,
-    .oc-embed,
+    .text-editor-embed,
     table,
     .tableWrapper,
     pre,
@@ -55,9 +55,6 @@
   ) {
   margin-top: 16px;
   margin-bottom: 16px;
-}
-.pages-prose .ProseMirror :is(.oc-link-card, .oc-file-card, .oc-embed iframe) {
-  border-radius: 12px;
 }
 .pages-prose-title {
   font-size: 2.25rem;
