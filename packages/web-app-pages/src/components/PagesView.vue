@@ -49,6 +49,12 @@
         :app-editor="app?.editor"
         @done="finishDraft"
       />
+      <read-only-bar
+        v-if="isOfficeFile"
+        :space="space"
+        :page="page"
+        :editor-action="editorAction"
+      />
       <embedded-app
         v-if="page && editorAction"
         v-show="!draftFolder"
@@ -98,6 +104,7 @@ import FolderDraft from './FolderDraft.vue'
 import PageBacklinks from './PageBacklinks.vue'
 import PageDecoration from './PageDecoration.vue'
 import PageTitle from './PageTitle.vue'
+import ReadOnlyBar from './ReadOnlyBar.vue'
 import TemplatePicker from './TemplatePicker.vue'
 import { useCurrentPage } from '../composables/useCurrentPage'
 import { useFileDrop } from '../composables/useFileDrop'
@@ -182,10 +189,10 @@ const editorAction = computed(() =>
     : undefined
 )
 // office apps are for reading here, a page can't do what they do
+const isOfficeFile = computed(() => !!unref(editorAction)?.name.startsWith('editor-external-'))
 const editorLocation = computed(() => {
-  const { name, route } = unref(editorAction)
-  const location = route(unref(actionOptions))
-  return name.startsWith('editor-external-') && typeof location === 'object'
+  const location = unref(editorAction).route(unref(actionOptions))
+  return unref(isOfficeFile) && typeof location === 'object'
     ? { ...location, query: { ...location.query, view_mode: 'read' } }
     : location
 })

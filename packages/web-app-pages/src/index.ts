@@ -15,6 +15,7 @@ import translations from 'virtual:l10n/web-app-pages'
 import PageControls from './components/PageControls.vue'
 import { useAddSubpageAction } from './composables/useAddSubpageAction'
 import { useFolderMetaSync } from './composables/useFolderMetaSync'
+import { useConvertToPageAction } from './composables/useConvertToPageAction'
 import { useExportPageAction } from './composables/useExportPageAction'
 import { useImportPageAction } from './composables/useImportPageAction'
 import { useIsOpenPage } from './composables/useIsOpenPage'
@@ -50,6 +51,7 @@ export default defineWebApplication({
     const { action: openPageAction } = useOpenPageAction()
     const { action: addSubpageAction } = useAddSubpageAction()
     const { action: publishAction } = usePublishAction()
+    const { action: convertToPageAction } = useConvertToPageAction()
     const { action: exportPageAction } = useExportPageAction()
     const { action: importPageAction } = useImportPageAction()
     const { getTargets } = useWebsiteTargets()
@@ -123,6 +125,12 @@ export default defineWebApplication({
       extensionPointIds: ['app.files.upload-menu'],
       action: importPageAction
     }
+    const convertToPage: ActionExtension = {
+      id: `${extensionPrefix}.convert`,
+      type: 'action',
+      extensionPointIds: ['global.files.context-actions'],
+      action: convertToPageAction
+    }
     const exportPage: ActionExtension = {
       id: `${extensionPrefix}.export`,
       type: 'action',
@@ -156,6 +164,7 @@ export default defineWebApplication({
       addSubpage,
       commentsPanel,
       importPage,
+      convertToPage,
       exportPage,
       publish,
       publishPanel
