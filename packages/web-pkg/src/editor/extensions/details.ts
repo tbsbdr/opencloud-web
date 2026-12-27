@@ -81,7 +81,13 @@ export const Details = Node.create<{ toggleLabel: string }>({
       const contentDOM = document.createElement('div')
       contentDOM.className = 'oc-details-body'
       dom.append(toggle, contentDOM)
-      return { dom, contentDOM, ignoreMutation: (m) => m.target === dom || m.target === toggle }
+      return {
+        dom,
+        contentDOM,
+        // the editor would take Enter on the button as a new line in the text
+        stopEvent: (e) => e.target === toggle,
+        ignoreMutation: (m) => m.target === dom || m.target === toggle
+      }
     }
   },
   addCommands() {

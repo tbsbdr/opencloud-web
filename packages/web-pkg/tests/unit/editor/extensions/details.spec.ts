@@ -48,6 +48,15 @@ describe('details', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     expect(editor.getJSON()).toEqual(before)
   })
+  it('leaves Enter on the button to the button', () => {
+    const editor = getEditor()
+    editor.commands.insertDetails()
+    const before = editor.getJSON()
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+    editor.view.dom.querySelector('.oc-details-toggle').dispatchEvent(enter)
+    expect(enter.defaultPrevented).toBe(false)
+    expect(editor.getJSON()).toEqual(before)
+  })
   it('reads the section elements of web pages', () => {
     const editor = getEditor('<details><summary>Costs</summary><p>100</p></details>')
     expect(editor.getJSON().content[0].content.map(({ type }) => type)).toEqual([
