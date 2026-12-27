@@ -5,8 +5,8 @@ import { renderSuggestionMenu } from '../helpers/suggestionMenu'
 import type { LinkSuggestion, TextEditorLinkSuggestionOptions } from '../types'
 import { LinkSuggestionPluginKey } from './linkSuggestionKey'
 
-export const linkTrigger = '[['
-export const minLinkQueryLength = 2
+const linkTrigger = '[['
+const minLinkQueryLength = 2
 
 // names can have spaces, so something has to tell that the user just goes on writing
 const queryPattern = /^[^[\]]{0,60}$/
