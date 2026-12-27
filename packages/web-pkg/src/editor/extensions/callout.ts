@@ -9,8 +9,11 @@ declare module '@tiptap/core' {
 }
 
 /** A highlighted box around blocks. */
-export const Callout = Node.create({
+export const Callout = Node.create<{ labels: Partial<Record<CalloutVariant, string>> }>({
   name: 'callout',
+  addOptions() {
+    return { labels: {} }
+  },
   group: 'block',
   content: 'block+',
   defining: true,
@@ -26,8 +29,19 @@ export const Callout = Node.create({
   parseHTML() {
     return [{ tag: 'div[data-callout]' }]
   },
-  renderHTML({ HTMLAttributes }) {
-    return ['div', mergeAttributes(HTMLAttributes, { 'data-callout': '', class: 'oc-callout' }), 0]
+  renderHTML({ node, HTMLAttributes }) {
+    // color and icon tell the variant, the label does so for screen readers
+    const label = this.options.labels[node.attrs.variant as CalloutVariant]
+    return [
+      'div',
+      mergeAttributes(HTMLAttributes, {
+        'data-callout': '',
+        class: 'oc-callout',
+        role: 'note',
+        ...(label && { 'aria-label': label })
+      }),
+      0
+    ]
   },
   addCommands() {
     return {

@@ -3,7 +3,13 @@ import StarterKit from '@tiptap/starter-kit'
 import { Callout } from '../../../../src/editor/extensions/callout'
 
 function getEditor(content = '<p>Mind the date</p>') {
-  return new Editor({ extensions: [StarterKit, Callout], content })
+  return new Editor({
+    extensions: [
+      StarterKit,
+      Callout.configure({ labels: { warning: 'Warning', success: 'Success' } })
+    ],
+    content
+  })
 }
 
 describe('callout', () => {
@@ -27,6 +33,14 @@ describe('callout', () => {
       attrs: { variant: 'success' },
       content: [{ type: 'paragraph' }]
     })
+  })
+  it('tells screen readers which kind of box it is', () => {
+    const editor = getEditor()
+    editor.commands.toggleCallout('warning')
+    const getBox = () => editor.view.dom.querySelector('[role="note"]')
+    expect(getBox().getAttribute('aria-label')).toBe('Warning')
+    editor.commands.toggleCallout('success')
+    expect(getBox().getAttribute('aria-label')).toBe('Success')
   })
   it('survives a copy and paste', () => {
     const editor = getEditor()

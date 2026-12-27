@@ -83,7 +83,13 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
       LineHeight,
       FindAndReplace,
       createTableOfContentsExtension(editorState),
-      Callout
+      Callout.configure({
+        labels: {
+          info: $gettext('Info box'),
+          warning: $gettext('Warning box'),
+          success: $gettext('Success box')
+        }
+      })
     ]
   }
 
