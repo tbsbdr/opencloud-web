@@ -25,6 +25,8 @@ import {
   Details,
   DetailsContent,
   DetailsSummary,
+  Column,
+  Columns,
   CommentableCode,
   CommentMark,
   createCodeBlockLowlight,
@@ -90,6 +92,8 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
       LineHeight,
       FindAndReplace,
       createTableOfContentsExtension(editorState),
+      Column,
+      Columns,
       Details.configure({ toggleLabel: $gettext('Toggle section') }),
       DetailsSummary,
       DetailsContent,
@@ -140,6 +144,8 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
     calloutWarning,
     calloutSuccess,
     details,
+    columns2,
+    columns3,
     link,
     menuEmoji,
     image,
@@ -224,7 +230,14 @@ export const useStrategyTiptapJson = (editorState: TextEditorState): ContentType
       {
         id: 'layout',
         title: $gettext('Layout'),
-        actions: [calloutInfo(), calloutWarning(), calloutSuccess(), details()]
+        actions: [
+          calloutInfo(),
+          calloutWarning(),
+          calloutSuccess(),
+          details(),
+          columns2(),
+          columns3()
+        ]
       },
       {
         id: 'table-tools',

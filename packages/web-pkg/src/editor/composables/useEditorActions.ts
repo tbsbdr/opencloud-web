@@ -894,6 +894,21 @@ export function useEditorActions(state: TextEditorState) {
     showInToolbar: false
   })
 
+  const columns = (count: number): EditorAction => ({
+    id: `columns-${count}`,
+    title: $gettext('%{count} columns', { count: count.toString() }),
+    description: $gettext('Side by side blocks'),
+    icon: 'layout-column-line',
+    keywords: ['columns', 'layout', 'grid'],
+    toolbarAction: (editor) => editor.chain().focus().insertColumns(count).run(),
+    slashCommandAction: ({ editor, range }) => {
+      editor.chain().focus().deleteRange(range).insertColumns(count).run()
+    },
+    showInToolbar: false
+  })
+  const columns2 = () => columns(2)
+  const columns3 = () => columns(3)
+
   // Frontmatter actions
   const hasFrontmatter = (editor: Editor) => {
     return editor.state.doc.firstChild?.type.name === 'frontmatter'
@@ -1158,6 +1173,8 @@ export function useEditorActions(state: TextEditorState) {
     calloutWarning,
     calloutSuccess,
     details,
+    columns2,
+    columns3,
     frontmatter,
     // Table
     createTable,
