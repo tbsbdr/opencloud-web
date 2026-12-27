@@ -20,6 +20,7 @@ import { MaybeRef } from '../../utils'
 import { useDriveResolver } from '../driveResolver'
 import { isShareSpaceResource, urlJoin, basename } from '@opencloud-eu/web-client'
 import { useAppsStore, useAuthStore } from '../piniaStores'
+import { useEmbeddedAppContext } from '../../components/AppTemplates/embeddedAppContext'
 import { storeToRefs } from 'pinia'
 
 interface AppDefaultsOptions {
@@ -73,13 +74,16 @@ export function useAppDefaults(options: AppDefaultsOptions): AppDefaultsResult {
     }
   })
 
-  useAppDocumentTitle({
-    appsStore,
-    applicationId,
-    applicationName: options.applicationName,
-    currentFileContext,
-    currentRoute
-  })
+  // the page belongs to the view around an embedded app
+  if (!useEmbeddedAppContext()) {
+    useAppDocumentTitle({
+      appsStore,
+      applicationId,
+      applicationName: options.applicationName,
+      currentFileContext,
+      currentRoute
+    })
+  }
 
   return {
     isPublicLinkContext: publicLinkContextReady,
